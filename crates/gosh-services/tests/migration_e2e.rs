@@ -259,6 +259,11 @@ fn make_origin(root: &Path) -> PathBuf {
         &["config", "user.email", "fixture@example.invalid"],
     );
     git(&origin, &["config", "core.autocrlf", "false"]);
+    // Clones inherit the *cloning* machine's autocrlf (Git for
+    // Windows defaults to true), which would rewrite LF to CRLF in
+    // the backup worktree and make content assertions
+    // platform-dependent. Opt the fixture out of text conversion.
+    fs::write(origin.join(".gitattributes"), "* -text\n").unwrap();
     fs::write(origin.join("example.txt"), "original\n").unwrap();
     fs::write(origin.join("skip.tmp"), "").unwrap();
     git(&origin, &["add", "."]);
