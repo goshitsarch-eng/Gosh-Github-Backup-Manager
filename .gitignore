@@ -30,3 +30,4 @@ manual.md
 # Godot import cache and local export credentials
 desktop/.godot/
 desktop/.godot.export_credentials.cfg
+__pycache__/

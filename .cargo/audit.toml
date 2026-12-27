@@ -1,0 +1,9 @@
+[advisories]
+ignore = [
+    # zbus 5.19.0 is pinned by GPUI 0.3.0 (accesskit_unix / ashpd 0.13).
+    # The patched zbus 6.9.0 is already in the tree via other paths but
+    # cannot replace the v5 major without an upstream GPUI update.
+    # Exposure: D-Bus messages from the local session bus only
+    # (accessibility/portals). Revisit on every GPUI bump.
+    "RUSTSEC-2026-0724",
+]

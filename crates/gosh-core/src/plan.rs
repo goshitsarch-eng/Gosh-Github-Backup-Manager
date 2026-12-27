@@ -1,0 +1,217 @@
+//! Backup planning and validation, replicating `main.gd::_start`
+//! and the destination layout in `backup.gd::start`.
+
+use crate::format::is_absolute_path;
+use crate::profile::BackupOptions;
+use crate::types::GitHubRepo;
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+pub const ERR_DESTINATION: &str = "Choose an absolute destination folder.";
+pub const ERR_EMPTY_BATCH: &str = "No selected repositories match your backup options.";
+pub const ERR_DUPLICATE: &str = "Duplicate destination. Group by owner or select one repository.";
+pub const ERR_INVALID_NAME: &str = "Invalid repository name.";
+
+/// Whether a selected repository survives the fork/archived options.
+pub fn eligible(repo: &GitHubRepo, options: &BackupOptions) -> bool {
+    !(repo.fork && !options.include_forks) && !(repo.archived && !options.include_archived)
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlannedRepo {
+    pub repo: GitHubRepo,
+    /// Final on-disk destination for this repository.
+    pub path: PathBuf,
+    /// Set when planning itself already failed this row (duplicate
+    /// destination); the engine reports it without touching the disk.
+    pub pre_failed: Option<String>,
+}
+
+/// Builds the destination plan for a batch. Layout:
+/// `<destination>/[<owner>/]<name>` ("Group by owner" controls the
+/// middle component). Duplicate destinations (compared
+/// case-insensitively, as in the original) fail the later rows.
+pub fn plan(batch: &[GitHubRepo], options: &BackupOptions) -> Vec<PlannedRepo> {
+    let mut seen: HashSet<String> = HashSet::new();
+    batch
+        .iter()
+        .map(|repo| {
+            let mut path = PathBuf::from(&options.destination);
+            if options.split_by_owner() {
+                path.push(&repo.owner.login);
+            }
+            path.push(&repo.name);
+            let key = path.to_string_lossy().to_lowercase();
+            // Hardening (not a parity change for real GitHub data,
+            // whose logins/names cannot contain these): never let an
+            // API-supplied owner/name escape the destination folder.
+            let unsafe_component = [&repo.owner.login, &repo.name].iter().any(|c| {
+                c.is_empty() || c.contains('/') || c.contains('\\') || *c == ".." || *c == "."
+            });
+            let pre_failed = if unsafe_component {
+                Some(ERR_INVALID_NAME.to_string())
+            } else if seen.insert(key) {
+                None
+            } else {
+                Some(ERR_DUPLICATE.to_string())
+            };
+            PlannedRepo {
+                repo: repo.clone(),
+                path,
+                pre_failed,
+            }
+        })
+        .collect()
+}
+
+/// Start-button validation with the original error texts. `batch_len`
+/// is the selection size *after* fork/archived filtering.
+pub fn validate_start(options: &BackupOptions, batch_len: usize) -> Result<(), &'static str> {
+    if options.destination.is_empty() || !is_absolute_path(&options.destination) {
+        return Err(ERR_DESTINATION);
+    }
+    if batch_len == 0 {
+        return Err(ERR_EMPTY_BATCH);
+    }
+    Ok(())
+}
+
+/// `<owner>-backup-<YYYY-MM-DD>.zip`, the archive name both originals
+/// use (owner of the first repository in the batch, UTC date).
+pub fn zip_filename(owner_login: &str, utc_date: &str) -> String {
+    format!("{owner_login}-backup-{utc_date}.zip")
+}
+
+/// Overall history status from the run outcome, as in `backup.gd`.
+pub fn final_status(
+    cancelled: bool,
+    completed: usize,
+    any_failed: bool,
+    archive_failed: bool,
+) -> &'static str {
+    if cancelled {
+        "cancelled"
+    } else if completed == 0 {
+        "failed"
+    } else if any_failed || archive_failed {
+        "partial"
+    } else {
+        "complete"
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+    use crate::profile::BackupOptions;
+
+    fn repo(name: &str, owner: &str) -> GitHubRepo {
+        serde_json::from_str(&format!(
+            r#"{{"name":"{name}","full_name":"{owner}/{name}","owner":{{"login":"{owner}"}}}}"#
+        ))
+        .unwrap()
+    }
+
+    fn options() -> BackupOptions {
+        BackupOptions {
+            destination: "/backups".into(),
+            ..BackupOptions::default()
+        }
+    }
+
+    #[test]
+    fn layout_groups_by_owner() {
+        let batch = vec![repo("example", "fixture")];
+        let planned = plan(&batch, &options());
+        assert_eq!(planned[0].path, PathBuf::from("/backups/fixture/example"));
+        assert_eq!(planned[0].pre_failed, None);
+
+        let mut flat = options();
+        flat.split_by = "none".into();
+        let planned = plan(&batch, &flat);
+        assert_eq!(planned[0].path, PathBuf::from("/backups/example"));
+    }
+
+    #[test]
+    fn duplicate_destinations_fail_later_rows() {
+        // Same repo name from two owners collides when not grouping.
+        let batch = vec![repo("same", "alice"), repo("same", "bob")];
+        let mut flat = options();
+        flat.split_by = "none".into();
+        let planned = plan(&batch, &flat);
+        assert_eq!(planned[0].pre_failed, None);
+        assert_eq!(planned[1].pre_failed.as_deref(), Some(ERR_DUPLICATE));
+
+        // Case-insensitive like the original.
+        let batch = vec![repo("Same", "alice"), repo("SAME", "alice")];
+        let planned = plan(&batch, &options());
+        assert_eq!(planned[1].pre_failed.as_deref(), Some(ERR_DUPLICATE));
+    }
+
+    #[test]
+    fn eligibility_policies() {
+        let mut r = repo("x", "o");
+        let o = options(); // forks in, archived out
+        assert!(eligible(&r, &o));
+        r.archived = true;
+        assert!(!eligible(&r, &o));
+        r.archived = false;
+        r.fork = true;
+        assert!(eligible(&r, &o));
+        let mut no_forks = options();
+        no_forks.include_forks = false;
+        assert!(!eligible(&r, &no_forks));
+    }
+
+    #[test]
+    fn start_validation_texts() {
+        let mut o = options();
+        assert_eq!(validate_start(&o, 1), Ok(()));
+        assert_eq!(validate_start(&o, 0), Err(ERR_EMPTY_BATCH));
+        o.destination = "relative".into();
+        assert_eq!(validate_start(&o, 1), Err(ERR_DESTINATION));
+        o.destination = "".into();
+        assert_eq!(validate_start(&o, 1), Err(ERR_DESTINATION));
+        o.destination = "C:\\Backups".into();
+        assert_eq!(validate_start(&o, 2), Ok(()));
+    }
+
+    #[test]
+    fn names_and_statuses() {
+        assert_eq!(
+            zip_filename("fixture", "2026-01-01"),
+            "fixture-backup-2026-01-01.zip"
+        );
+        assert_eq!(final_status(true, 3, false, false), "cancelled");
+        assert_eq!(final_status(false, 0, true, false), "failed");
+        assert_eq!(final_status(false, 2, true, false), "partial");
+        assert_eq!(final_status(false, 2, false, true), "partial");
+        assert_eq!(final_status(false, 2, false, false), "complete");
+    }
+
+    #[test]
+    fn unsafe_path_components_are_prefailed() {
+        let repo = GitHubRepo {
+            name: "../escape".to_string(),
+            owner: crate::types::GitHubOwner {
+                login: "owner".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let planned = plan(&[repo], &BackupOptions::default());
+        assert_eq!(planned[0].pre_failed.as_deref(), Some(ERR_INVALID_NAME));
+
+        let repo = GitHubRepo {
+            name: "fine".to_string(),
+            owner: crate::types::GitHubOwner {
+                login: "a/b".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let planned = plan(&[repo], &BackupOptions::default());
+        assert_eq!(planned[0].pre_failed.as_deref(), Some(ERR_INVALID_NAME));
+    }
+}

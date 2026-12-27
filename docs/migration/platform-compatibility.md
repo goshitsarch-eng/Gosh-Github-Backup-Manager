@@ -1,0 +1,69 @@
+# Platform Compatibility
+
+Status key: **Not attempted** · **Compilation verified** ·
+**Runtime verified** · **Packaged verified** · **Full acceptance**.
+Claims below distinguish what was actually executed during this
+migration (2026-12-27) from what CI is configured to check.
+
+## Matrix
+
+| Platform | Status | Evidence |
+|---|---|---|
+| Linux arm64 | Runtime verified (software rendering); tarball packaged-verified | Built and run in the Fedora 45 container on the aarch64 host; headless-sway screenshots of every page (`evidence/gpui-*.png`); 54 tests pass. The CI-style release tarball (14 MB) was extracted outside the build tree and its binary launches (first frame 0.34 s). Rendering used llvmpipe, not a physical GPU; deb/rpm/flatpak builds still untested. |
+| Linux x86-64 | Compilation verified (cross-check, non-GUI crates) | `gosh-core` + `gosh-services` pass `cargo check --target x86_64-unknown-linux-gnu` (clang cross-cc for `ring`). The GPUI app needs x86-64 system libraries; CI job `lint-test-linux (x86_64)` covers it natively but has not run (branch unpushed). Runtime unverified. |
+| Windows x86-64 | Compilation verified (GNU target cross-check) | Full workspace incl. GPUI app passes `cargo check --target x86_64-pc-windows-gnu` in the Linux container (2026-12-27, after fixing one Windows-only unused-import warning and dropping the unused `open` crate). CI targets MSVC and has not run; runtime unverified. |
+| Windows ARM64 | Not attempted (CI cross-check configured) | `cargo check --target aarch64-pc-windows-msvc` in CI only; runtime needs ARM64 hardware. |
+| macOS Apple Silicon | Not attempted (CI configured) | `gosh-core` compiles for `aarch64-apple-darwin`; services/app cross-checks stop at `ring`'s C build needing the macOS SDK, which the Linux container lacks (environment limit, not a code error). CI's macOS runner has the SDK; job not yet executed. |
+| macOS Intel | Not attempted (CI cross-check configured) | `gosh-core` compiles for `x86_64-apple-darwin`; same SDK limit as above for the rest. CI cross-check from the arm64 runner; universal bundling via `lipo`. Not runtime-verified. |
+
+No platform beyond Linux arm64 may be described as supported until
+its CI job has passed and the packaged artifact has been launched
+on that platform.
+
+## Platform integration notes
+
+### Linux
+
+- Wayland and X11 backends both compiled in (`gpui_platform`
+  features `wayland`, `x11`). Runtime verified on Wayland (sway);
+  X11 not exercised.
+- Folder picking uses GPUI's portal/dialog integration; open-URL
+  and reveal-in-file-manager go through the `open` crate
+  (`xdg-open`).
+- Notifications on backup completion are best-effort via
+  `notify-send` when available (F57); absence is not an error.
+- Runtime dependencies for the tarball/deb/rpm: `git`, fontconfig,
+  wayland, libxkbcommon, libxcb, Vulkan or EGL/GLES drivers
+  (Mesa). Flatpak manifest keeps the previous permissions and
+  bundles `git` as before.
+
+### Windows
+
+- Native window, DPI handling and dialogs are GPUI's; the `.exe`
+  embeds `assets/icon.ico` and version resources via
+  `crates/gosh-app/build.rs` (compile failure there only warns).
+- Profile permissions rely on the user profile ACL (no `0600`
+  equivalent is set explicitly), matching the Godot build.
+- Notifications: no toast integration yet (best-effort no-op);
+  see known-limitations.
+
+### macOS
+
+- `scripts/bundle-macos.sh` assembles the `.app` (bundle ID
+  `com.goshitsarch-eng.gosh-github-backup-manager`, existing
+  `assets/icon.icns`, `LSMinimumSystemVersion 10.15`, Retina
+  capable). Codesigning runs only when `SIGN_ID` is provided;
+  notarization is release-automation work requiring credentials
+  and was not performed.
+- The original Godot bundle script is preserved as
+  `scripts/bundle-macos-godot.sh`.
+
+## Window/DPI verification performed
+
+- 1400×950 (all pages) and 820×620 (Repositories) screenshots in
+  headless sway; layout wraps filter rows and keeps the table
+  usable at the small size. Minimum window size 800×600 is set in
+  `WindowOptions`.
+- Not verified: 1024×768 through 3840×2160, 125–200 % scaling,
+  multi-monitor, maximize/restore on a real window manager. These
+  need a physical desktop session (see testing-report).

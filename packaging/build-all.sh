@@ -54,8 +54,8 @@ fi
 # Check for required tools
 echo "Checking build dependencies..."
 
-if ! command -v godot &> /dev/null; then
-    echo "Error: Godot 4.7.2 is not installed"
+if ! command -v cargo &> /dev/null; then
+    echo "Error: cargo is not installed (see https://rustup.rs; toolchain pinned in rust-toolchain.toml)"
     exit 1
 fi
 

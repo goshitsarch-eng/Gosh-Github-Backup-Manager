@@ -1,49 +1,50 @@
-[package]
-name = "gosh-github-backup-manager"
+[workspace]
+resolver = "3"
+members = ["crates/gosh-core", "crates/gosh-services", "crates/gosh-app"]
+exclude = ["legacy/iced"]
+
+[workspace.package]
 version = "2.1.0"
-description = "A cross-platform app to backup your GitHub repositories"
-authors = ["Gosh-Its-Arch"]
+edition = "2024"
 license = "AGPL-3.0"
-edition = "2021"
+authors = ["Gosh-Its-Arch"]
 
-[[bin]]
-name = "gosh-github-backup-manager"
-path = "src/main.rs"
-
-[dependencies]
-# GUI
-iced = { version = "0.13", features = ["tokio", "svg"] }
-
-# Serialization
+[workspace.dependencies]
+gosh-core = { path = "crates/gosh-core" }
+gosh-services = { path = "crates/gosh-services" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-# Async
-tokio = { version = "1", features = ["full"] }
-
-# HTTP
-reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls"] }
-
-# Git
-git2 = { version = "0.19", features = ["vendored-openssl"] }
-
-# Archive
-zip = "2"
-walkdir = "2"
-
-# Utilities
-chrono = { version = "0.4", features = ["serde"] }
-dirs = "5"
-thiserror = "2"
+time = { version = "0.3", features = ["formatting", "parsing", "serde"] }
+dirs = "7"
+async-channel = "2"
 log = "0.4"
+unicode-segmentation = "1"
+# rustls with the ring provider (ureq's default aws-lc-rs needs CMake;
+# ring needs only a C compiler + perl, which every CI runner has).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# deflate via flate2 (the zip default zopfli backend is far too slow
+# for archiving whole backup folders).
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 env_logger = "0.11"
-uuid = { version = "1", features = ["v4"] }
-open = "5"
-rfd = "0.15"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
 
 [profile.release]
-panic = "abort"
-codegen-units = 1
-lto = true
-opt-level = "s"
+lto = "thin"
 strip = true
+
+# Recommended by the GPUI 0.3.0 README for Linux applications. Cargo
+# ignores [patch] tables inside dependencies, so they live here.
+[patch.crates-io]
+# Limits idle callbacks to about 10 ms per event-loop dispatch so a
+# flood of them cannot starve input and display events.
+calloop = { git = "https://github.com/zed-industries/calloop", rev = "3759371fee14c40066d64777e2a36b6ffcc22590" }
+# Returns an error instead of panicking when an EGL call fails but
+# eglGetError reports EGL_SUCCESS (some drivers do this).
+khronos-egl = { git = "https://github.com/zed-industries/khronos-egl", rev = "42214b36347b108fd9630ca6254b96dde59e04fe" }

@@ -1,0 +1,31 @@
+[package]
+name = "gosh-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "A cross-platform app to backup your GitHub repositories"
+
+[[bin]]
+name = "gosh-github-backup-manager"
+path = "src/main.rs"
+
+[dependencies]
+gosh-core.workspace = true
+gosh-services.workspace = true
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit", "wayland", "x11"] }
+async-channel.workspace = true
+log.workspace = true
+env_logger.workspace = true
+unicode-segmentation.workspace = true
+
+[dev-dependencies]
+gpui = { version = "0.3.0", features = ["test-support"] }
+
+[lints]
+workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+# Embeds assets/icon.ico and version metadata into the .exe (build.rs).
+winresource = "0.1"

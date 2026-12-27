@@ -1,0 +1,41 @@
+# cargo-deny configuration: license allow-list for an AGPL-3.0 app.
+[licenses]
+allow = [
+    "AGPL-3.0",
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later",
+    "CDLA-Permissive-2.0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+    "BSL-1.0",
+    "Unlicense",
+    "LicenseRef-UFL-1.0",
+    "OFL-1.1",
+]
+confidence-threshold = 0.8
+# Font/text-shaping crates in the GPUI tree carry the SIL Open Font
+# License for bundled test fonts only.
+exceptions = []
+
+[bans]
+# Multiple versions are common in the GPUI tree; warn rather than fail.
+multiple-versions = "warn"
+
+[sources]
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Exact-rev Git patches documented in Cargo.toml (calloop, khronos-egl)
+# mirror the GPUI 0.3.0 manifest itself.
+allow-git = [
+    "https://github.com/zed-industries/calloop",
+    "https://github.com/zed-industries/khronos-egl.git",
+]
