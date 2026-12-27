@@ -586,6 +586,7 @@ impl AppView {
                             rows.push(
                                 div()
                                     .id(index)
+                                    .w_full()
                                     .h(theme::ROW_HEIGHT)
                                     .flex()
                                     .flex_row()
@@ -923,6 +924,7 @@ impl AppView {
                             rows.push(
                                 div()
                                     .id(index)
+                                    .w_full()
                                     .h(theme::ROW_HEIGHT)
                                     .flex()
                                     .flex_row()

@@ -393,8 +393,8 @@ impl AppView {
                 Ok(result) => result,
                 Err(_) => Err("Connection to GitHub failed.".to_string()),
             };
-            let _ = this.update_in(cx, |this, _window, cx| {
-                this.finish_login(generation, token, result, cx);
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.finish_login(generation, token, result, window, cx);
             });
         })
         .detach();
@@ -406,6 +406,7 @@ impl AppView {
         generation: u64,
         token: String,
         result: gosh_services::ServiceResult<Account>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if generation != self.auth_generation {
@@ -417,6 +418,8 @@ impl AppView {
                 if self.account.is_none() {
                     self.current_token.clear();
                     self.page = Page::Connect;
+                    let handle = self.token_input.read(cx).focus_handle_ref();
+                    window.focus(&handle, cx);
                 }
                 self.feedback = error;
                 cx.notify();
@@ -432,6 +435,8 @@ impl AppView {
                 self.current_token.clone_from(&token);
                 self.profile.set_token(Some(token));
                 self.page = Page::Dashboard;
+                let root = self.root_focus.clone();
+                window.focus(&root, cx);
                 self.device = None;
                 self.feedback = warnings;
                 self.rebuild_repo_index();
