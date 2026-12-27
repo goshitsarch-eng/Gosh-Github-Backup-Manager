@@ -12,7 +12,7 @@ Branch `rust-gpui-migration` · Baseline tag `pre-gpui-migration-baseline`
 | 5. GPUI foundation | Done | Theme tokens from Godot palette, custom TextInput entity (selection/IME/clipboard/secret/horizontal scroll), keyboard-operable buttons/checkboxes/dropdowns/steppers, confirm overlay, bundled Inter font. | |
 | 6. Pages | Done (interaction caveat) | All six pages screenshot-verified against the loopback fixture (evidence/gpui-*.png, light+dark, 820×620). Two defects found+fixed (row widths, post-login focus). Click-driven e2e still outstanding — synthetic input does not attach in headless sway; see testing-report. | |
 | 7. Platform + packaging + CI | Done (unexecuted in CI) | Rust export/bundle/ZIP scripts, deb/rpm/flatpak on Cargo, Windows icon resources, CI matrix (Linux x64/arm64, Windows x64 + arm64 check, macOS + Intel check, audit/deny). Branch unpushed, so no CI run exists yet. |
-| 8. Hardening + acceptance | In progress | cargo-deny/audit clean (1 documented ignore), performance measured (software rendering), docs complete; independent review + final acceptance pending. |
+| 8. Hardening + acceptance | Done — verdict INCOMPLETE | cargo-deny/audit clean (1 documented ignore), performance measured (software rendering), independent review done (2 medium bugs fixed), final-acceptance-report.md written. Remaining before release: push + green CI, driven GUI pass on a real desktop, packaged install checks. |
 
 ## Open risks / blockers
 
