@@ -14,6 +14,15 @@ the cross C compiler; and `gosh-core` passes for both
 maintain the compilation-only claims below; they are not Windows
 MSVC, macOS full-application, runtime, or packaging evidence.
 
+The packaged artifacts from the green CI run (`52173250992`) were
+also inspected structurally: the Windows portable ZIP contains a
+PE x86-64 `gosh-github-backup-manager.exe` plus README/LICENSE;
+the macOS artifact is a universal (fat Mach-O, 2 architectures)
+`.app` with the expected bundle identifier, icon and minimum-OS
+metadata; the Linux x86-64 tarball contains an x86-64 ELF binary
+plus README/LICENSE. None of these three artifacts has been
+installed or launched on its target platform yet.
+
 ## Matrix
 
 | Platform | Status | Evidence |
