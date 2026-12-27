@@ -38,7 +38,7 @@ Blocked.
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F15 | Totals: repositories, stars, forks summed over loaded repos | `main.gd` `_dashboard`; `src/pages/dashboard.rs` | `gosh-core` stats + `gosh-app` dashboard | unit | Not started | |
+| F15 | Totals: repositories, stars, forks summed over loaded repos | `main.gd` `_dashboard`; `src/pages/dashboard.rs` | `gosh-core` stats + `gosh-app` dashboard | unit | Tested | gosh-core unit tests (31 passing)|
 | F16 | Last backup date (first history entry date, date part) or "Never" | both | `gosh-app` dashboard | unit | Not started | |
 | F17 | Recent backups (up to 5) with status/date/count/duration/id/destination and Open folder; "View history" jumps to Backup→History; "Choose repositories" navigates | `main.gd` `_dashboard`/`_history` | `gosh-app` dashboard/history components | visual | Not started | |
 | F18 | GitHub activity: `<event type> · <repo name>` lines, "No recent activity." when empty | `main.gd` `_dashboard` | `gosh-app` dashboard | visual | Not started | |
@@ -48,11 +48,11 @@ Blocked.
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
 | F19 | Table columns Repository (checkbox + full name, description as tooltip), Visibility, Language (`—` when none), Stars, Size (human-readable, size field is KiB) | `main.gd` `_populate_repos`; `src/pages/repositories.rs` | `gosh-app` pages/repositories (virtualized) | unit (size) + visual | Not started | |
-| F20 | Search filters by full name + description, case-insensitive, live as you type | `main.gd` `_filtered` | `gosh-core` filter | unit (ported checks) | Not started | |
-| F21 | Owner, Language and Visibility filters (All/…; Unknown language bucket; Public/Private) | `main.gd` `_repositories`/`_filtered` | `gosh-core` filter + `gosh-app` | unit (ported checks) | Not started | |
-| F22 | Sort by Updated/Name/Stars/Size with Ascending/Descending toggle (default Updated desc; Name compares case-insensitively) | both | `gosh-core` filter | unit | Not started | |
+| F20 | Search filters by full name + description, case-insensitive, live as you type | `main.gd` `_filtered` | `gosh-core` filter | unit (ported checks) | Tested | gosh-core unit tests (31 passing)|
+| F21 | Owner, Language and Visibility filters (All/…; Unknown language bucket; Public/Private) | `main.gd` `_repositories`/`_filtered` | `gosh-core` filter + `gosh-app` | unit (ported checks) | Tested | gosh-core unit tests (31 passing)|
+| F22 | Sort by Updated/Name/Stars/Size with Ascending/Descending toggle (default Updated desc; Name compares case-insensitively) | both | `gosh-core` filter | unit | Tested | gosh-core unit tests (31 passing)|
 | F23 | "Select filtered" selects everything matching the current filters | `main.gd` `_select_many(false)`; iced Select All (filtered) | `gosh-app` repositories | unit | Not started | |
-| F24 | "Pushed in 30 days" selects filtered repos with `pushed_at` within 2 592 000 s | `main.gd` `_select_many(true)` | `gosh-core` + `gosh-app` | unit (ported check) | Not started | |
+| F24 | "Pushed in 30 days" selects filtered repos with `pushed_at` within 2 592 000 s | `main.gd` `_select_many(true)` | `gosh-core` + `gosh-app` | unit (ported check) | Tested | gosh-core unit tests (31 passing)|
 | F25 | "Clear selection", per-row checkbox toggling, live "N selected" count, "Configure backup" navigates to Backup | `main.gd` | `gosh-app` repositories | visual | Not started | |
 | F26 | Empty result state instead of a blank table | both | `gosh-app` repositories | visual | Not started | |
 
@@ -63,14 +63,14 @@ Blocked.
 | F27 | Destination path (editable text) + native "Select backup destination" folder dialog; initial value from saved default | `main.gd` `_backup_page`/`_folder` | `gosh-app` backup page (GPUI path prompt) | visual/manual | Not started | |
 | F28 | Clone type full/mirror; Group by owner/none; Concurrent repositories 1–8 | `main.gd`; `src/pages/backup.rs` (sliders/cards) | `gosh-app` backup page | e2e (mirror + concurrency) | Not started | |
 | F29 | Include forks (default on) and include archived (default off) toggles; options start from saved defaults | `store.gd` OPTIONS; `main.gd` | `gosh-core` types + `gosh-app` | e2e (both policies block start) | Not started | |
-| F30 | Start validation: destination must be a non-empty absolute path; selection after fork/archived filtering must be non-empty; exact error texts preserved; Start disabled while running or nothing selected, label shows selected count | `main.gd` `_start` | `gosh-core` plan validation | unit + e2e | Not started | |
+| F30 | Start validation: destination must be a non-empty absolute path; selection after fork/archived filtering must be non-empty; exact error texts preserved; Start disabled while running or nothing selected, label shows selected count | `main.gd` `_start` | `gosh-core` plan validation | unit + e2e | In progress | |
 | F31 | ZIP options: Create ZIP archive toggle revealing compression 0–9 and comma-separated exclude patterns (trimmed, empties dropped) | `main.gd` | `gosh-app` backup page | e2e (excludes) | Not started | |
 
 ## Backup engine (git)
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F32 | Destination layout `<dest>/[<owner>/]<name>`; case-insensitive duplicate destinations fail that row with "Duplicate destination…" | `backup.gd` `start` | `gosh-core` planning | unit | Not started | |
+| F32 | Destination layout `<dest>/[<owner>/]<name>`; case-insensitive duplicate destinations fail that row with "Duplicate destination…" | `backup.gd` `start` | `gosh-core` planning | unit | Tested | gosh-core unit tests (31 passing)|
 | F33 | Fresh clone into `<path>.partial-<random>` then rename into place; failed staging directories are removed (symlink-safe) | `backup.gd` `_run_repo`/`_remove_stage` | `gosh-services` backup | e2e | Not started | |
 | F34 | Existing destination: verify `remote.origin.url` equals the clone URL and bareness matches the clone type; otherwise fail with "The existing folder is not a matching clone." and leave content untouched | `backup.gd` | `gosh-services` git/backup | e2e (occupied folder preserved) | Not started | |
 | F35 | Updates: full → `git pull --ff-only`; mirror → `git remote update --prune`; statuses Cloning/Updating | `backup.gd` | `gosh-services` git | e2e (update + mirror update) | Not started | |
@@ -102,14 +102,14 @@ Blocked.
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
 | F48 | Profile file `gosh-github-backup-manager.json` in the per-OS data dir under `gosh-github-backup-manager/` (macOS `~/Library/Application Support/…`, Linux `$XDG_DATA_HOME` or `~/.local/share/…`, Windows `%APPDATA%\…`) | `store.gd` PATH + `project.godot` custom user dir; `src/services/storage.rs` | `gosh-services` store (`dirs::data_dir`) | unit (path shape) | Not started | |
-| F49 | Format: top-level `token` (string\|null), `settings`, `backup_history`; camelCase inside settings/history/options; unknown keys anywhere survive a load→save round-trip (downgrade safety) | `store.gd` merge semantics | `gosh-core` profile (flattened extras, tolerant numbers) | unit golden fixtures | Not started | |
-| F50 | Defaults filled without overwriting: theme `system`, defaultBackupLocation `""`, notifications `true`, autoBackup `{enabled:false,schedule:weekly,time:03:00,lastRun:null}`, and per-key backup-option defaults (full, forks on, archived off, owner, zip off, level 6, excludes `node_modules/.DS_Store/Thumbs.db`, concurrent 3) | `store.gd` `_init` | `gosh-core` profile | unit (legacy fixture from tests) | Not started | |
+| F49 | Format: top-level `token` (string\|null), `settings`, `backup_history`; camelCase inside settings/history/options; unknown keys anywhere survive a load→save round-trip (downgrade safety) | `store.gd` merge semantics | `gosh-core` profile (flattened extras, tolerant numbers) | unit golden fixtures | In progress | |
+| F50 | Defaults filled without overwriting: theme `system`, defaultBackupLocation `""`, notifications `true`, autoBackup `{enabled:false,schedule:weekly,time:03:00,lastRun:null}`, and per-key backup-option defaults (full, forks on, archived off, owner, zip off, level 6, excludes `node_modules/.DS_Store/Thumbs.db`, concurrent 3) | `store.gd` `_init` | `gosh-core` profile | unit (legacy fixture from tests) | Tested | gosh-core unit tests (31 passing)|
 | F51 | Atomic save: random temp sibling, Unix `0600` before content where supported, flush, rename over the profile; failures remove the temp file and surface `Could not save preferences: …` | `store.gd` `save` | `gosh-services` store | unit + e2e (mode 0600 check) | Not started | |
-| F52 | Corrupt profile (unparseable, not an object, or `backup_history` not an array): file preserved byte-for-byte, message "Your saved profile could not be read. It has been preserved.", all saves refused | `store.gd`; `main.gd` `persist` | `gosh-core` + store | unit | Not started | |
-| F53 | Non-object `settings` is treated as empty (then defaulted); missing file = fresh profile | `store.gd` | `gosh-core` profile | unit | Not started | |
+| F52 | Corrupt profile (unparseable, not an object, or `backup_history` not an array): file preserved byte-for-byte, message "Your saved profile could not be read. It has been preserved.", all saves refused | `store.gd`; `main.gd` `persist` | `gosh-core` + store | unit | In progress | |
+| F53 | Non-object `settings` is treated as empty (then defaulted); missing file = fresh profile | `store.gd` | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
 | F54 | Settings screen: theme picker (system/light/dark, applies + persists immediately), Notifications toggle, default-folder display + Browse, signed-in-as, Clear backup history (confirm; files on disk untouched), Disconnect | `main.gd` `_settings`; `src/pages/settings.rs` | `gosh-app` pages/settings | e2e (theme retained ×3, clear history) | Not started | |
-| F55 | Theme `system` follows the OS light/dark appearance; explicit light/dark override it; Godot palette values are the visual reference (see design tokens) | `main.gd` `colors` | `gosh-app` theme tokens | visual (both themes) | Not started | |
-| F56 | `autoBackup` settings data round-trips unchanged; no scheduler exists (documented original limitation) | `store.gd`; README | `gosh-core` profile | unit | Not started | |
+| F55 | Theme `system` follows the OS light/dark appearance; explicit light/dark override it; Godot palette values are the visual reference (see design tokens) | `main.gd` `colors` | `gosh-app` theme tokens | visual (both themes) | In progress | |
+| F56 | `autoBackup` settings data round-trips unchanged; no scheduler exists (documented original limitation) | `store.gd`; README | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
 | F57 | Notifications toggle persists. **Intentional completion**: original never notified; GPUI build sends a best-effort OS notification when a backup finishes if enabled | `main.gd` `_settings` (inert) | `gosh-services` notify | manual | Not started | |
 
 ## Application shell

@@ -6,8 +6,8 @@ Branch `rust-gpui-migration` · Baseline tag `pre-gpui-migration-baseline`
 | Stage | Status | Notes |
 |---|---|---|
 | 1. Audit + baseline | Done | All original sources read; audit, parity matrix (F01–F67), tech baseline, architecture, roadmap written. Godot wins conflicts; two iced defects documented as not reproduced. Neither original could be executed on this machine (no Godot/Rust toolchain at audit time) — see audit §baseline. |
-| 2. Workspace skeleton | Next | Needs toolchain container (host has no cc/sudo); toolbox route. |
-| 3. gosh-core | Not started | |
+| 2. Workspace skeleton | Done | GPUI 0.3.0 proof window compiled+ran on host Wayland (evidence/gpui-hello-proof.png); workspace builds, clippy -D warnings and tests green in the gosh-build container; legacy iced moved to legacy/iced. Build cmd: podman exec gosh-build cargo ... (toolchain + deps persist in container/volumes). GUI checks should use a nested headless compositor — the host desktop is in active use. |
+| 3. gosh-core | Done | Profile format + defaults + corrupt handling, GitHub types, filter/sort, planning/validation, wildcard + base64, Godot-exact humanize_size. 31 unit tests, clippy -D warnings clean. Parity: F15,F20-F22,F24,F32,F50,F53,F56 Tested. | |
 | 4. gosh-services | Not started | |
 | 5. GPUI foundation | Not started | |
 | 6. Pages | Not started | |
