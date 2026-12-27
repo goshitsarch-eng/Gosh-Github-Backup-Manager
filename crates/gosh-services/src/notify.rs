@@ -6,6 +6,7 @@
 //! every failure is silent (debug-logged) because a missing notifier
 //! must never affect a backup.
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::process::{Command, Stdio};
 
 pub fn backup_finished(status: &str, repo_count: usize) {

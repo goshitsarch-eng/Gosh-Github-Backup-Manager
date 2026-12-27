@@ -10,11 +10,11 @@ migration (2026-12-27) from what CI is configured to check.
 | Platform | Status | Evidence |
 |---|---|---|
 | Linux arm64 | Runtime verified (software rendering) | Built and run in the Fedora 45 container on the aarch64 host; headless-sway screenshots of every page (`evidence/gpui-*.png`); 50 tests pass. Rendering used llvmpipe, not a physical GPU. |
-| Linux x86-64 | Not attempted (CI configured) | No x86-64 machine was available. CI job `lint-test-linux (x86_64)` builds, tests and produces a tarball; it has not run yet because the branch is unpushed. |
-| Windows x86-64 | Not attempted (CI configured) | Code is target-clean by construction (platform specifics isolated in `gosh-services`); CI job builds, tests and zips a portable archive. Not yet executed. |
+| Linux x86-64 | Compilation verified (cross-check, non-GUI crates) | `gosh-core` + `gosh-services` pass `cargo check --target x86_64-unknown-linux-gnu` (clang cross-cc for `ring`). The GPUI app needs x86-64 system libraries; CI job `lint-test-linux (x86_64)` covers it natively but has not run (branch unpushed). Runtime unverified. |
+| Windows x86-64 | Compilation verified (GNU target cross-check) | Full workspace incl. GPUI app passes `cargo check --target x86_64-pc-windows-gnu` in the Linux container (2026-12-27, after fixing one Windows-only unused-import warning and dropping the unused `open` crate). CI targets MSVC and has not run; runtime unverified. |
 | Windows ARM64 | Not attempted (CI cross-check configured) | `cargo check --target aarch64-pc-windows-msvc` in CI only; runtime needs ARM64 hardware. |
-| macOS Apple Silicon | Not attempted (CI configured) | CI job builds/tests and assembles a universal `.app`. Not yet executed. |
-| macOS Intel | Not attempted (CI cross-check configured) | `cargo check --target x86_64-apple-darwin` from the arm64 runner; universal bundling via `lipo`. Not runtime-verified. |
+| macOS Apple Silicon | Not attempted (CI configured) | `gosh-core` compiles for `aarch64-apple-darwin`; services/app cross-checks stop at `ring`'s C build needing the macOS SDK, which the Linux container lacks (environment limit, not a code error). CI's macOS runner has the SDK; job not yet executed. |
+| macOS Intel | Not attempted (CI cross-check configured) | `gosh-core` compiles for `x86_64-apple-darwin`; same SDK limit as above for the rest. CI cross-check from the arm64 runner; universal bundling via `lipo`. Not runtime-verified. |
 
 No platform beyond Linux arm64 may be described as supported until
 its CI job has passed and the packaged artifact has been launched

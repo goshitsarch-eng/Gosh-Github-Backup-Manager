@@ -75,11 +75,13 @@ upper bound, not shipped-original numbers.
 
 ## Platform compatibility
 
-Linux arm64: runtime-verified (software rendering). Linux
-x86-64, Windows x86-64/ARM64, macOS arm64/Intel: not attempted;
-CI jobs configured to build/test (Windows ARM64 and macOS Intel
-as cross-checks). Packaged install/upgrade/uninstall: not
-tested anywhere. Details in `platform-compatibility.md`.
+Linux arm64: runtime-verified (software rendering). Windows
+x86-64: compilation-verified via GNU-target cross-check of the
+full GPUI app (CI uses MSVC). Linux x86-64: non-GUI crates
+cross-check clean. macOS: only the pure-Rust core cross-checks
+from Linux (no macOS SDK locally). Windows ARM64 and packaged
+install/upgrade/uninstall: not attempted. Details in
+`platform-compatibility.md`.
 
 ## Repository status
 
