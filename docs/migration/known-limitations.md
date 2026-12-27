@@ -5,15 +5,17 @@ same in the Godot original and were preserved for parity.
 
 ## Verification gaps (release blockers)
 
-1. **Only Linux arm64 has run.** Windows, macOS and Linux x86-64
-   are CI-configured but unverified; CI itself has not run because
-   the branch is unpushed. Packaged install/upgrade/uninstall was
-   not tested on any platform.
-2. **No driven GUI interaction test.** Clicks, dropdowns, the
-   folder-picker portal, confirm dialogs and close-during-backup
-   were not exercised end-to-end (headless sway accepts no
-   synthetic input). Rendering of every page is screenshot-proven;
-   interaction paths are code-verified only.
+1. **Only Linux arm64 has run the GUI.** Windows, macOS and Linux
+   x86-64 compile and pass the automated suites in CI (green on
+   `main`, run `52170701894`), but no packaged artifact has been
+   installed or launched there. Packaged install/upgrade/uninstall
+   was not tested on any platform.
+2. **No native-input GUI pass.** Clicks, typing, dropdowns and
+   dialogs are exercised through GPUI's test platform (7
+   interaction tests), and every page is screenshot-proven, but
+   native desktop input, the folder-picker portal and
+   close-during-backup have not been driven end-to-end on a real
+   desktop (headless sway accepts no synthetic input).
 3. **Software rendering only.** No physical GPU, no 125–200 % DPI,
    no multi-monitor, no real maximize/restore test.
 4. **No real GitHub account test.** All network verification used

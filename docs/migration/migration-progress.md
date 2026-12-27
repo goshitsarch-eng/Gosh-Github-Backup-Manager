@@ -1,10 +1,11 @@
 # Migration progress
 
 Migration branch `rust-gpui-migration` and feature branch
-`feat/filtering-views` were merged locally into `main` on
-2026-12-27 at the user's direction (merge `71993e4`). Local
-`main` remains unpushed and ahead of `origin/main`; the merge
-does not change the acceptance verdict below. Baseline tag
+`feat/filtering-views` were merged into `main` on 2026-12-27 at
+the user's direction (merge `71993e4`) and `main` was then pushed
+to `origin/main` with the user's authorization; CI is green
+(run `52170701894`). Neither the merge nor green CI changes the
+acceptance verdict below. Baseline tag
 `pre-gpui-migration-baseline` (`cd79d8a`) · Started 2026-12-27.
 
 | Stage | Status | Notes |
@@ -15,9 +16,9 @@ does not change the acceptance verdict below. Baseline tag
 | 4. gosh-services | Done | Atomic profile store, ureq GitHub/OAuth client, scoped git CLI auth, ZIP engine and backup engine implemented. 12 service unit tests + 7 ported e2e checks pass (loopback GitHub fixture, real git origin: full clone, ZIP excludes/content, update, mirror + update, partial failure, cancellation, occupied-folder preservation, history persistence). | |
 | 5. GPUI foundation | Done | Theme tokens from Godot palette, custom TextInput entity (selection/IME/clipboard/secret/horizontal scroll), keyboard-operable buttons/checkboxes/dropdowns/steppers, confirm overlay, bundled Inter font. | |
 | 6. Pages | Done (native-interaction caveat) | All six pages screenshot-verified against the loopback fixture (evidence/gpui-*.png, light+dark, 820×620). Two defects found+fixed (row widths, post-login focus). Clicks, typing, navigation and dialogs are covered through GPUI's test platform; a driven pass with native desktop input/portals is still outstanding. See testing-report. | |
-| 7. Platform + packaging + CI | Done (unexecuted in CI) | Rust export/bundle/ZIP scripts, deb/rpm/flatpak on Cargo, Windows icon resources, CI matrix (Linux x64/arm64, Windows x64 + arm64 check, macOS + Intel check, audit/deny). Local `main` is unpushed, so no CI run exists yet. |
-| 8. Hardening + acceptance | Done — verdict INCOMPLETE | cargo-deny/audit clean (1 documented ignore), performance measured (software rendering), independent review done (2 medium bugs fixed), final-acceptance-report.md written. Remaining before release: authorization to push + green CI, driven GUI pass on a real desktop, packaged install checks. |
-| 9. Post-migration features | Done (merged locally) | Filtering & views, backup power and coverage features added after the migration acceptance snapshot: structured topics/license/coverage search, grid view and columns, backup/filter presets, detail drawer and restore, plan preview, verify tab, pause/resume, retry failed, CSV export, dashboard insights, and scheduled auto-backup. Current merged suite: 67 tests. These additions do not close the native/CI verification gaps. |
+| 7. Platform + packaging + CI | Done (CI green) | Rust export/bundle/ZIP scripts, deb/rpm/flatpak on Cargo, Windows icon resources, CI matrix (Linux x64/arm64, Windows x64 + arm64 check, macOS + Intel check, audit/deny). `main` was pushed with the user's authorization; after two harness fixes (audit check-run permission, Windows CRLF fixture) the matrix is green (run `52170701894`). |
+| 8. Hardening + acceptance | Done — verdict INCOMPLETE | cargo-deny/audit clean (1 documented ignore), performance measured (software rendering), independent review done (2 medium bugs fixed), final-acceptance-report.md written. Remaining before release: driven GUI pass on a real desktop (incl. a real account/backup), packaged install checks, hardware GPU/DPI spot checks. |
+| 9. Post-migration features | Done (merged locally) | Filtering & views, backup power and coverage features added after the migration acceptance snapshot: structured topics/license/coverage search, grid view and columns, backup/filter presets, detail drawer and restore, plan preview, verify tab, pause/resume, retry failed, CSV export, dashboard insights, and scheduled auto-backup. Current merged suite: 67 tests, green in CI on all native runners. These additions do not close the native-runtime/packaging verification gaps. |
 
 ## Open risks / blockers
 

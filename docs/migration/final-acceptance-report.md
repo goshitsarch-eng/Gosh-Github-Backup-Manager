@@ -5,10 +5,14 @@ Date: 2026-12-27 · Migration branch: `rust-gpui-migration` · Baseline tag:
 
 > **Repository-status update (2026-12-27):** the user subsequently
 > directed that the migration and the post-migration feature work be
-> merged locally into `main` (merge `71993e4`). Local `main` is ahead
-> of `origin/main` and has not been pushed, signed or released. That
-> merge was a repository-management decision, not acceptance evidence;
-> the verdict and blockers in this report remain unchanged.
+> merged into `main` (merge `71993e4`) and then authorized pushing it.
+> `main` is now published on the origin remote and the GitHub Actions
+> CI matrix is green (run `52170701894`: Linux x86-64/arm64, Windows
+> x86-64 MSVC build+test, Windows ARM64 cross-check, macOS Apple
+> Silicon build+test + Intel check, cargo audit + deny). Nothing has
+> been signed or released. The merge and green CI close the
+> compilation/test blocker only; the runtime and packaging blockers
+> below remain, so the verdict is still INCOMPLETE.
 
 ## Executive summary
 
@@ -80,29 +84,38 @@ upper bound, not shipped-original numbers.
   remain to be confirmed — release blocker until done.
 - `cargo-deny` passes; `cargo-audit` has one documented ignore
   (transitive zbus via GPUI 0.3.0).
-- CI is configured for Linux x86-64/arm64, Windows, macOS and
-  has **not run** (local `main` is unpushed; pushing has not been
-  authorized).
+- CI has now run on the pushed `main` and is green (run
+  `52170701894`): fmt/clippy/test/release on Linux x86-64 and
+  arm64, MSVC build+test on Windows x86-64, Windows ARM64
+  cross-check, macOS Apple Silicon build+test with Intel
+  cross-check, and cargo audit + cargo deny. The first run
+  (`52168734486`) exposed two harness issues — a missing
+  `checks: write` permission for the audit action and Git for
+  Windows CRLF conversion in one e2e fixture — both fixed in
+  `a962b69`; no application defects were found by CI.
 
 ## Platform compatibility
 
-Linux arm64: runtime-verified (software rendering). Windows
-x86-64: compilation-verified via GNU-target cross-check of the
-full GPUI app (CI uses MSVC). Linux x86-64: non-GUI crates
-cross-check clean. macOS: only the pure-Rust core cross-checks
-from Linux (no macOS SDK locally). Windows ARM64 and packaged
-install/upgrade/uninstall: not attempted. Details in
-`platform-compatibility.md`.
+Linux arm64: runtime-verified (software rendering). Compilation
+and the automated test suites are now additionally verified
+natively in CI for Linux x86-64, Windows x86-64 (MSVC) and macOS
+Apple Silicon, with cross-checks for Windows ARM64 and macOS
+Intel; GUI runtime on those platforms is still unverified (CI
+runners are headless and the interaction tests use GPUI's test
+platform). Packaged install/upgrade/uninstall: not attempted.
+Details in `platform-compatibility.md`.
 
 ## Repository status
 
 - Migration acceptance snapshot: commit `133a785` on
   `rust-gpui-migration`, plus follow-up verification commits.
-- Current integration point: local `main` at merge `71993e4`,
-  ahead of `origin/main` and unpushed at this update.
-- Outstanding changes: none intended (`git status` clean before
-  this documentation reconciliation).
-- CI status: never run. Artifacts: local release binary only.
+- Current integration point: `main` (merge `71993e4` plus
+  follow-ups), pushed to `origin/main` with the user's
+  authorization.
+- Outstanding changes: none intended (`git status` clean).
+- CI status: green (run `52170701894`, all six jobs plus the
+  security-audit check). Artifacts: CI-built Linux tarballs and
+  Windows portable ZIP (unlaunched), plus the local release binary.
 - Docs: `docs/migration/` (13 files + evidence screenshots).
 
 ## GoshUI readiness
@@ -127,20 +140,23 @@ dependency exists, as required for Phase 1.
   DPI/multi-monitor ✗.
 - Performance: measured with stated caveats ✓ (hardware/GPU
   numbers outstanding).
-- Distribution: builds/packages defined, **not executed** ✗.
+- Distribution: CI now builds the Linux tarballs and Windows
+  portable ZIP, but no packaged artifact has been installed or
+  launched on its platform ✗.
 - Future migration: ✓.
 
 ## Final verdict
 
-**INCOMPLETE** — the application is fully implemented and passes
-every locally runnable gate, but release-blocking verification
-remains: (1) obtain authorization, push `main`, and get the CI matrix green
-(Windows/macOS/Linux-x86-64 compilation + tests), (2) a driven
-GUI pass on a real desktop (folder picker, close-during-backup,
-a real GitHub account and a real backup; in-process clicks,
-typing, navigation and dialogs are now covered by GPUI
-interaction tests), (3) packaged install/upgrade/uninstall checks
-per platform, and (4) hardware GPU/DPI spot checks. Until then
-the Rust build must not replace the Godot build for users. The
-subsequent local merge into `main`, made at the user's explicit
-direction, does not satisfy or waive these release blockers.
+**INCOMPLETE** — the application is fully implemented, passes
+every locally runnable gate, and the CI matrix is now green on
+the pushed `main` (Windows/macOS/Linux compilation + automated
+tests). Release-blocking verification remains: (1) a driven GUI
+pass on a real desktop (folder picker, close-during-backup, a
+real GitHub account and a real backup; in-process clicks,
+typing, navigation and dialogs are covered by GPUI interaction
+tests), (2) packaged install/upgrade/uninstall checks per
+platform, and (3) hardware GPU/DPI spot checks. Until then the
+Rust build must not replace the Godot build for users. The
+merge into `main` and its publication, made at the user's
+explicit direction, do not satisfy or waive these release
+blockers.

@@ -66,10 +66,13 @@ accessibility compliance is claimed.
 
 ## Not covered / configuration only
 
-- CI (`.github/workflows/ci.yml`) is written and YAML-validated but
-  has not run: the branch is unpushed and publishing it was not
-  authorized in this session. Windows/macOS/Linux-x86-64 status is
-  therefore "configured, unverified".
+- CI (`.github/workflows/ci.yml`) has since run on the pushed
+  `main` and is green (run `52170701894`): Windows/macOS/
+  Linux-x86-64 compilation and automated tests are verified;
+  native GUI runtime on those platforms remains unverified
+  (headless runners). Two first-run harness failures (audit
+  check-run permission, Windows CRLF in one fixture) were fixed
+  in `a962b69`.
 - Packaged-artifact install/upgrade/uninstall tests were not run
   (the Linux binary was run from the build tree; deb/rpm/flatpak
   definitions were updated but the packages were not built).
