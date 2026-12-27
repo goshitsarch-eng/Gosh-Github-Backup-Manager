@@ -110,12 +110,36 @@ pub struct GitHubRepo {
     #[serde(default)]
     pub updated_at: String,
     #[serde(default)]
+    pub topics: Vec<String>,
+    #[serde(default)]
+    pub license: Option<GitHubLicense>,
+    #[serde(default)]
     pub owner: GitHubOwner,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GitHubLicense {
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub spdx_id: Option<String>,
 }
 
 impl GitHubRepo {
     /// Language bucket used by filtering ("Unknown" when the API
     /// reports none), matching the original.
+    /// Short license label: SPDX id when known, else the API name.
+    pub fn license_label(&self) -> Option<String> {
+        let license = self.license.as_ref()?;
+        match license.spdx_id.as_deref() {
+            Some(spdx) if !spdx.is_empty() && spdx != "NOASSERTION" => Some(spdx.to_string()),
+            _ if !license.name.is_empty() => Some(license.name.clone()),
+            _ => None,
+        }
+    }
+
     pub fn language_bucket(&self) -> &str {
         if self.language.as_deref().unwrap_or("").is_empty() {
             "Unknown"

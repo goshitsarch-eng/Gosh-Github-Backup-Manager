@@ -298,6 +298,140 @@ impl AutoBackup {
     }
 }
 
+impl AutoBackup {
+    /// Interval for a schedule string; unknown schedules are weekly.
+    pub fn interval_seconds(&self) -> i64 {
+        match self.schedule.as_str() {
+            "daily" => 86_400,
+            "monthly" => 30 * 86_400,
+            _ => 7 * 86_400,
+        }
+    }
+
+    /// Due when enabled, the interval has elapsed since `lastRun`
+    /// (or it never ran), and today's configured UTC time has been
+    /// reached. Time-of-day uses UTC because the profile stores no
+    /// timezone; the settings UI says so.
+    pub fn is_due(&self, now_unix: i64) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        let last = self
+            .last_run
+            .as_deref()
+            .and_then(crate::format::parse_iso_unix)
+            .unwrap_or(0);
+        if now_unix - last < self.interval_seconds() {
+            return false;
+        }
+        let wanted = self
+            .time
+            .split_once(':')
+            .and_then(|(h, m)| Some(h.parse::<i64>().ok()? * 3600 + m.parse::<i64>().ok()? * 60))
+            .unwrap_or(3 * 3600);
+        now_unix.rem_euclid(86_400) >= wanted
+    }
+}
+
+/// A user-saved repository filter (Repositories page presets).
+/// Stored under `settings.filterPresets`; absent in profiles
+/// written by older versions, and preserved by them as an
+/// unknown key when present.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterPreset {
+    pub name: String,
+    pub search: String,
+    pub owner: String,
+    pub language: String,
+    /// "All" | "Public" | "Private" (VisibilityFilter label).
+    pub visibility: String,
+    /// "Updated" | "Name" | "Stars" | "Size" (SortKey label).
+    pub sort: String,
+    pub descending: bool,
+}
+
+impl FilterPreset {
+    fn from_value(value: &Value) -> Option<Self> {
+        let map = value.as_object()?;
+        let name = as_str(map.get("name"))?;
+        if name.is_empty() {
+            return None;
+        }
+        Some(Self {
+            name,
+            search: as_str(map.get("search")).unwrap_or_default(),
+            owner: as_str(map.get("owner")).unwrap_or_else(|| "All".to_string()),
+            language: as_str(map.get("language")).unwrap_or_else(|| "All".to_string()),
+            visibility: as_str(map.get("visibility")).unwrap_or_else(|| "All".to_string()),
+            sort: as_str(map.get("sort")).unwrap_or_else(|| "Updated".to_string()),
+            descending: as_bool(map.get("descending")).unwrap_or(true),
+        })
+    }
+
+    fn to_value(&self) -> Value {
+        json!({
+            "name": self.name,
+            "search": self.search,
+            "owner": self.owner,
+            "language": self.language,
+            "visibility": self.visibility,
+            "sort": self.sort,
+            "descending": self.descending,
+        })
+    }
+}
+
+/// A named backup combination: options plus the repositories to
+/// select (by `full_name`). Stored under `settings.backupPresets`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BackupPreset {
+    pub name: String,
+    pub options: StoredOptions,
+    pub repos: Vec<String>,
+}
+
+impl BackupPreset {
+    fn from_value(value: &Value) -> Option<Self> {
+        let map = value.as_object()?;
+        let name = as_str(map.get("name"))?;
+        if name.is_empty() {
+            return None;
+        }
+        Some(Self {
+            name,
+            options: map
+                .get("options")
+                .map(StoredOptions::from_value)
+                .unwrap_or_default(),
+            repos: map
+                .get("repos")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| item.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default(),
+        })
+    }
+
+    fn to_value(&self) -> Value {
+        json!({
+            "name": self.name,
+            "options": self.options.to_value(),
+            "repos": self.repos,
+        })
+    }
+}
+
+/// Column labels the repositories table can show, in order.
+pub const REPO_COLUMNS: [&str; 5] = ["Visibility", "Language", "Stars", "Size", "Backup"];
+
+pub fn default_repo_columns() -> Vec<String> {
+    REPO_COLUMNS.iter().map(ToString::to_string).collect()
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub theme: String,
@@ -305,6 +439,12 @@ pub struct Settings {
     pub default_backup_options: StoredOptions,
     pub notifications: bool,
     pub auto_backup: AutoBackup,
+    pub filter_presets: Vec<FilterPreset>,
+    pub backup_presets: Vec<BackupPreset>,
+    /// "table" (default) or "grid" — Repositories page layout.
+    pub repo_view_mode: String,
+    /// Visible repository table columns (subset of REPO_COLUMNS).
+    pub repo_columns: Vec<String>,
     pub extra: Map<String, Value>,
 }
 
@@ -316,17 +456,25 @@ impl Default for Settings {
             default_backup_options: StoredOptions::default(),
             notifications: true,
             auto_backup: AutoBackup::default(),
+            filter_presets: Vec::new(),
+            backup_presets: Vec::new(),
+            repo_view_mode: "table".to_string(),
+            repo_columns: default_repo_columns(),
             extra: Map::new(),
         }
     }
 }
 
-const SETTINGS_KEYS: [&str; 5] = [
+const SETTINGS_KEYS: [&str; 9] = [
     "theme",
     "defaultBackupLocation",
     "defaultBackupOptions",
     "notifications",
     "autoBackup",
+    "filterPresets",
+    "backupPresets",
+    "repoViewMode",
+    "repoColumns",
 ];
 
 impl Settings {
@@ -348,6 +496,35 @@ impl Settings {
             if let Some(auto) = map.get("autoBackup") {
                 out.auto_backup = AutoBackup::from_value(auto);
             }
+            if let Some(presets) = map.get("filterPresets").and_then(Value::as_array) {
+                out.filter_presets = presets
+                    .iter()
+                    .filter_map(FilterPreset::from_value)
+                    .collect();
+            }
+            if let Some(presets) = map.get("backupPresets").and_then(Value::as_array) {
+                out.backup_presets = presets
+                    .iter()
+                    .filter_map(BackupPreset::from_value)
+                    .collect();
+            }
+            if let Some(mode) = as_str(map.get("repoViewMode")) {
+                out.repo_view_mode = mode;
+            }
+            if let Some(columns) = map.get("repoColumns").and_then(Value::as_array) {
+                let parsed: Vec<String> = columns
+                    .iter()
+                    .filter_map(|item| item.as_str().map(str::to_string))
+                    .filter(|c| REPO_COLUMNS.contains(&c.as_str()))
+                    .collect();
+                if !parsed.is_empty() {
+                    out.repo_columns = REPO_COLUMNS
+                        .iter()
+                        .filter(|c| parsed.iter().any(|v| v == *c))
+                        .map(ToString::to_string)
+                        .collect();
+                }
+            }
             out.extra = take_extra(map, &SETTINGS_KEYS);
         }
         out
@@ -366,6 +543,34 @@ impl Settings {
         );
         map.insert("notifications".into(), json!(self.notifications));
         map.insert("autoBackup".into(), self.auto_backup.to_value());
+        if !self.filter_presets.is_empty() {
+            map.insert(
+                "filterPresets".into(),
+                Value::Array(
+                    self.filter_presets
+                        .iter()
+                        .map(FilterPreset::to_value)
+                        .collect(),
+                ),
+            );
+        }
+        if !self.backup_presets.is_empty() {
+            map.insert(
+                "backupPresets".into(),
+                Value::Array(
+                    self.backup_presets
+                        .iter()
+                        .map(BackupPreset::to_value)
+                        .collect(),
+                ),
+            );
+        }
+        if self.repo_view_mode != "table" {
+            map.insert("repoViewMode".into(), json!(self.repo_view_mode));
+        }
+        if self.repo_columns != default_repo_columns() {
+            map.insert("repoColumns".into(), json!(self.repo_columns));
+        }
         for (k, v) in &self.extra {
             map.entry(k.clone()).or_insert_with(|| v.clone());
         }
@@ -464,6 +669,35 @@ impl HistoryEntry {
             .get("options")
             .map_or_else(StoredOptions::default, StoredOptions::from_value)
     }
+}
+
+/// CSV export of backup history (one row per entry).
+pub fn history_csv(entries: &[HistoryEntry]) -> String {
+    fn esc(field: &str) -> String {
+        if field.contains([',', '"', '\n']) {
+            format!("\"{}\"", field.replace('"', "\"\""))
+        } else {
+            field.to_string()
+        }
+    }
+    let mut out = String::from(
+        "id,date,status,repositories,total_size_bytes,duration_ms,destination,failed_repositories\n",
+    );
+    for entry in entries {
+        let failed = entry.failed_repos().join(";");
+        out.push_str(&format!(
+            "{},{},{},{},{},{},{},{}\n",
+            esc(&entry.id()),
+            esc(&entry.date()),
+            esc(&entry.status()),
+            entry.repo_count(),
+            entry.total_size(),
+            entry.duration_millis(),
+            esc(&entry.destination()),
+            esc(&failed),
+        ));
+    }
+    out
 }
 
 // ---------------------------------------------------------------------
@@ -741,5 +975,90 @@ mod tests {
             StoredOptions::from_value(&value).resolve("/data/backups"),
             options
         );
+    }
+
+    #[test]
+    fn filter_presets_round_trip_and_default_absent() {
+        // Legacy profile without the key: defaults to empty, and a
+        // re-save does not invent the key.
+        let legacy = Profile::parse(r#"{"settings":{"theme":"dark"}}"#).unwrap();
+        assert!(legacy.settings.filter_presets.is_empty());
+        assert!(!legacy.to_json().contains("filterPresets"));
+
+        let mut profile = Profile::fresh();
+        profile.settings.filter_presets.push(FilterPreset {
+            name: "My Rust".to_string(),
+            search: "lang:Rust pushed:<30d".to_string(),
+            owner: "All".to_string(),
+            language: "All".to_string(),
+            visibility: "Private".to_string(),
+            sort: "Stars".to_string(),
+            descending: false,
+        });
+        let json = profile.to_json();
+        let back = Profile::parse(&json).unwrap();
+        assert_eq!(
+            back.settings.filter_presets,
+            profile.settings.filter_presets
+        );
+    }
+
+    #[test]
+    fn feature_settings_round_trip_and_stay_absent_by_default() {
+        let mut profile = Profile::fresh();
+        assert!(!profile.to_json().contains("backupPresets"));
+        assert!(!profile.to_json().contains("repoViewMode"));
+        assert!(!profile.to_json().contains("repoColumns"));
+
+        profile.settings.repo_view_mode = "grid".to_string();
+        profile.settings.repo_columns = vec!["Language".to_string(), "Backup".to_string()];
+        profile.settings.backup_presets.push(BackupPreset {
+            name: "Weekly mirror".to_string(),
+            options: StoredOptions::default(),
+            repos: vec!["o/a".to_string(), "o/b".to_string()],
+        });
+        let back = Profile::parse(&profile.to_json()).unwrap();
+        assert_eq!(back.settings.repo_view_mode, "grid");
+        assert_eq!(
+            back.settings.repo_columns,
+            vec!["Language".to_string(), "Backup".to_string()]
+        );
+        assert_eq!(back.settings.backup_presets.len(), 1);
+        assert_eq!(back.settings.backup_presets[0].repos.len(), 2);
+    }
+
+    #[test]
+    fn auto_backup_due_logic() {
+        let mut auto = AutoBackup::default();
+        let morning = crate::format::parse_iso_unix("2026-01-08T04:00:00Z").unwrap();
+        assert!(!auto.is_due(morning), "disabled by default");
+        auto.enabled = true;
+        assert!(auto.is_due(morning), "never ran + past 03:00 UTC");
+        let early = crate::format::parse_iso_unix("2026-01-08T01:00:00Z").unwrap();
+        assert!(!auto.is_due(early), "before configured time");
+        auto.last_run = Some("2026-01-08T03:30:00Z".to_string());
+        assert!(!auto.is_due(morning), "ran within the week");
+        let next_week = crate::format::parse_iso_unix("2026-01-15T04:00:00Z").unwrap();
+        assert!(auto.is_due(next_week), "a week later, past the time");
+    }
+
+    #[test]
+    fn history_csv_escapes_fields() {
+        let entry = HistoryEntry::new(
+            "run,1".to_string(),
+            "2026-01-01T00:00:00Z".to_string(),
+            2,
+            100,
+            1500,
+            "/tmp/some,where".to_string(),
+            "complete",
+            vec!["o/a".to_string()],
+            &StoredOptions::default(),
+        );
+        let csv = history_csv(&[entry]);
+        assert!(csv.starts_with("id,date,status,"));
+        assert!(csv.contains("\"run,1\""));
+        assert!(csv.contains("\"/tmp/some,where\""));
+        assert!(csv.contains(",o/a\n") || csv.trim_end().ends_with("o/a"));
     }
 }

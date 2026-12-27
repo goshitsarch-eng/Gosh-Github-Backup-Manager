@@ -54,10 +54,21 @@ pub struct BackupRow {
     pub error: String,
 }
 
+/// Shared run controls for a backup (or verify) run. Cancellation
+/// lets active git operations finish and skips queued work (the
+/// original semantics); pausing holds workers between
+/// repositories (an active clone/update still finishes its repo).
+#[derive(Debug, Clone, Default)]
+pub struct BackupControl {
+    pub cancel: Arc<AtomicBool>,
+    pub paused: Arc<AtomicBool>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct EngineSnapshot {
     pub rows: Vec<BackupRow>,
     pub message: String,
+    pub paused: bool,
     pub running: bool,
     pub started_millis: i64,
 }
@@ -82,9 +93,10 @@ pub fn run_backup(
     planned: Vec<PlannedRepo>,
     options: BackupOptions,
     token: String,
-    cancel: Arc<AtomicBool>,
+    control: BackupControl,
     mut on_change: impl FnMut(EngineSnapshot) + Send,
 ) -> HistoryEntry {
+    let cancel = Arc::clone(&control.cancel);
     let started = Instant::now();
     let started_millis = now_unix_millis();
 
@@ -117,11 +129,13 @@ pub fn run_backup(
 
     let emit = {
         let shared = Arc::clone(&shared);
+        let paused = Arc::clone(&control.paused);
         move |running: bool, sink: &mut dyn FnMut(EngineSnapshot)| {
             if let Ok(state) = shared.lock() {
                 sink(EngineSnapshot {
                     rows: state.rows.clone(),
                     message: state.message.clone(),
+                    paused: running && paused.load(Ordering::Relaxed),
                     running,
                     started_millis,
                 });
@@ -140,10 +154,10 @@ pub fn run_backup(
         let planned = Arc::clone(&planned);
         let options = Arc::clone(&options_ref);
         let token = Arc::clone(&token_ref);
-        let cancel = Arc::clone(&cancel);
+        let control = control.clone();
         let tx = tx.clone();
         handles.push(std::thread::spawn(move || {
-            worker(shared, planned, options, token, cancel, tx);
+            worker(shared, planned, options, token, control, tx);
         }));
     }
     drop(tx);
@@ -281,14 +295,19 @@ fn worker(
     planned: Arc<Vec<PlannedRepo>>,
     options: Arc<BackupOptions>,
     token: Arc<String>,
-    cancel: Arc<AtomicBool>,
+    control: BackupControl,
     notify: std::sync::mpsc::SyncSender<()>,
 ) {
+    let cancel = &control.cancel;
     let ping = |shared: &Arc<Mutex<Shared>>| {
         let _ = shared;
         let _ = notify.try_send(());
     };
     loop {
+        // Pause between repositories (never mid-clone).
+        while control.paused.load(Ordering::Relaxed) && !cancel.load(Ordering::Relaxed) {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
         let index = {
             let Ok(mut state) = shared.lock() else { return };
             match state.queue.pop_front() {
@@ -397,4 +416,141 @@ fn backup_one(
         let _ = fs::remove_dir_all(&stage);
     }
     problem
+}
+
+// ---------------------------------------------------------------------
+// Verify + restore (post-migration additions)
+// ---------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VerifyStatus {
+    Ok,
+    Missing,
+    NotARepo,
+    WrongRemote,
+    Corrupt,
+}
+
+impl VerifyStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Ok => "OK",
+            Self::Missing => "Missing",
+            Self::NotARepo => "Not a repository",
+            Self::WrongRemote => "Wrong remote",
+            Self::Corrupt => "Corrupt",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifyRow {
+    pub repo_id: i64,
+    pub full_name: String,
+    pub status: VerifyStatus,
+    pub detail: String,
+}
+
+fn normalize_remote(url: &str) -> String {
+    let trimmed = url.trim().trim_end_matches('/');
+    trimmed.strip_suffix(".git").unwrap_or(trimmed).to_string()
+}
+
+/// Checks every planned backup on disk: presence, "is a git
+/// repository", origin remote identity, and `git fsck`
+/// connectivity. Sequential by design (fsck is disk-heavy);
+/// `on_progress` receives the growing result list after each repo.
+pub fn verify_backups(
+    planned: &[PlannedRepo],
+    control: &BackupControl,
+    mut on_progress: impl FnMut(Vec<VerifyRow>) + Send,
+) -> Vec<VerifyRow> {
+    let mut rows: Vec<VerifyRow> = Vec::with_capacity(planned.len());
+    for item in planned {
+        if control.cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        let row = verify_one(item);
+        rows.push(row);
+        on_progress(rows.clone());
+    }
+    rows
+}
+
+fn verify_one(item: &PlannedRepo) -> VerifyRow {
+    let base = |status: VerifyStatus, detail: String| VerifyRow {
+        repo_id: item.repo.id,
+        full_name: item.repo.full_name.clone(),
+        status,
+        detail,
+    };
+    if let Some(error) = &item.pre_failed {
+        return base(VerifyStatus::Missing, error.clone());
+    }
+    let path = &item.path;
+    if !path.is_dir() {
+        return base(
+            VerifyStatus::Missing,
+            format!("No backup at {}", path.display()),
+        );
+    }
+    if !gosh_core::plan::is_backup_dir(path) {
+        return base(
+            VerifyStatus::NotARepo,
+            format!("{} is not a git backup", path.display()),
+        );
+    }
+    let path_arg = path.to_string_lossy().into_owned();
+    let probe = run_git(&["-C", &path_arg, "rev-parse", "--git-dir"], "");
+    if probe.code != 0 {
+        return base(VerifyStatus::NotARepo, git_problem(&probe));
+    }
+    if !item.repo.clone_url.is_empty() {
+        let remote = run_git(&["-C", &path_arg, "remote", "get-url", "origin"], "");
+        if remote.code != 0 {
+            return base(VerifyStatus::WrongRemote, "No origin remote.".to_string());
+        }
+        if normalize_remote(&remote.text) != normalize_remote(&item.repo.clone_url) {
+            return base(
+                VerifyStatus::WrongRemote,
+                format!("Origin is {}", remote.text.trim()),
+            );
+        }
+    }
+    let fsck = run_git(
+        &[
+            "-C",
+            &path_arg,
+            "fsck",
+            "--connectivity-only",
+            "--no-progress",
+        ],
+        "",
+    );
+    if fsck.code != 0 {
+        return base(VerifyStatus::Corrupt, git_problem(&fsck));
+    }
+    base(VerifyStatus::Ok, path.display().to_string())
+}
+
+/// Clones a local backup into `target_dir` (the exact new folder,
+/// which must not exist yet) so it can be worked on or pushed.
+pub fn restore_backup(local_path: &Path, target_dir: &Path) -> ServiceResult<std::path::PathBuf> {
+    if !gosh_core::plan::is_backup_dir(local_path) {
+        return Err(format!("{} is not a git backup.", local_path.display()));
+    }
+    if target_dir.exists() {
+        return Err(format!(
+            "Destination already exists: {}",
+            target_dir.display()
+        ));
+    }
+    let local_arg = local_path.to_string_lossy().into_owned();
+    let target_arg = target_dir.to_string_lossy().into_owned();
+    let output = run_git(&["clone", "--quiet", "--", &local_arg, &target_arg], "");
+    if output.code != 0 {
+        let _ = fs::remove_dir_all(target_dir);
+        return Err(format!("Restore failed: {}", git_problem(&output)));
+    }
+    Ok(target_dir.to_path_buf())
 }

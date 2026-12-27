@@ -64,3 +64,4 @@ pub const CONTROL_RADIUS: Pixels = px(9.0);
 pub const CONTROL_PADDING: Pixels = px(12.0);
 pub const CONTROL_HEIGHT: Pixels = px(38.0);
 pub const ROW_HEIGHT: Pixels = px(36.0);
+pub const GRID_ROW_HEIGHT: Pixels = px(138.0);
