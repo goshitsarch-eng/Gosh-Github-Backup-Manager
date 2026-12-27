@@ -12,6 +12,9 @@ serde_json.workspace = true
 time.workspace = true
 dirs.workspace = true
 log.workspace = true
+ureq.workspace = true
+rustls.workspace = true
+zip.workspace = true
 
 [lints]
 workspace = true

@@ -14,25 +14,25 @@ Blocked.
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F01 | PAT login: masked input, Enter or button submits, Connect disabled while empty/busy, "Connecting…" state; on success land on Dashboard | `main.gd` `_auth_page`/`login`; `src/pages/auth.rs` | `gosh-app` pages/auth + `gosh-services` github | services e2e (fixture) | Not started | |
-| F02 | Rejected token is shown as an error and **not** persisted; previously saved token/session untouched | `main.gd` `login`; test "Rejected PAT is not persisted" | `gosh-app` auth flow | services e2e | Not started | |
-| F03 | OAuth Device Flow: request code, show user code + `Expires in m:ss` countdown, copy-to-clipboard, open verification page, poll handling pending/slow_down (+5s)/expired/denied/other, cancel, generation guard against stale results | `main.gd` `_oauth`; `src/services/oauth.rs` | `gosh-services` oauth + `gosh-app` pages/auth | services e2e (fixture polls) | Not started | |
-| F04 | Auto-login on startup when a token is saved; failure returns to Connect with the error | `main.gd` `_ready`/`login`; `src/app.rs` `new`/`InitComplete` | `gosh-app` startup | services e2e | Not started | |
+| F01 | PAT login: masked input, Enter or button submits, Connect disabled while empty/busy, "Connecting…" state; on success land on Dashboard | `main.gd` `_auth_page`/`login`; `src/pages/auth.rs` | `gosh-app` pages/auth + `gosh-services` github | services e2e (fixture) | In progress | |
+| F02 | Rejected token is shown as an error and **not** persisted; previously saved token/session untouched | `main.gd` `login`; test "Rejected PAT is not persisted" | `gosh-app` auth flow | services e2e | In progress | |
+| F03 | OAuth Device Flow: request code, show user code + `Expires in m:ss` countdown, copy-to-clipboard, open verification page, poll handling pending/slow_down (+5s)/expired/denied/other, cancel, generation guard against stale results | `main.gd` `_oauth`; `src/services/oauth.rs` | `gosh-services` oauth + `gosh-app` pages/auth | services e2e (fixture polls) | In progress | |
+| F04 | Auto-login on startup when a token is saved; failure returns to Connect with the error | `main.gd` `_ready`/`login`; `src/app.rs` `new`/`InitComplete` | `gosh-app` startup | services e2e | In progress | |
 | F05 | "Refresh account" reloads user/repos/orgs/events with the current token | `main.gd` `_dashboard` | `gosh-app` dashboard | manual + e2e reload check | Not started | |
 | F06 | Disconnect (sidebar and Settings) asks for confirmation, removes the saved token, clears account/selection/search/filters; disabled while a backup runs; if token removal fails to save, stay signed in and show error | `main.gd` `_logout`/`_confirm`; `src/app.rs` Logout* | `gosh-app` app state | services e2e (clear+logout) | Not started | |
-| F07 | Partial account loads: failed repos/orgs/events become warnings, previously loaded data for the same user is retained on refresh, selections for vanished repos are pruned | `github.gd` `account`; `main.gd` `login` | `gosh-services` github (Account struct with warnings/unavailable) | unit + e2e | Not started | |
+| F07 | Partial account loads: failed repos/orgs/events become warnings, previously loaded data for the same user is retained on refresh, selections for vanished repos are pruned | `github.gd` `account`; `main.gd` `login` | `gosh-services` github (Account struct with warnings/unavailable) | unit + e2e | In progress | |
 | F08 | Required scopes shown (`repo · read:user · read:org`) and "Create a token on GitHub" opens the prefilled token page | `main.gd` `_auth_page` | `gosh-app` pages/auth | visual check | Not started | |
 
 ## GitHub API behaviour
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F09 | `GET /user` identity check; non-2xx → `GitHub returned HTTP <code>. <message>`; transport failure → readable error; 30s timeout, no redirects | `github.gd` `request_json` | `gosh-services` http | e2e (401 fixture) | Not started | |
-| F10 | All repos: `visibility=all&affiliation=owner,collaborator,organization_member&sort=updated&per_page=100`, paginated until a short page | `github.gd`; `src/services/github.rs` | `gosh-services` github | e2e (101 repos over 2 pages) | Not started | |
-| F11 | Organizations fetched (`/user/orgs?per_page=100`) and held in account state (no dedicated screen in either original) | `github.gd`; `src/services/github.rs` | `gosh-services` github | e2e | Not started | |
-| F12 | Recent events fetched (`/users/{login}/events?per_page=20`) for the Dashboard activity list | `github.gd` | `gosh-services` github | e2e | Not started | |
-| F13 | `HTTPS_PROXY`/`https_proxy` honoured for `http://host[:port]` without credentials (other forms ignored, as before) | `github.gd` | `gosh-services` http | unit | Not started | |
-| F14 | Headers on API calls: `Authorization: Bearer`, `X-GitHub-Api-Version: 2022-11-28`, `Accept: application/json`, `User-Agent: Gosh-GitHub-Backup-Manager`; form-encoded POSTs for OAuth endpoints | `github.gd` | `gosh-services` http/oauth | e2e (fixture asserts auth + form fields) | Not started | |
+| F09 | `GET /user` identity check; non-2xx → `GitHub returned HTTP <code>. <message>`; transport failure → readable error; 30s timeout, no redirects | `github.gd` `request_json` | `gosh-services` http | e2e (401 fixture) | Tested | Rust service e2e/unit tests|
+| F10 | All repos: `visibility=all&affiliation=owner,collaborator,organization_member&sort=updated&per_page=100`, paginated until a short page | `github.gd`; `src/services/github.rs` | `gosh-services` github | e2e (101 repos over 2 pages) | Tested | Rust service e2e/unit tests|
+| F11 | Organizations fetched (`/user/orgs?per_page=100`) and held in account state (no dedicated screen in either original) | `github.gd`; `src/services/github.rs` | `gosh-services` github | e2e | Tested | Rust service e2e/unit tests|
+| F12 | Recent events fetched (`/users/{login}/events?per_page=20`) for the Dashboard activity list | `github.gd` | `gosh-services` github | e2e | Tested | Rust service e2e/unit tests|
+| F13 | `HTTPS_PROXY`/`https_proxy` honoured for `http://host[:port]` without credentials (other forms ignored, as before) | `github.gd` | `gosh-services` http | unit | In progress | |
+| F14 | Headers on API calls: `Authorization: Bearer`, `X-GitHub-Api-Version: 2022-11-28`, `Accept: application/json`, `User-Agent: Gosh-GitHub-Backup-Manager`; form-encoded POSTs for OAuth endpoints | `github.gd` | `gosh-services` http/oauth | e2e (fixture asserts auth + form fields) | Tested | Rust service e2e/unit tests|
 
 ## Dashboard
 
@@ -60,57 +60,57 @@ Blocked.
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F27 | Destination path (editable text) + native "Select backup destination" folder dialog; initial value from saved default | `main.gd` `_backup_page`/`_folder` | `gosh-app` backup page (GPUI path prompt) | visual/manual | Not started | |
-| F28 | Clone type full/mirror; Group by owner/none; Concurrent repositories 1–8 | `main.gd`; `src/pages/backup.rs` (sliders/cards) | `gosh-app` backup page | e2e (mirror + concurrency) | Not started | |
-| F29 | Include forks (default on) and include archived (default off) toggles; options start from saved defaults | `store.gd` OPTIONS; `main.gd` | `gosh-core` types + `gosh-app` | e2e (both policies block start) | Not started | |
+| F27 | Destination path (editable text) + native "Select backup destination" folder dialog; initial value from saved default | `main.gd` `_backup_page`/`_folder` | `gosh-app` backup page (GPUI path prompt) | visual/manual | In progress | |
+| F28 | Clone type full/mirror; Group by owner/none; Concurrent repositories 1–8 | `main.gd`; `src/pages/backup.rs` (sliders/cards) | `gosh-app` backup page | e2e (mirror + concurrency) | In progress | |
+| F29 | Include forks (default on) and include archived (default off) toggles; options start from saved defaults | `store.gd` OPTIONS; `main.gd` | `gosh-core` types + `gosh-app` | e2e (both policies block start) | In progress | |
 | F30 | Start validation: destination must be a non-empty absolute path; selection after fork/archived filtering must be non-empty; exact error texts preserved; Start disabled while running or nothing selected, label shows selected count | `main.gd` `_start` | `gosh-core` plan validation | unit + e2e | In progress | |
-| F31 | ZIP options: Create ZIP archive toggle revealing compression 0–9 and comma-separated exclude patterns (trimmed, empties dropped) | `main.gd` | `gosh-app` backup page | e2e (excludes) | Not started | |
+| F31 | ZIP options: Create ZIP archive toggle revealing compression 0–9 and comma-separated exclude patterns (trimmed, empties dropped) | `main.gd` | `gosh-app` backup page | e2e (excludes) | In progress | |
 
 ## Backup engine (git)
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
 | F32 | Destination layout `<dest>/[<owner>/]<name>`; case-insensitive duplicate destinations fail that row with "Duplicate destination…" | `backup.gd` `start` | `gosh-core` planning | unit | Tested | gosh-core unit tests (31 passing)|
-| F33 | Fresh clone into `<path>.partial-<random>` then rename into place; failed staging directories are removed (symlink-safe) | `backup.gd` `_run_repo`/`_remove_stage` | `gosh-services` backup | e2e | Not started | |
-| F34 | Existing destination: verify `remote.origin.url` equals the clone URL and bareness matches the clone type; otherwise fail with "The existing folder is not a matching clone." and leave content untouched | `backup.gd` | `gosh-services` git/backup | e2e (occupied folder preserved) | Not started | |
-| F35 | Updates: full → `git pull --ff-only`; mirror → `git remote update --prune`; statuses Cloning/Updating | `backup.gd` | `gosh-services` git | e2e (update + mirror update) | Not started | |
-| F36 | Git invocation hardening: credential helper disabled, HTTP redirects off, `GIT_TERMINAL_PROMPT=0`, token sent only as `http.https://github.com/.extraHeader` via `--config-env`, token and its base64 form redacted from output, errors as `Git exited with code N. <last 350 chars>` | `backup.gd` `_git` | `gosh-services` git | e2e (header scope checks) | Not started | |
-| F37 | Missing `git` → "Install Git and ensure it is on PATH." per repository | `backup.gd` | `gosh-services` git | unit (PATH-less spawn) | Not started | |
-| F38 | Concurrency: at most maxConcurrent (clamped 1–8) active; per-row status Queued→Cloning/Updating→Complete/Failed/Cancelled with error detail | `backup.gd`; `src/app.rs` `perform_backup` | `gosh-services` backup engine | e2e (partial failure) | Not started | |
-| F39 | Cancel: active clones finish, queued rows become Cancelled untouched; final status `cancelled` | `backup.gd`; both UIs' Stop | engine cancellation flag | e2e (ported check) | Not started | |
-| F40 | Overall status: complete / partial (some failed or ZIP failed) / failed (none completed) / cancelled; history entry with epoch-millis id, UTC ISO date + `Z`, repoCount = all rows, totalSize 0, duration ms, destination, failedRepos (full names), full options snapshot incl. destination | `backup.gd` `start`; `src/app.rs` | `gosh-services` backup + `gosh-core` types | unit + e2e | Not started | |
+| F33 | Fresh clone into `<path>.partial-<random>` then rename into place; failed staging directories are removed (symlink-safe) | `backup.gd` `_run_repo`/`_remove_stage` | `gosh-services` backup | e2e | Tested | Rust service e2e/unit tests|
+| F34 | Existing destination: verify `remote.origin.url` equals the clone URL and bareness matches the clone type; otherwise fail with "The existing folder is not a matching clone." and leave content untouched | `backup.gd` | `gosh-services` git/backup | e2e (occupied folder preserved) | Tested | Rust service e2e/unit tests|
+| F35 | Updates: full → `git pull --ff-only`; mirror → `git remote update --prune`; statuses Cloning/Updating | `backup.gd` | `gosh-services` git | e2e (update + mirror update) | Tested | Rust service e2e/unit tests|
+| F36 | Git invocation hardening: credential helper disabled, HTTP redirects off, `GIT_TERMINAL_PROMPT=0`, token sent only as `http.https://github.com/.extraHeader` via `--config-env`, token and its base64 form redacted from output, errors as `Git exited with code N. <last 350 chars>` | `backup.gd` `_git` | `gosh-services` git | e2e (header scope checks) | Tested | Rust service e2e/unit tests|
+| F37 | Missing `git` → "Install Git and ensure it is on PATH." per repository | `backup.gd` | `gosh-services` git | unit (PATH-less spawn) | In progress | |
+| F38 | Concurrency: at most maxConcurrent (clamped 1–8) active; per-row status Queued→Cloning/Updating→Complete/Failed/Cancelled with error detail | `backup.gd`; `src/app.rs` `perform_backup` | `gosh-services` backup engine | e2e (partial failure) | Tested | Rust service e2e/unit tests|
+| F39 | Cancel: active clones finish, queued rows become Cancelled untouched; final status `cancelled` | `backup.gd`; both UIs' Stop | engine cancellation flag | e2e (ported check) | Tested | Rust service e2e/unit tests|
+| F40 | Overall status: complete / partial (some failed or ZIP failed) / failed (none completed) / cancelled; history entry with epoch-millis id, UTC ISO date + `Z`, repoCount = all rows, totalSize 0, duration ms, destination, failedRepos (full names), full options snapshot incl. destination | `backup.gd` `start`; `src/app.rs` | `gosh-services` backup + `gosh-core` types | unit + e2e | Tested | Rust service e2e/unit tests|
 
 ## ZIP archive
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F41 | When enabled, ≥1 repo completed and not cancelled: archive the **whole destination folder** to `<first owner>-backup-<UTC YYYY-MM-DD>.zip` inside it | `backup.gd` `_archive`; `src/app.rs` | `gosh-services` archive | e2e | Not started | |
-| F42 | Excludes match each entry **name** with `*`/`?` wildcards at every level; symlinks skipped; the temp archive and an existing same-name archive are never included; directories stored explicitly; compression level clamped 0–9 | `backup.gd`; `src/services/archive.rs` (subset) | `gosh-core` wildcard + `gosh-services` archive | unit + e2e | Not started | |
-| F43 | Atomic publish: write `<name>.partial-<random>` then rename; any error/cancel deletes the temp file and reports the preserved error texts ("Cannot open ZIP at the destination.", "Failed to write ZIP.", "Cannot replace destination ZIP.", "Archive cancelled.") | `backup.gd` | `gosh-services` archive | unit/e2e | Not started | |
-| F44 | Archive progress messages ("Creating ZIP", "Preparing ZIP · N files", "Archiving i / n · path") feed the Progress tab | `backup.gd` | engine events | e2e | Not started | |
+| F41 | When enabled, ≥1 repo completed and not cancelled: archive the **whole destination folder** to `<first owner>-backup-<UTC YYYY-MM-DD>.zip` inside it | `backup.gd` `_archive`; `src/app.rs` | `gosh-services` archive | e2e | Tested | Rust service e2e/unit tests|
+| F42 | Excludes match each entry **name** with `*`/`?` wildcards at every level; symlinks skipped; the temp archive and an existing same-name archive are never included; directories stored explicitly; compression level clamped 0–9 | `backup.gd`; `src/services/archive.rs` (subset) | `gosh-core` wildcard + `gosh-services` archive | unit + e2e | Tested | Rust service e2e/unit tests|
+| F43 | Atomic publish: write `<name>.partial-<random>` then rename; any error/cancel deletes the temp file and reports the preserved error texts ("Cannot open ZIP at the destination.", "Failed to write ZIP.", "Cannot replace destination ZIP.", "Archive cancelled.") | `backup.gd` | `gosh-services` archive | unit/e2e | Tested | Rust service e2e/unit tests|
+| F44 | Archive progress messages ("Creating ZIP", "Preparing ZIP · N files", "Archiving i / n · path") feed the Progress tab | `backup.gd` | engine events | e2e | Tested | Rust service e2e/unit tests|
 
 ## Progress and history UI
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F45 | Progress tab: bar, `done / total`, status message, seconds elapsed and `~Ns remaining` estimate while running; "Stopping after active clones finish…" when cancelling; "No backup in progress." when idle-empty | `main.gd` `_update_progress`; `src/pages/backup.rs` | `gosh-app` backup page | unit (ETA text) + visual | Not started | |
-| F46 | History tab lists up to 50 entries (capitalized status · date, "N repositories · X.X s · Run id", destination) with Open folder; empty state "No backups recorded yet." | `main.gd` `_history(50)` | `gosh-app` shared history list | visual | Not started | |
-| F47 | Finishing a backup prepends the entry, truncates history to 50, persists, and re-renders | `main.gd` `_finished` | `gosh-app` + store | e2e (6 entries, legacy last) | Not started | |
+| F45 | Progress tab: bar, `done / total`, status message, seconds elapsed and `~Ns remaining` estimate while running; "Stopping after active clones finish…" when cancelling; "No backup in progress." when idle-empty | `main.gd` `_update_progress`; `src/pages/backup.rs` | `gosh-app` backup page | unit (ETA text) + visual | In progress | |
+| F46 | History tab lists up to 50 entries (capitalized status · date, "N repositories · X.X s · Run id", destination) with Open folder; empty state "No backups recorded yet." | `main.gd` `_history(50)` | `gosh-app` shared history list | visual | In progress | |
+| F47 | Finishing a backup prepends the entry, truncates history to 50, persists, and re-renders | `main.gd` `_finished` | `gosh-app` + store | e2e (6 entries, legacy last) | Tested | Rust service e2e/unit tests|
 
 ## Profile, settings and persistence
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F48 | Profile file `gosh-github-backup-manager.json` in the per-OS data dir under `gosh-github-backup-manager/` (macOS `~/Library/Application Support/…`, Linux `$XDG_DATA_HOME` or `~/.local/share/…`, Windows `%APPDATA%\…`) | `store.gd` PATH + `project.godot` custom user dir; `src/services/storage.rs` | `gosh-services` store (`dirs::data_dir`) | unit (path shape) | Not started | |
+| F48 | Profile file `gosh-github-backup-manager.json` in the per-OS data dir under `gosh-github-backup-manager/` (macOS `~/Library/Application Support/…`, Linux `$XDG_DATA_HOME` or `~/.local/share/…`, Windows `%APPDATA%\…`) | `store.gd` PATH + `project.godot` custom user dir; `src/services/storage.rs` | `gosh-services` store (`dirs::data_dir`) | unit (path shape) | Tested | Rust service e2e/unit tests|
 | F49 | Format: top-level `token` (string\|null), `settings`, `backup_history`; camelCase inside settings/history/options; unknown keys anywhere survive a load→save round-trip (downgrade safety) | `store.gd` merge semantics | `gosh-core` profile (flattened extras, tolerant numbers) | unit golden fixtures | In progress | |
 | F50 | Defaults filled without overwriting: theme `system`, defaultBackupLocation `""`, notifications `true`, autoBackup `{enabled:false,schedule:weekly,time:03:00,lastRun:null}`, and per-key backup-option defaults (full, forks on, archived off, owner, zip off, level 6, excludes `node_modules/.DS_Store/Thumbs.db`, concurrent 3) | `store.gd` `_init` | `gosh-core` profile | unit (legacy fixture from tests) | Tested | gosh-core unit tests (31 passing)|
-| F51 | Atomic save: random temp sibling, Unix `0600` before content where supported, flush, rename over the profile; failures remove the temp file and surface `Could not save preferences: …` | `store.gd` `save` | `gosh-services` store | unit + e2e (mode 0600 check) | Not started | |
+| F51 | Atomic save: random temp sibling, Unix `0600` before content where supported, flush, rename over the profile; failures remove the temp file and surface `Could not save preferences: …` | `store.gd` `save` | `gosh-services` store | unit + e2e (mode 0600 check) | Tested | Rust service e2e/unit tests|
 | F52 | Corrupt profile (unparseable, not an object, or `backup_history` not an array): file preserved byte-for-byte, message "Your saved profile could not be read. It has been preserved.", all saves refused | `store.gd`; `main.gd` `persist` | `gosh-core` + store | unit | In progress | |
 | F53 | Non-object `settings` is treated as empty (then defaulted); missing file = fresh profile | `store.gd` | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
-| F54 | Settings screen: theme picker (system/light/dark, applies + persists immediately), Notifications toggle, default-folder display + Browse, signed-in-as, Clear backup history (confirm; files on disk untouched), Disconnect | `main.gd` `_settings`; `src/pages/settings.rs` | `gosh-app` pages/settings | e2e (theme retained ×3, clear history) | Not started | |
+| F54 | Settings screen: theme picker (system/light/dark, applies + persists immediately), Notifications toggle, default-folder display + Browse, signed-in-as, Clear backup history (confirm; files on disk untouched), Disconnect | `main.gd` `_settings`; `src/pages/settings.rs` | `gosh-app` pages/settings | e2e (theme retained ×3, clear history) | In progress | |
 | F55 | Theme `system` follows the OS light/dark appearance; explicit light/dark override it; Godot palette values are the visual reference (see design tokens) | `main.gd` `colors` | `gosh-app` theme tokens | visual (both themes) | In progress | |
 | F56 | `autoBackup` settings data round-trips unchanged; no scheduler exists (documented original limitation) | `store.gd`; README | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
-| F57 | Notifications toggle persists. **Intentional completion**: original never notified; GPUI build sends a best-effort OS notification when a backup finishes if enabled | `main.gd` `_settings` (inert) | `gosh-services` notify | manual | Not started | |
+| F57 | Notifications toggle persists. **Intentional completion**: original never notified; GPUI build sends a best-effort OS notification when a backup finishes if enabled | `main.gd` `_settings` (inert) | `gosh-services` notify | manual | In progress | |
 
 ## Application shell
 

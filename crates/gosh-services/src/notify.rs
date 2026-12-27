@@ -1,0 +1,54 @@
+//! Best-effort desktop notification when a backup finishes.
+//!
+//! The `notifications` setting existed in both originals but never
+//! fired; this completes it (parity row F57). Implemented with the
+//! platform's standard command-line notifier and no dependencies;
+//! every failure is silent (debug-logged) because a missing notifier
+//! must never affect a backup.
+
+use std::process::{Command, Stdio};
+
+pub fn backup_finished(status: &str, repo_count: usize) {
+    let title = "Gosh GitHub Backup Manager";
+    let body = format!("Backup {status}: {repo_count} repositories");
+    send(title, &body);
+}
+
+#[cfg(target_os = "linux")]
+fn send(title: &str, body: &str) {
+    run(Command::new("notify-send").arg(title).arg(body));
+}
+
+#[cfg(target_os = "macos")]
+fn send(title: &str, body: &str) {
+    let script = format!(
+        "display notification \"{}\" with title \"{}\"",
+        body.replace('\\', "\\\\").replace('"', "\\\""),
+        title.replace('\\', "\\\\").replace('"', "\\\"")
+    );
+    run(Command::new("osascript").args(["-e", &script]));
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn send(_title: &str, _body: &str) {
+    // Windows: no dependency-free notifier is bundled; documented in
+    // known-limitations.md.
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn run(command: &mut Command) {
+    match command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(mut child) => {
+            // Reap in the background to avoid a zombie.
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
+        Err(e) => log::debug!("Notification not sent: {e}"),
+    }
+}
