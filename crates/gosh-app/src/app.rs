@@ -364,10 +364,14 @@ impl AppView {
             self.filtered.clear();
             return;
         };
-        self.filtered = filter_repos(&account.repos, &self.query)
-            .iter()
-            .filter_map(|repo| self.repo_index_by_id.get(&repo.id).copied())
-            .collect();
+        self.filtered = filter_repos(
+            &account.repos,
+            &self.query,
+            gosh_services::timeutil::now_unix(),
+        )
+        .iter()
+        .filter_map(|repo| self.repo_index_by_id.get(&repo.id).copied())
+        .collect();
     }
 
     fn rebuild_repo_index(&mut self) {

@@ -298,6 +298,54 @@ impl AutoBackup {
     }
 }
 
+/// A user-saved repository filter (Repositories page presets).
+/// Stored under `settings.filterPresets`; absent in profiles
+/// written by older versions, and preserved by them as an
+/// unknown key when present.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterPreset {
+    pub name: String,
+    pub search: String,
+    pub owner: String,
+    pub language: String,
+    /// "All" | "Public" | "Private" (VisibilityFilter label).
+    pub visibility: String,
+    /// "Updated" | "Name" | "Stars" | "Size" (SortKey label).
+    pub sort: String,
+    pub descending: bool,
+}
+
+impl FilterPreset {
+    fn from_value(value: &Value) -> Option<Self> {
+        let map = value.as_object()?;
+        let name = as_str(map.get("name"))?;
+        if name.is_empty() {
+            return None;
+        }
+        Some(Self {
+            name,
+            search: as_str(map.get("search")).unwrap_or_default(),
+            owner: as_str(map.get("owner")).unwrap_or_else(|| "All".to_string()),
+            language: as_str(map.get("language")).unwrap_or_else(|| "All".to_string()),
+            visibility: as_str(map.get("visibility")).unwrap_or_else(|| "All".to_string()),
+            sort: as_str(map.get("sort")).unwrap_or_else(|| "Updated".to_string()),
+            descending: as_bool(map.get("descending")).unwrap_or(true),
+        })
+    }
+
+    fn to_value(&self) -> Value {
+        json!({
+            "name": self.name,
+            "search": self.search,
+            "owner": self.owner,
+            "language": self.language,
+            "visibility": self.visibility,
+            "sort": self.sort,
+            "descending": self.descending,
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub theme: String,
@@ -305,6 +353,7 @@ pub struct Settings {
     pub default_backup_options: StoredOptions,
     pub notifications: bool,
     pub auto_backup: AutoBackup,
+    pub filter_presets: Vec<FilterPreset>,
     pub extra: Map<String, Value>,
 }
 
@@ -316,17 +365,19 @@ impl Default for Settings {
             default_backup_options: StoredOptions::default(),
             notifications: true,
             auto_backup: AutoBackup::default(),
+            filter_presets: Vec::new(),
             extra: Map::new(),
         }
     }
 }
 
-const SETTINGS_KEYS: [&str; 5] = [
+const SETTINGS_KEYS: [&str; 6] = [
     "theme",
     "defaultBackupLocation",
     "defaultBackupOptions",
     "notifications",
     "autoBackup",
+    "filterPresets",
 ];
 
 impl Settings {
@@ -348,6 +399,12 @@ impl Settings {
             if let Some(auto) = map.get("autoBackup") {
                 out.auto_backup = AutoBackup::from_value(auto);
             }
+            if let Some(presets) = map.get("filterPresets").and_then(Value::as_array) {
+                out.filter_presets = presets
+                    .iter()
+                    .filter_map(FilterPreset::from_value)
+                    .collect();
+            }
             out.extra = take_extra(map, &SETTINGS_KEYS);
         }
         out
@@ -366,6 +423,17 @@ impl Settings {
         );
         map.insert("notifications".into(), json!(self.notifications));
         map.insert("autoBackup".into(), self.auto_backup.to_value());
+        if !self.filter_presets.is_empty() {
+            map.insert(
+                "filterPresets".into(),
+                Value::Array(
+                    self.filter_presets
+                        .iter()
+                        .map(FilterPreset::to_value)
+                        .collect(),
+                ),
+            );
+        }
         for (k, v) in &self.extra {
             map.entry(k.clone()).or_insert_with(|| v.clone());
         }
@@ -740,6 +808,32 @@ mod tests {
         assert_eq!(
             StoredOptions::from_value(&value).resolve("/data/backups"),
             options
+        );
+    }
+
+    #[test]
+    fn filter_presets_round_trip_and_default_absent() {
+        // Legacy profile without the key: defaults to empty, and a
+        // re-save does not invent the key.
+        let legacy = Profile::parse(r#"{"settings":{"theme":"dark"}}"#).unwrap();
+        assert!(legacy.settings.filter_presets.is_empty());
+        assert!(!legacy.to_json().contains("filterPresets"));
+
+        let mut profile = Profile::fresh();
+        profile.settings.filter_presets.push(FilterPreset {
+            name: "My Rust".to_string(),
+            search: "lang:Rust pushed:<30d".to_string(),
+            owner: "All".to_string(),
+            language: "All".to_string(),
+            visibility: "Private".to_string(),
+            sort: "Stars".to_string(),
+            descending: false,
+        });
+        let json = profile.to_json();
+        let back = Profile::parse(&json).unwrap();
+        assert_eq!(
+            back.settings.filter_presets,
+            profile.settings.filter_presets
         );
     }
 }
