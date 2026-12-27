@@ -5,12 +5,21 @@ Status key: **Not attempted** · **Compilation verified** ·
 Claims below distinguish what was actually executed during this
 migration (2026-12-27) from what CI is configured to check.
 
+The cross-checks were rerun after the post-migration features were
+merged locally into `main`: the full workspace passes
+`cargo check --target x86_64-pc-windows-gnu`; `gosh-core` and
+`gosh-services` pass for `x86_64-unknown-linux-gnu` using Clang as
+the cross C compiler; and `gosh-core` passes for both
+`aarch64-apple-darwin` and `x86_64-apple-darwin`. These reruns
+maintain the compilation-only claims below; they are not Windows
+MSVC, macOS full-application, runtime, or packaging evidence.
+
 ## Matrix
 
 | Platform | Status | Evidence |
 |---|---|---|
 | Linux arm64 | Runtime verified (software rendering); tarball packaged-verified | Built and run in the Fedora 45 container on the aarch64 host; headless-sway screenshots of every page (`evidence/gpui-*.png`); 54 tests pass. The CI-style release tarball (14 MB) was extracted outside the build tree and its binary launches (first frame 0.34 s). Rendering used llvmpipe, not a physical GPU; deb/rpm/flatpak builds still untested. |
-| Linux x86-64 | Compilation verified (cross-check, non-GUI crates) | `gosh-core` + `gosh-services` pass `cargo check --target x86_64-unknown-linux-gnu` (clang cross-cc for `ring`). The GPUI app needs x86-64 system libraries; CI job `lint-test-linux (x86_64)` covers it natively but has not run (branch unpushed). Runtime unverified. |
+| Linux x86-64 | Compilation verified (cross-check, non-GUI crates) | `gosh-core` + `gosh-services` pass `cargo check --target x86_64-unknown-linux-gnu` (clang cross-cc for `ring`). The GPUI app needs x86-64 system libraries; CI job `lint-test-linux (x86_64)` covers it natively but has not run (local `main` unpushed). Runtime unverified. |
 | Windows x86-64 | Compilation verified (GNU target cross-check) | Full workspace incl. GPUI app passes `cargo check --target x86_64-pc-windows-gnu` in the Linux container (2026-12-27, after fixing one Windows-only unused-import warning and dropping the unused `open` crate). CI targets MSVC and has not run; runtime unverified. |
 | Windows ARM64 | Not attempted (CI cross-check configured) | `cargo check --target aarch64-pc-windows-msvc` in CI only; runtime needs ARM64 hardware. |
 | macOS Apple Silicon | Not attempted (CI configured) | `gosh-core` compiles for `aarch64-apple-darwin`; services/app cross-checks stop at `ring`'s C build needing the macOS SDK, which the Linux container lacks (environment limit, not a code error). CI's macOS runner has the SDK; job not yet executed. |
@@ -27,9 +36,9 @@ on that platform.
 - Wayland and X11 backends both compiled in (`gpui_platform`
   features `wayland`, `x11`). Runtime verified on Wayland (sway);
   X11 not exercised.
-- Folder picking uses GPUI's portal/dialog integration; open-URL
-  and reveal-in-file-manager go through the `open` crate
-  (`xdg-open`).
+- Folder picking uses GPUI's portal/dialog integration; URLs use
+  GPUI's `open_url`, and opening a backup folder uses GPUI's
+  `open_with_system`.
 - Notifications on backup completion are best-effort via
   `notify-send` when available (F57); absence is not an error.
 - Runtime dependencies for the tarball/deb/rpm: `git`, fontconfig,
