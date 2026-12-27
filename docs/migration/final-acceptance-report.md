@@ -103,11 +103,11 @@ dependency exists, as required for Phase 1.
 - Functional: inventory ✓, implementation ✓, data/settings/
   formats ✓ (shared profile, tested), placeholders ✗ none —
   but per-feature *verification* is incomplete (23 features rest
-  on code + rendering evidence, not driven interaction). ✗
+  on code, rendering and GPUI test-platform interaction evidence, not native driven input). ✗
 - Engineering: versions pinned ✓, architecture separated ✓,
   gates pass ✓, licenses/audit ✓.
 - UX: rendering verified ✓; keyboard operation implemented but
-  not driven end-to-end ✗; one screen size beyond default ✓;
+  driven on GPUI's test platform, not yet on native input ✗; one screen size beyond default ✓;
   DPI/multi-monitor ✗.
 - Performance: measured with stated caveats ✓ (hardware/GPU
   numbers outstanding).
@@ -120,9 +120,10 @@ dependency exists, as required for Phase 1.
 every locally runnable gate, but release-blocking verification
 remains: (1) push the branch and get the CI matrix green
 (Windows/macOS/Linux-x86-64 compilation + tests), (2) a driven
-GUI pass on a real desktop (clicks, dropdowns, folder picker,
-confirm dialogs, close-during-backup, a real GitHub account and
-a real backup), (3) packaged install/upgrade/uninstall checks
+GUI pass on a real desktop (folder picker, close-during-backup,
+a real GitHub account and a real backup; in-process clicks,
+typing, navigation and dialogs are now covered by GPUI
+interaction tests), (3) packaged install/upgrade/uninstall checks
 per platform, and (4) hardware GPU/DPI spot checks. Until then
 the Rust build must not replace the Godot build for users, and
 `main` must not be merged.

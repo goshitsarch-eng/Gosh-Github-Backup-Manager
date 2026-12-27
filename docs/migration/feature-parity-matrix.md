@@ -124,7 +124,7 @@ Blocked.
 | F63 | Closing the window during a backup asks "Stop backup and quit?" → switches to Progress, cancels, and quits only after the engine finishes; otherwise quits immediately | `main.gd` `_close_requested`/`_finished` | `gosh-app` close interception | manual | Implemented | |
 | F64 | About: name, "Version 2.1.0 · AGPL-3.0" (runtime line updated to Rust + GPUI), View on GitHub, Report an issue | `main.gd` `_about`; `src/pages/about.rs` | `gosh-app` pages/about | visual | Verified | |
 | F65 | External links open in the system browser/handler: user manual, token creation, GitHub project/issues, device verification URL | both | `gosh-app` (open crate / cx.open_url) | manual | Implemented | |
-| F66 | Keyboard/focus: token field submits on Enter; all controls reachable and operable by keyboard, visible focus, text editing with selection/clipboard/IME in inputs | Godot/iced built-ins | `gosh-app` components (own text input) | manual (screenshot runs); no automated GPUI tests yet | Implemented | |
+| F66 | Keyboard/focus: token field submits on Enter; all controls reachable and operable by keyboard, visible focus, text editing with selection/clipboard/IME in inputs | Godot/iced built-ins | `gosh-app` components (own text input) | gpui interaction tests (3) + manual screenshot runs | Tested | |
 | F67 | No idle polling/busy rendering: redraw on state change; countdown/progress timers run at most 2×/s and only while relevant | both (event-driven) | GPUI retained rendering | perf measurements | Implemented | |
 
 ## Verified absent in both originals (nothing to migrate)
