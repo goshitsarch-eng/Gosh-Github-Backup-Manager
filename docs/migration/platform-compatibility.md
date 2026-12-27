@@ -9,7 +9,7 @@ migration (2026-12-27) from what CI is configured to check.
 
 | Platform | Status | Evidence |
 |---|---|---|
-| Linux arm64 | Runtime verified (software rendering) | Built and run in the Fedora 45 container on the aarch64 host; headless-sway screenshots of every page (`evidence/gpui-*.png`); 50 tests pass. Rendering used llvmpipe, not a physical GPU. |
+| Linux arm64 | Runtime verified (software rendering); tarball packaged-verified | Built and run in the Fedora 45 container on the aarch64 host; headless-sway screenshots of every page (`evidence/gpui-*.png`); 54 tests pass. The CI-style release tarball (14 MB) was extracted outside the build tree and its binary launches (first frame 0.34 s). Rendering used llvmpipe, not a physical GPU; deb/rpm/flatpak builds still untested. |
 | Linux x86-64 | Compilation verified (cross-check, non-GUI crates) | `gosh-core` + `gosh-services` pass `cargo check --target x86_64-unknown-linux-gnu` (clang cross-cc for `ring`). The GPUI app needs x86-64 system libraries; CI job `lint-test-linux (x86_64)` covers it natively but has not run (branch unpushed). Runtime unverified. |
 | Windows x86-64 | Compilation verified (GNU target cross-check) | Full workspace incl. GPUI app passes `cargo check --target x86_64-pc-windows-gnu` in the Linux container (2026-12-27, after fixing one Windows-only unused-import warning and dropping the unused `open` crate). CI targets MSVC and has not run; runtime unverified. |
 | Windows ARM64 | Not attempted (CI cross-check configured) | `cargo check --target aarch64-pc-windows-msvc` in CI only; runtime needs ARM64 hardware. |
