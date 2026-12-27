@@ -14,14 +14,14 @@ Blocked.
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F01 | PAT login: masked input, Enter or button submits, Connect disabled while empty/busy, "Connecting…" state; on success land on Dashboard | `main.gd` `_auth_page`/`login`; `src/pages/auth.rs` | `gosh-app` pages/auth + `gosh-services` github | services e2e (fixture) | In progress | |
-| F02 | Rejected token is shown as an error and **not** persisted; previously saved token/session untouched | `main.gd` `login`; test "Rejected PAT is not persisted" | `gosh-app` auth flow | services e2e | In progress | |
-| F03 | OAuth Device Flow: request code, show user code + `Expires in m:ss` countdown, copy-to-clipboard, open verification page, poll handling pending/slow_down (+5s)/expired/denied/other, cancel, generation guard against stale results | `main.gd` `_oauth`; `src/services/oauth.rs` | `gosh-services` oauth + `gosh-app` pages/auth | services e2e (fixture polls) | In progress | |
-| F04 | Auto-login on startup when a token is saved; failure returns to Connect with the error | `main.gd` `_ready`/`login`; `src/app.rs` `new`/`InitComplete` | `gosh-app` startup | services e2e | In progress | |
-| F05 | "Refresh account" reloads user/repos/orgs/events with the current token | `main.gd` `_dashboard` | `gosh-app` dashboard | manual + e2e reload check | Not started | |
-| F06 | Disconnect (sidebar and Settings) asks for confirmation, removes the saved token, clears account/selection/search/filters; disabled while a backup runs; if token removal fails to save, stay signed in and show error | `main.gd` `_logout`/`_confirm`; `src/app.rs` Logout* | `gosh-app` app state | services e2e (clear+logout) | Not started | |
+| F01 | PAT login: masked input, Enter or button submits, Connect disabled while empty/busy, "Connecting…" state; on success land on Dashboard | `main.gd` `_auth_page`/`login`; `src/pages/auth.rs` | `gosh-app` pages/auth + `gosh-services` github | services e2e (fixture) | Implemented | |
+| F02 | Rejected token is shown as an error and **not** persisted; previously saved token/session untouched | `main.gd` `login`; test "Rejected PAT is not persisted" | `gosh-app` auth flow | services e2e | Implemented | |
+| F03 | OAuth Device Flow: request code, show user code + `Expires in m:ss` countdown, copy-to-clipboard, open verification page, poll handling pending/slow_down (+5s)/expired/denied/other, cancel, generation guard against stale results | `main.gd` `_oauth`; `src/services/oauth.rs` | `gosh-services` oauth + `gosh-app` pages/auth | services e2e (fixture polls) | Implemented | |
+| F04 | Auto-login on startup when a token is saved; failure returns to Connect with the error | `main.gd` `_ready`/`login`; `src/app.rs` `new`/`InitComplete` | `gosh-app` startup | services e2e | Implemented | |
+| F05 | "Refresh account" reloads user/repos/orgs/events with the current token | `main.gd` `_dashboard` | `gosh-app` dashboard | manual + e2e reload check | Implemented | |
+| F06 | Disconnect (sidebar and Settings) asks for confirmation, removes the saved token, clears account/selection/search/filters; disabled while a backup runs; if token removal fails to save, stay signed in and show error | `main.gd` `_logout`/`_confirm`; `src/app.rs` Logout* | `gosh-app` app state | services e2e (clear+logout) | Implemented | |
 | F07 | Partial account loads: failed repos/orgs/events become warnings, previously loaded data for the same user is retained on refresh, selections for vanished repos are pruned | `github.gd` `account`; `main.gd` `login` | `gosh-services` github (Account struct with warnings/unavailable) | unit + e2e | In progress | |
-| F08 | Required scopes shown (`repo · read:user · read:org`) and "Create a token on GitHub" opens the prefilled token page | `main.gd` `_auth_page` | `gosh-app` pages/auth | visual check | Not started | |
+| F08 | Required scopes shown (`repo · read:user · read:org`) and "Create a token on GitHub" opens the prefilled token page | `main.gd` `_auth_page` | `gosh-app` pages/auth | visual check | Implemented | |
 
 ## GitHub API behaviour
 
@@ -39,32 +39,32 @@ Blocked.
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
 | F15 | Totals: repositories, stars, forks summed over loaded repos | `main.gd` `_dashboard`; `src/pages/dashboard.rs` | `gosh-core` stats + `gosh-app` dashboard | unit | Tested | gosh-core unit tests (31 passing)|
-| F16 | Last backup date (first history entry date, date part) or "Never" | both | `gosh-app` dashboard | unit | Not started | |
-| F17 | Recent backups (up to 5) with status/date/count/duration/id/destination and Open folder; "View history" jumps to Backup→History; "Choose repositories" navigates | `main.gd` `_dashboard`/`_history` | `gosh-app` dashboard/history components | visual | Not started | |
-| F18 | GitHub activity: `<event type> · <repo name>` lines, "No recent activity." when empty | `main.gd` `_dashboard` | `gosh-app` dashboard | visual | Not started | |
+| F16 | Last backup date (first history entry date, date part) or "Never" | both | `gosh-app` dashboard | unit | Implemented | |
+| F17 | Recent backups (up to 5) with status/date/count/duration/id/destination and Open folder; "View history" jumps to Backup→History; "Choose repositories" navigates | `main.gd` `_dashboard`/`_history` | `gosh-app` dashboard/history components | visual | Implemented | |
+| F18 | GitHub activity: `<event type> · <repo name>` lines, "No recent activity." when empty | `main.gd` `_dashboard` | `gosh-app` dashboard | visual | Implemented | |
 
 ## Repository selection
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F19 | Table columns Repository (checkbox + full name, description as tooltip), Visibility, Language (`—` when none), Stars, Size (human-readable, size field is KiB) | `main.gd` `_populate_repos`; `src/pages/repositories.rs` | `gosh-app` pages/repositories (virtualized) | unit (size) + visual | Not started | |
+| F19 | Table columns Repository (checkbox + full name, description as tooltip), Visibility, Language (`—` when none), Stars, Size (human-readable, size field is KiB) | `main.gd` `_populate_repos`; `src/pages/repositories.rs` | `gosh-app` pages/repositories (virtualized) | unit (size) + visual | Implemented | |
 | F20 | Search filters by full name + description, case-insensitive, live as you type | `main.gd` `_filtered` | `gosh-core` filter | unit (ported checks) | Tested | gosh-core unit tests (31 passing)|
 | F21 | Owner, Language and Visibility filters (All/…; Unknown language bucket; Public/Private) | `main.gd` `_repositories`/`_filtered` | `gosh-core` filter + `gosh-app` | unit (ported checks) | Tested | gosh-core unit tests (31 passing)|
 | F22 | Sort by Updated/Name/Stars/Size with Ascending/Descending toggle (default Updated desc; Name compares case-insensitively) | both | `gosh-core` filter | unit | Tested | gosh-core unit tests (31 passing)|
-| F23 | "Select filtered" selects everything matching the current filters | `main.gd` `_select_many(false)`; iced Select All (filtered) | `gosh-app` repositories | unit | Not started | |
+| F23 | "Select filtered" selects everything matching the current filters | `main.gd` `_select_many(false)`; iced Select All (filtered) | `gosh-app` repositories | unit | Implemented | |
 | F24 | "Pushed in 30 days" selects filtered repos with `pushed_at` within 2 592 000 s | `main.gd` `_select_many(true)` | `gosh-core` + `gosh-app` | unit (ported check) | Tested | gosh-core unit tests (31 passing)|
-| F25 | "Clear selection", per-row checkbox toggling, live "N selected" count, "Configure backup" navigates to Backup | `main.gd` | `gosh-app` repositories | visual | Not started | |
-| F26 | Empty result state instead of a blank table | both | `gosh-app` repositories | visual | Not started | |
+| F25 | "Clear selection", per-row checkbox toggling, live "N selected" count, "Configure backup" navigates to Backup | `main.gd` | `gosh-app` repositories | visual | Implemented | |
+| F26 | Empty result state instead of a blank table | both | `gosh-app` repositories | visual | Implemented | |
 
 ## Backup options and validation
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F27 | Destination path (editable text) + native "Select backup destination" folder dialog; initial value from saved default | `main.gd` `_backup_page`/`_folder` | `gosh-app` backup page (GPUI path prompt) | visual/manual | In progress | |
-| F28 | Clone type full/mirror; Group by owner/none; Concurrent repositories 1–8 | `main.gd`; `src/pages/backup.rs` (sliders/cards) | `gosh-app` backup page | e2e (mirror + concurrency) | In progress | |
-| F29 | Include forks (default on) and include archived (default off) toggles; options start from saved defaults | `store.gd` OPTIONS; `main.gd` | `gosh-core` types + `gosh-app` | e2e (both policies block start) | In progress | |
+| F27 | Destination path (editable text) + native "Select backup destination" folder dialog; initial value from saved default | `main.gd` `_backup_page`/`_folder` | `gosh-app` backup page (GPUI path prompt) | visual/manual | Implemented | |
+| F28 | Clone type full/mirror; Group by owner/none; Concurrent repositories 1–8 | `main.gd`; `src/pages/backup.rs` (sliders/cards) | `gosh-app` backup page | e2e (mirror + concurrency) | Implemented | |
+| F29 | Include forks (default on) and include archived (default off) toggles; options start from saved defaults | `store.gd` OPTIONS; `main.gd` | `gosh-core` types + `gosh-app` | e2e (both policies block start) | Implemented | |
 | F30 | Start validation: destination must be a non-empty absolute path; selection after fork/archived filtering must be non-empty; exact error texts preserved; Start disabled while running or nothing selected, label shows selected count | `main.gd` `_start` | `gosh-core` plan validation | unit + e2e | In progress | |
-| F31 | ZIP options: Create ZIP archive toggle revealing compression 0–9 and comma-separated exclude patterns (trimmed, empties dropped) | `main.gd` | `gosh-app` backup page | e2e (excludes) | In progress | |
+| F31 | ZIP options: Create ZIP archive toggle revealing compression 0–9 and comma-separated exclude patterns (trimmed, empties dropped) | `main.gd` | `gosh-app` backup page | e2e (excludes) | Implemented | |
 
 ## Backup engine (git)
 
@@ -93,8 +93,8 @@ Blocked.
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F45 | Progress tab: bar, `done / total`, status message, seconds elapsed and `~Ns remaining` estimate while running; "Stopping after active clones finish…" when cancelling; "No backup in progress." when idle-empty | `main.gd` `_update_progress`; `src/pages/backup.rs` | `gosh-app` backup page | unit (ETA text) + visual | In progress | |
-| F46 | History tab lists up to 50 entries (capitalized status · date, "N repositories · X.X s · Run id", destination) with Open folder; empty state "No backups recorded yet." | `main.gd` `_history(50)` | `gosh-app` shared history list | visual | In progress | |
+| F45 | Progress tab: bar, `done / total`, status message, seconds elapsed and `~Ns remaining` estimate while running; "Stopping after active clones finish…" when cancelling; "No backup in progress." when idle-empty | `main.gd` `_update_progress`; `src/pages/backup.rs` | `gosh-app` backup page | unit (ETA text) + visual | Implemented | |
+| F46 | History tab lists up to 50 entries (capitalized status · date, "N repositories · X.X s · Run id", destination) with Open folder; empty state "No backups recorded yet." | `main.gd` `_history(50)` | `gosh-app` shared history list | visual | Implemented | |
 | F47 | Finishing a backup prepends the entry, truncates history to 50, persists, and re-renders | `main.gd` `_finished` | `gosh-app` + store | e2e (6 entries, legacy last) | Tested | Rust service e2e/unit tests|
 
 ## Profile, settings and persistence
@@ -107,8 +107,8 @@ Blocked.
 | F51 | Atomic save: random temp sibling, Unix `0600` before content where supported, flush, rename over the profile; failures remove the temp file and surface `Could not save preferences: …` | `store.gd` `save` | `gosh-services` store | unit + e2e (mode 0600 check) | Tested | Rust service e2e/unit tests|
 | F52 | Corrupt profile (unparseable, not an object, or `backup_history` not an array): file preserved byte-for-byte, message "Your saved profile could not be read. It has been preserved.", all saves refused | `store.gd`; `main.gd` `persist` | `gosh-core` + store | unit | In progress | |
 | F53 | Non-object `settings` is treated as empty (then defaulted); missing file = fresh profile | `store.gd` | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
-| F54 | Settings screen: theme picker (system/light/dark, applies + persists immediately), Notifications toggle, default-folder display + Browse, signed-in-as, Clear backup history (confirm; files on disk untouched), Disconnect | `main.gd` `_settings`; `src/pages/settings.rs` | `gosh-app` pages/settings | e2e (theme retained ×3, clear history) | In progress | |
-| F55 | Theme `system` follows the OS light/dark appearance; explicit light/dark override it; Godot palette values are the visual reference (see design tokens) | `main.gd` `colors` | `gosh-app` theme tokens | visual (both themes) | In progress | |
+| F54 | Settings screen: theme picker (system/light/dark, applies + persists immediately), Notifications toggle, default-folder display + Browse, signed-in-as, Clear backup history (confirm; files on disk untouched), Disconnect | `main.gd` `_settings`; `src/pages/settings.rs` | `gosh-app` pages/settings | e2e (theme retained ×3, clear history) | Implemented | |
+| F55 | Theme `system` follows the OS light/dark appearance; explicit light/dark override it; Godot palette values are the visual reference (see design tokens) | `main.gd` `colors` | `gosh-app` theme tokens | visual (both themes) | Implemented | |
 | F56 | `autoBackup` settings data round-trips unchanged; no scheduler exists (documented original limitation) | `store.gd`; README | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
 | F57 | Notifications toggle persists. **Intentional completion**: original never notified; GPUI build sends a best-effort OS notification when a backup finishes if enabled | `main.gd` `_settings` (inert) | `gosh-services` notify | manual | In progress | |
 
@@ -116,16 +116,16 @@ Blocked.
 
 | ID | Feature (expected behaviour) | Original | Rust implementation | Tests | Status | Evidence |
 |---|---|---|---|---|---|---|
-| F58 | Single window 1200×800, minimum 800×600, title "Gosh GitHub Backup Manager", app icon | `project.godot`; `main.gd` `_ready`; `src/main.rs` | `gosh-app` main (WindowOptions) | visual (sizes) | Not started | |
-| F59 | Pre-auth: centered Connect card (max 640px) with app icon + wordmark, Token/Device sign-in method tabs | `main.gd` `draw_page`/`_auth_page` | `gosh-app` auth page | visual | Not started | |
-| F60 | Post-auth shell: left sidebar (brand, Dashboard/Repositories/Backup/Settings/About with active highlight, User manual link, `@login`, Disconnect), scrollable content with 28px margins | `main.gd` `draw_page` | `gosh-app` shell + sidebar component | visual | Not started | |
-| F61 | Feedback line above page content (errors, warnings joined by newlines, "Loading your GitHub account…"); cleared on navigation | `main.gd` `go`/`draw_page` | `gosh-app` app state | e2e-adjacent | Not started | |
-| F62 | Confirmation dialogs for Disconnect, Clear backup history, and Stop-backup-and-quit with the original titles/bodies | `main.gd` `_confirm`; iced overlay | `gosh-app` confirm dialog component | visual/manual | Not started | |
-| F63 | Closing the window during a backup asks "Stop backup and quit?" → switches to Progress, cancels, and quits only after the engine finishes; otherwise quits immediately | `main.gd` `_close_requested`/`_finished` | `gosh-app` close interception | manual | Not started | |
-| F64 | About: name, "Version 2.1.0 · AGPL-3.0" (runtime line updated to Rust + GPUI), View on GitHub, Report an issue | `main.gd` `_about`; `src/pages/about.rs` | `gosh-app` pages/about | visual | Not started | |
-| F65 | External links open in the system browser/handler: user manual, token creation, GitHub project/issues, device verification URL | both | `gosh-app` (open crate / cx.open_url) | manual | Not started | |
-| F66 | Keyboard/focus: token field submits on Enter; all controls reachable and operable by keyboard, visible focus, text editing with selection/clipboard/IME in inputs | Godot/iced built-ins | `gosh-app` components (own text input) | gpui tests + manual | Not started | |
-| F67 | No idle polling/busy rendering: redraw on state change; countdown/progress update at most 1×/s timers only while relevant | both (event-driven) | GPUI retained rendering | perf measurements | Not started | |
+| F58 | Single window 1200×800, minimum 800×600, title "Gosh GitHub Backup Manager", app icon | `project.godot`; `main.gd` `_ready`; `src/main.rs` | `gosh-app` main (WindowOptions) | visual (sizes) | Implemented | |
+| F59 | Pre-auth: centered Connect card (max 640px) with app icon + wordmark, Token/Device sign-in method tabs | `main.gd` `draw_page`/`_auth_page` | `gosh-app` auth page | visual | Implemented | |
+| F60 | Post-auth shell: left sidebar (brand, Dashboard/Repositories/Backup/Settings/About with active highlight, User manual link, `@login`, Disconnect), scrollable content with 28px margins | `main.gd` `draw_page` | `gosh-app` shell + sidebar component | visual | Implemented | |
+| F61 | Feedback line above page content (errors, warnings joined by newlines, "Loading your GitHub account…"); cleared on navigation | `main.gd` `go`/`draw_page` | `gosh-app` app state | e2e-adjacent | Implemented | |
+| F62 | Confirmation dialogs for Disconnect, Clear backup history, and Stop-backup-and-quit with the original titles/bodies | `main.gd` `_confirm`; iced overlay | `gosh-app` confirm dialog component | visual/manual | Implemented | |
+| F63 | Closing the window during a backup asks "Stop backup and quit?" → switches to Progress, cancels, and quits only after the engine finishes; otherwise quits immediately | `main.gd` `_close_requested`/`_finished` | `gosh-app` close interception | manual | Implemented | |
+| F64 | About: name, "Version 2.1.0 · AGPL-3.0" (runtime line updated to Rust + GPUI), View on GitHub, Report an issue | `main.gd` `_about`; `src/pages/about.rs` | `gosh-app` pages/about | visual | Implemented | |
+| F65 | External links open in the system browser/handler: user manual, token creation, GitHub project/issues, device verification URL | both | `gosh-app` (open crate / cx.open_url) | manual | Implemented | |
+| F66 | Keyboard/focus: token field submits on Enter; all controls reachable and operable by keyboard, visible focus, text editing with selection/clipboard/IME in inputs | Godot/iced built-ins | `gosh-app` components (own text input) | gpui tests + manual | Implemented | |
+| F67 | No idle polling/busy rendering: redraw on state change; countdown/progress update at most 1×/s timers only while relevant | both (event-driven) | GPUI retained rendering | perf measurements | Implemented | |
 
 ## Verified absent in both originals (nothing to migrate)
 

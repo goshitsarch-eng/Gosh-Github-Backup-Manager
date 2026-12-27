@@ -19,6 +19,7 @@ dirs = "7"
 open = "5"
 async-channel = "2"
 log = "0.4"
+unicode-segmentation = "1"
 # rustls with the ring provider (ureq's default aws-lc-rs needs CMake;
 # ring needs only a C compiler + perl, which every CI runner has).
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }

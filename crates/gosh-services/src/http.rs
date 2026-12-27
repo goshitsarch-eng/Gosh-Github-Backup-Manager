@@ -27,6 +27,17 @@ impl GitHubClient {
         Self::with_roots(token, DEFAULT_API_ROOT, DEFAULT_DEVICE_ROOT)
     }
 
+    /// Production constructor used by the app. Honors
+    /// `GOSH_GITHUB_API_ROOT` / `GOSH_GITHUB_DEVICE_ROOT` overrides so
+    /// the GUI can be exercised against the loopback test fixture
+    /// (the Godot suite rewired its roots the same way) and so
+    /// GitHub Enterprise endpoints can be pointed at explicitly.
+    /// Unset variables keep the github.com defaults.
+    pub fn from_env(token: &str) -> Self {
+        let (api_root, device_root) = roots_from_lookup(|key| std::env::var(key).ok());
+        Self::with_roots(token, &api_root, &device_root)
+    }
+
     /// Test/fixture constructor: the original test suite reassigns
     /// `hub.api_root`/`hub.device_root` to a loopback server.
     pub fn with_roots(token: &str, api_root: &str, device_root: &str) -> Self {
@@ -149,5 +160,40 @@ mod tests {
         );
         assert!(parse_proxy("").is_none());
         assert!(parse_proxy("http://").is_none());
+    }
+}
+
+fn roots_from_lookup(get: impl Fn(&str) -> Option<String>) -> (String, String) {
+    let pick = |key: &str, default: &str| {
+        get(key)
+            .map(|value| value.trim().trim_end_matches('/').to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| default.to_string())
+    };
+    (
+        pick("GOSH_GITHUB_API_ROOT", DEFAULT_API_ROOT),
+        pick("GOSH_GITHUB_DEVICE_ROOT", DEFAULT_DEVICE_ROOT),
+    )
+}
+
+#[cfg(test)]
+mod roots_tests {
+    use super::roots_from_lookup;
+
+    #[test]
+    fn defaults_without_env() {
+        let (api, device) = roots_from_lookup(|_| None);
+        assert_eq!(api, "https://api.github.com");
+        assert_eq!(device, "https://github.com");
+    }
+
+    #[test]
+    fn overrides_are_trimmed() {
+        let (api, device) = roots_from_lookup(|key| match key {
+            "GOSH_GITHUB_API_ROOT" => Some(" http://127.0.0.1:18080/ ".to_string()),
+            _ => Some(String::new()),
+        });
+        assert_eq!(api, "http://127.0.0.1:18080");
+        assert_eq!(device, "https://github.com");
     }
 }
