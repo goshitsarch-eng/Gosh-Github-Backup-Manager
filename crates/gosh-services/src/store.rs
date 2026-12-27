@@ -21,7 +21,10 @@ impl ProfileStore {
     /// (macOS `~/Library/Application Support`, Linux
     /// `$XDG_DATA_HOME` or `~/.local/share`, Windows `%APPDATA%`).
     pub fn default_location() -> Self {
-        let base = dirs::data_dir().unwrap_or_else(|| PathBuf::from("."));
+        // dirs::data_dir is None only without any home directory;
+        // fall back to the temp dir rather than dropping the
+        // token-bearing profile into the working directory.
+        let base = dirs::data_dir().unwrap_or_else(std::env::temp_dir);
         Self::at(base.join(PROFILE_DIR_NAME).join(PROFILE_FILENAME))
     }
 

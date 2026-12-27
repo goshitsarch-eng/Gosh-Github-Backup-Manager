@@ -623,9 +623,30 @@ impl AppView {
                                             .child(if checked { "✓" } else { "" }),
                                     )
                                     .child(div().w(px(8.0)))
-                                    .child(div().flex_1().truncate().text_color(p.ink).child(repo.full_name.clone()))
+                                    .child({
+                                        let mut name_cell = div()
+                                            .id(("repo-name", index))
+                                            .flex_1()
+                                            .truncate()
+                                            .text_color(p.ink)
+                                            .child(repo.full_name.clone());
+                                        if let Some(description) = repo
+                                            .description
+                                            .clone()
+                                            .filter(|d| !d.is_empty())
+                                        {
+                                            name_cell = name_cell.tooltip(move |_window, cx| {
+                                                let description = description.clone();
+                                                cx.new(|_| {
+                                                    crate::components::TooltipText::new(description, p)
+                                                })
+                                                .into()
+                                            });
+                                        }
+                                        name_cell
+                                    })
                                     .child(div().w(px(90.0)).text_color(p.muted).child(if repo.private { "Private" } else { "Public" }))
-                                    .child(div().w(px(120.0)).truncate().text_color(p.muted).child(repo.language.clone().unwrap_or_else(|| "—".to_string())))
+                                    .child(div().w(px(120.0)).truncate().text_color(p.muted).child(repo.language.clone().filter(|l| !l.is_empty()).unwrap_or_else(|| "—".to_string())))
                                     .child(div().w(px(70.0)).text_color(p.muted).child(repo.stargazers_count.to_string()))
                                     .child(div().w(px(90.0)).text_color(p.muted).child(repo.display_size())),
                             );

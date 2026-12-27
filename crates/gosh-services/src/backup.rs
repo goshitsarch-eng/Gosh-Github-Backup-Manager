@@ -148,12 +148,11 @@ pub fn run_backup(
     }
     drop(tx);
 
-    // Forward worker notifications; also wake at least 4x/second so
-    // elapsed-time displays stay fresh even between status changes
-    // (the Godot engine polls its queue every 150 ms).
+    // Forward worker notifications; also wake twice a second so
+    // elapsed-time displays stay fresh even between status changes.
     let mut workers_done = false;
     while !workers_done {
-        match rx.recv_timeout(std::time::Duration::from_millis(200)) {
+        match rx.recv_timeout(std::time::Duration::from_millis(500)) {
             Ok(()) => {}
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => workers_done = true,
@@ -165,6 +164,18 @@ pub fn run_backup(
     }
     for handle in handles {
         let _ = handle.join();
+    }
+    // A panicked worker could leave its current row in an active
+    // state; never let such a row count as finished or wedge the
+    // final status computation.
+    {
+        let mut state = shared.lock().unwrap_or_else(|p| p.into_inner());
+        for row in &mut state.rows {
+            if matches!(row.status, RowStatus::Cloning | RowStatus::Updating) {
+                row.status = RowStatus::Failed;
+                row.error = "Worker stopped unexpectedly.".to_string();
+            }
+        }
     }
     emit(true, &mut on_change);
 

@@ -10,6 +10,7 @@ use std::path::PathBuf;
 pub const ERR_DESTINATION: &str = "Choose an absolute destination folder.";
 pub const ERR_EMPTY_BATCH: &str = "No selected repositories match your backup options.";
 pub const ERR_DUPLICATE: &str = "Duplicate destination. Group by owner or select one repository.";
+pub const ERR_INVALID_NAME: &str = "Invalid repository name.";
 
 /// Whether a selected repository survives the fork/archived options.
 pub fn eligible(repo: &GitHubRepo, options: &BackupOptions) -> bool {
@@ -41,7 +42,15 @@ pub fn plan(batch: &[GitHubRepo], options: &BackupOptions) -> Vec<PlannedRepo> {
             }
             path.push(&repo.name);
             let key = path.to_string_lossy().to_lowercase();
-            let pre_failed = if seen.insert(key) {
+            // Hardening (not a parity change for real GitHub data,
+            // whose logins/names cannot contain these): never let an
+            // API-supplied owner/name escape the destination folder.
+            let unsafe_component = [&repo.owner.login, &repo.name].iter().any(|c| {
+                c.is_empty() || c.contains('/') || c.contains('\\') || *c == ".." || *c == "."
+            });
+            let pre_failed = if unsafe_component {
+                Some(ERR_INVALID_NAME.to_string())
+            } else if seen.insert(key) {
                 None
             } else {
                 Some(ERR_DUPLICATE.to_string())
@@ -179,5 +188,30 @@ mod tests {
         assert_eq!(final_status(false, 2, true, false), "partial");
         assert_eq!(final_status(false, 2, false, true), "partial");
         assert_eq!(final_status(false, 2, false, false), "complete");
+    }
+
+    #[test]
+    fn unsafe_path_components_are_prefailed() {
+        let repo = GitHubRepo {
+            name: "../escape".to_string(),
+            owner: crate::types::GitHubOwner {
+                login: "owner".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let planned = plan(&[repo], &BackupOptions::default());
+        assert_eq!(planned[0].pre_failed.as_deref(), Some(ERR_INVALID_NAME));
+
+        let repo = GitHubRepo {
+            name: "fine".to_string(),
+            owner: crate::types::GitHubOwner {
+                login: "a/b".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let planned = plan(&[repo], &BackupOptions::default());
+        assert_eq!(planned[0].pre_failed.as_deref(), Some(ERR_INVALID_NAME));
     }
 }

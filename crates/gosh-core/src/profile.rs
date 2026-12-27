@@ -1,5 +1,6 @@
 //! The on-disk profile format (`gosh-github-backup-manager.json`),
-//! byte-compatible with the Godot and iced implementations.
+//! format-compatible with the Godot and iced implementations
+//! (same keys/values; JSON key order and number rendering may differ).
 //!
 //! Semantics replicate `desktop/store.gd` exactly:
 //! - Top level: `token` (string|null), `settings`, `backup_history`.

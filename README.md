@@ -1,6 +1,8 @@
 # Gosh GitHub Backup Manager
 
-A native desktop app for backing up your GitHub repositories. Built with Godot 4.7.2 and GDScript for macOS, Windows, and Linux.
+A native desktop app for backing up your GitHub repositories. Built with Rust and [GPUI](https://github.com/zed-industries/zed) (Zed's GPU-accelerated UI framework) for macOS, Windows, and Linux.
+
+> The Rust/GPUI implementation lives in `crates/` and is the primary build (see `docs/migration/`). The previous Godot 4.7.2 app remains in `desktop/` and the earlier iced prototype in `legacy/iced/`; all three share the same profile file, so you can switch between them without losing settings or history. Migration validation status: Linux runtime-verified; Windows/macOS builds are CI-configured but not yet verified — see `docs/migration/platform-compatibility.md`.
 
 Connect with your GitHub account, pick the repos you care about, and back them up locally with a couple of clicks. You can clone everything, mirror repos, archive them as zips, and keep a history of what you've backed up.
 
@@ -26,27 +28,30 @@ For a full walkthrough, see the [User Manual](https://docs.goshapps.com/7/gosh-g
 
 ## Installation
 
-### From source
+### From source (Rust)
 
-The active application and export presets live in `desktop/`. The earlier Rust implementation remains available for migration comparisons.
-
-Install the standard Godot 4.7.2 editor and Git 2.31 or later. The app uses Git on PATH for cloning and updating repositories.
+You need Rust (the exact toolchain, 1.101.0, is pinned in `rust-toolchain.toml` and installed automatically by rustup) and Git 2.31 or later on PATH — the app uses the system Git for cloning and updating repositories.
 
 ```bash
 git clone https://github.com/goshitsarch-eng/Gosh-Github-Backup-Manager.git
 cd Gosh-Github-Backup-Manager
-godot --path desktop --import
-godot --path desktop
+cargo run --release -p gosh-app
 ```
 
-For a release build, install the matching Godot 4.7.2 export templates. Run `./scripts/export.sh Linux x86_64` or `./scripts/export.sh Windows arm64` from Bash. Both platforms support `x86_64` and `arm64`. On macOS, build the universal app bundle with:
+Linux build dependencies (Fedora names; Debian/Ubuntu equivalents are in `packaging/deb/control`): `fontconfig-devel wayland-devel libxkbcommon-devel libxkbcommon-x11-devel libxcb-devel vulkan-loader mesa-libEGL-devel pkgconf gcc gcc-c++ perl`.
+
+Release packaging:
 
 ```bash
-./scripts/bundle-macos.sh
-open "target/release/Gosh GitHub Backup Manager.app"
+./scripts/export.sh                    # Linux/Windows binary -> target/release/
+./scripts/bundle-macos.sh universal    # macOS .app (Apple Silicon + Intel)
+pwsh ./scripts/package-windows.ps1     # Windows portable ZIP
+./packaging/build-all.sh               # Linux binary + Flatpak
 ```
 
-Run the migration checks with `python -B tests/migration.py` on Linux, macOS, or Windows, or use `./tests/migration.sh` on Linux. The suite uses temporary repositories and an isolated profile.
+Run the test suites with `cargo test --workspace` (Rust port of the behavioral suite, fixture-based) and `python -B tests/migration.py` (original Godot suite; needs Godot 4.7.2 on PATH). Both use temporary repositories and isolated profiles.
+
+The Godot version can still be run/exported from `desktop/` with `godot --path desktop` and `./scripts/export-godot.sh` (see git history/README at tag `pre-gpui-migration-baseline` for details).
 
 ### Pre-built binaries
 
@@ -70,9 +75,10 @@ On Unix systems the file permissions are set to `0600` (owner-only).
 
 ## Known limitations
 
-- **Token storage** is plain text JSON, not a system keychain
+- **Token storage** is plain text JSON, not a system keychain (kept for profile compatibility)
 - **Scheduled backups** are not yet implemented (the settings exist but don't do anything)
 - If a repo already exists at the destination, the app fetches updates rather than re-cloning
+- Migration-specific limitations: see `docs/migration/known-limitations.md`
 
 ## License
 

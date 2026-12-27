@@ -86,7 +86,7 @@ behaviour locked in by the existing end-to-end tests
   implementations but never sends a notification. The GPUI build keeps
   the setting and additionally sends a best-effort desktop notification
   when a backup finishes (failures are logged, never fatal). Recorded
-  in the parity matrix as F63 so it is not mistaken for original
+  in the parity matrix as F57 so it is not mistaken for original
   behaviour.
 - `settings.autoBackup` (enabled/schedule/time/lastRun) is stored in
   the profile but has no UI and no scheduler in either implementation

@@ -153,6 +153,7 @@ enum BackupEvent {
 
 pub struct AppView {
     pub(crate) root_focus: FocusHandle,
+    dialog_cancel_focus: FocusHandle,
     pub(crate) store: ProfileStore,
     pub(crate) profile: Profile,
     pub(crate) palette: Palette,
@@ -202,6 +203,7 @@ impl AppView {
         let saved_token = profile.token().unwrap_or_default().to_string();
         let mut this = Self {
             root_focus: cx.focus_handle(),
+            dialog_cancel_focus: cx.focus_handle(),
             store,
             profile,
             palette,
@@ -418,6 +420,9 @@ impl AppView {
                 if self.account.is_none() {
                     self.current_token.clear();
                     self.page = Page::Connect;
+                    self.token_input.update(cx, |input, cx| {
+                        input.set_text("", window, cx);
+                    });
                     let handle = self.token_input.read(cx).focus_handle_ref();
                     window.focus(&handle, cx);
                 }
@@ -506,7 +511,7 @@ impl AppView {
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(Duration::from_millis(250))
+                    .timer(Duration::from_millis(500))
                     .await;
                 let keep_going = this
                     .update_in(cx, |this, _window, cx| {
@@ -630,13 +635,8 @@ impl AppView {
         self.profile.set_token(None);
         if let Err(error) = self.store.save(&self.profile) {
             self.profile.set_token(previous);
-            self.feedback = match self.store.problem() {
-                Some(problem) if !problem.is_empty() => problem.to_string(),
-                _ => {
-                    let _ = error;
-                    "Could not remove the saved token.".to_string()
-                }
-            };
+            let _ = error;
+            self.feedback = "Could not remove the saved token.".to_string();
             cx.notify();
             return;
         }
@@ -647,7 +647,11 @@ impl AppView {
         self.selected.clear();
         self.snapshot = EngineSnapshot::default();
         self.device = None;
+        // Godot keeps the sort field/direction across disconnects.
+        let (sort, descending) = (self.query.sort, self.query.descending);
         self.query = RepoQuery::default();
+        self.query.sort = sort;
+        self.query.descending = descending;
         self.search_input.update(cx, |input, cx| {
             input.set_text("", window, cx);
         });
@@ -772,6 +776,17 @@ impl AppView {
                     }
                 }
             }
+            // If the engine thread died without a Finished event,
+            // never leave the app believing a backup still runs
+            // (that would block new backups and window close).
+            let _ = this.update_in(cx, |this, _window, cx| {
+                if this.backup_running {
+                    this.backup_running = false;
+                    this.backup_cancel = None;
+                    this.feedback = "Backup stopped unexpectedly.".to_string();
+                    cx.notify();
+                }
+            });
         })
         .detach();
     }
@@ -829,6 +844,14 @@ impl AppView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Modal guard: while a confirmation dialog is open, background
+        // controls (mouse or keyboard) must not act — Godot uses a
+        // native modal ConfirmationDialog for these.
+        if self.confirm.is_some()
+            && !matches!(action, UiAction::CancelDialog | UiAction::ConfirmDialog)
+        {
+            return;
+        }
         match action {
             UiAction::Navigate(page) => self.go(page, window, cx),
             UiAction::SetAuthMethod(method) => self.change_auth_method(method, window, cx),
@@ -860,6 +883,8 @@ impl AppView {
             }
             UiAction::AskConfirm(kind) => {
                 self.confirm = Some(kind);
+                let handle = self.dialog_cancel_focus.clone();
+                window.focus(&handle, cx);
                 cx.notify();
             }
             UiAction::CancelDialog => {
@@ -1341,6 +1366,7 @@ impl AppView {
             div()
                 .absolute()
                 .inset_0()
+                .occlude()
                 .flex()
                 .items_center()
                 .justify_center()
@@ -1378,14 +1404,17 @@ impl AppView {
                                 .flex_row()
                                 .gap_2()
                                 .justify_end()
-                                .child(self.button(
-                                    cx,
-                                    "dialog-cancel",
-                                    "Cancel",
-                                    ButtonKind::Normal,
-                                    false,
-                                    UiAction::CancelDialog,
-                                ))
+                                .child(
+                                    self.button(
+                                        cx,
+                                        "dialog-cancel",
+                                        "Cancel",
+                                        ButtonKind::Normal,
+                                        false,
+                                        UiAction::CancelDialog,
+                                    )
+                                    .track_focus(&self.dialog_cancel_focus),
+                                )
                                 .child(self.button(
                                     cx,
                                     "dialog-confirm",

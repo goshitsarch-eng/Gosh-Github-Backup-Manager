@@ -105,7 +105,6 @@ fn build_agent() -> Agent {
     let mut config = Agent::config_builder()
         .http_status_as_error(false)
         .max_redirects(0)
-        .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(30)));
     if let Some(proxy) = proxy_from_env() {
         config = config.proxy(Some(proxy));

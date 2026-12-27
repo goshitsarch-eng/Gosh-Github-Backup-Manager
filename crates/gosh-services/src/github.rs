@@ -80,10 +80,21 @@ pub fn fetch_account(client: &GitHubClient) -> ServiceResult<Account> {
     };
 
     // Repositories: paginate 100 at a time until a short page. Any
-    // failure discards the partial list (original behaviour).
+    // failure discards the partial list (original behaviour). The
+    // page cap (100k repositories) bounds the detached login worker
+    // if a server keeps returning full pages forever; the Godot
+    // original instead relied on its session-token change guard.
+    const MAX_REPO_PAGES: u32 = 1000;
     let mut repos: Vec<GitHubRepo> = Vec::new();
     let mut page = 1u32;
     loop {
+        if page > MAX_REPO_PAGES {
+            account.unavailable.push(AccountSection::Repos);
+            account
+                .warnings
+                .push("Repositories: Too many pages.".to_string());
+            break;
+        }
         let url = format!(
             "{api}/user/repos?visibility=all&affiliation=owner,collaborator,organization_member&sort=updated&per_page=100&page={page}"
         );
@@ -132,7 +143,9 @@ pub fn fetch_account(client: &GitHubClient) -> ServiceResult<Account> {
                     AccountSection::Events => parse_array::<GitHubEvent>(&value).map(|events| {
                         account.events = events;
                     }),
-                    AccountSection::Repos => unreachable!(),
+                    // Repos are loaded by the paginated loop above;
+                    // this loop only visits Orgs/Events.
+                    AccountSection::Repos => None,
                 };
                 if parsed.is_none() {
                     account.unavailable.push(section);
