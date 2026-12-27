@@ -106,6 +106,11 @@ pub struct SearchTerms {
     pub max_size_kib: Option<i64>,
     pub pushed_after_unix: Option<i64>,
     pub pushed_before_unix: Option<i64>,
+    /// Local backup presence (`is:backed-up` / `is:missing`);
+    /// evaluated by `filter_repos` against a coverage set.
+    pub backed_up: Option<bool>,
+    pub topic: Option<String>,
+    pub license: Option<String>,
 }
 
 fn parse_comparison(value: &str) -> Option<(Option<i64>, Option<i64>)> {
@@ -193,6 +198,14 @@ pub fn parse_search(input: &str, now_unix: i64) -> SearchTerms {
                     terms.archived = Some(true);
                     true
                 }
+                "backed-up" | "backedup" => {
+                    terms.backed_up = Some(true);
+                    true
+                }
+                "missing" | "not-backed-up" => {
+                    terms.backed_up = Some(false);
+                    true
+                }
                 _ => false,
             },
             "stars" => match parse_comparison(value) {
@@ -212,6 +225,14 @@ pub fn parse_search(input: &str, now_unix: i64) -> SearchTerms {
                 None => false,
             },
             "pushed" => parse_pushed(value, now_unix, &mut terms),
+            "topic" if !value.is_empty() => {
+                terms.topic = Some(value.to_string());
+                true
+            }
+            "license" if !value.is_empty() => {
+                terms.license = Some(value.to_string());
+                true
+            }
             _ => false,
         };
         if !handled {
@@ -261,6 +282,23 @@ impl SearchTerms {
             if self.pushed_after_unix.is_some_and(|t| pushed < t)
                 || self.pushed_before_unix.is_some_and(|t| pushed > t)
             {
+                return false;
+            }
+        }
+        if let Some(topic) = &self.topic
+            && !repo.topics.iter().any(|t| t.eq_ignore_ascii_case(topic))
+        {
+            return false;
+        }
+        if let Some(wanted) = &self.license {
+            let label_ok = repo
+                .license_label()
+                .is_some_and(|l| l.eq_ignore_ascii_case(wanted));
+            let name_ok = repo
+                .license
+                .as_ref()
+                .is_some_and(|l| l.name.to_lowercase().contains(&wanted.to_lowercase()));
+            if !label_ok && !name_ok {
                 return false;
             }
         }
@@ -332,6 +370,7 @@ pub fn filter_repos<'a>(
     repos: &'a [GitHubRepo],
     query: &RepoQuery,
     now_unix: i64,
+    backed_up_ids: Option<&std::collections::HashSet<i64>>,
 ) -> Vec<&'a GitHubRepo> {
     let terms = parse_search(&query.search, now_unix);
     let mut out: Vec<&GitHubRepo> = repos
@@ -347,6 +386,12 @@ pub fn filter_repos<'a>(
                 VisibilityFilter::Public if repo.private => return false,
                 VisibilityFilter::Private if !repo.private => return false,
                 _ => {}
+            }
+            if let Some(want_backed) = terms.backed_up {
+                let has = backed_up_ids.is_some_and(|set| set.contains(&repo.id));
+                if has != want_backed {
+                    return false;
+                }
             }
             // Structured search terms (lang:/is:/stars:/...) plus
             // free-text words. Godot searches
@@ -429,34 +474,40 @@ mod tests {
     fn ported_godot_filter_checks() {
         let repos = vec![fixture_repo()];
         let mut q = RepoQuery::default();
-        assert_eq!(filter_repos(&repos, &q, 0).len(), 1);
+        assert_eq!(filter_repos(&repos, &q, 0, None).len(), 1);
 
         q.visibility = VisibilityFilter::Public;
         assert!(
-            filter_repos(&repos, &q, 0).is_empty(),
+            filter_repos(&repos, &q, 0, None).is_empty(),
             "private hidden by public filter"
         );
 
         q = RepoQuery::default();
         q.language = "Python".into();
-        assert!(filter_repos(&repos, &q, 0).is_empty(), "language filtering");
+        assert!(
+            filter_repos(&repos, &q, 0, None).is_empty(),
+            "language filtering"
+        );
 
         q = RepoQuery::default();
         q.owner = "another-owner".into();
-        assert!(filter_repos(&repos, &q, 0).is_empty(), "owner filtering");
+        assert!(
+            filter_repos(&repos, &q, 0, None).is_empty(),
+            "owner filtering"
+        );
 
         q = RepoQuery::default();
         q.search = "FIXTURE/EXAMPLE".into();
         assert_eq!(
-            filter_repos(&repos, &q, 0).len(),
+            filter_repos(&repos, &q, 0, None).len(),
             1,
             "case-insensitive search"
         );
 
         q.search = "FIXTURE".into(); // also matches the description
-        assert_eq!(filter_repos(&repos, &q, 0).len(), 1);
+        assert_eq!(filter_repos(&repos, &q, 0, None).len(), 1);
         q.search = "unrelated".into();
-        assert!(filter_repos(&repos, &q, 0).is_empty());
+        assert!(filter_repos(&repos, &q, 0, None).is_empty());
     }
 
     #[test]
@@ -488,7 +539,7 @@ mod tests {
         )
         .unwrap();
         let names = |q: &RepoQuery| -> Vec<String> {
-            filter_repos(&repos, q, 0)
+            filter_repos(&repos, q, 0, None)
                 .iter()
                 .map(|r| r.name.clone())
                 .collect()
@@ -571,18 +622,52 @@ mod tests {
             search: "lang:rust stars:>10 pushed:<30d".to_string(),
             ..Default::default()
         };
-        assert_eq!(filter_repos(&repos, &q, now).len(), 1);
+        assert_eq!(filter_repos(&repos, &q, now, None).len(), 1);
 
         q.search = "is:fork".to_string();
-        assert_eq!(filter_repos(&repos, &q, now).len(), 1);
+        assert_eq!(filter_repos(&repos, &q, now, None).len(), 1);
 
         q.search = "lang:none".to_string();
-        assert!(filter_repos(&repos, &q, now).is_empty());
+        assert!(filter_repos(&repos, &q, now, None).is_empty());
 
         // Multi-word free text: every word must match.
         q.search = "alice rusty".to_string();
-        assert_eq!(filter_repos(&repos, &q, now).len(), 1);
+        assert_eq!(filter_repos(&repos, &q, now, None).len(), 1);
         q.search = "alice missing".to_string();
-        assert!(filter_repos(&repos, &q, now).is_empty());
+        assert!(filter_repos(&repos, &q, now, None).is_empty());
+    }
+
+    #[test]
+    fn topic_license_and_backed_up_terms() {
+        let make = |json: &str| -> GitHubRepo { serde_json::from_str(json).unwrap() };
+        let repos = vec![
+            make(
+                r#"{"id":1,"name":"a","full_name":"o/a","owner":{"login":"o"},
+                    "topics":["cli","backup"],"license":{"name":"MIT License","spdx_id":"MIT"},
+                    "pushed_at":"2026-01-01T00:00:00Z"}"#,
+            ),
+            make(
+                r#"{"id":2,"name":"b","full_name":"o/b","owner":{"login":"o"},
+                    "topics":[],"license":{"name":"Apache License 2.0","spdx_id":"Apache-2.0"},
+                    "pushed_at":"2026-01-01T00:00:00Z"}"#,
+            ),
+        ];
+        let backed: std::collections::HashSet<i64> = [2].into_iter().collect();
+        let mut q = RepoQuery {
+            search: "topic:backup".to_string(),
+            ..Default::default()
+        };
+        assert_eq!(filter_repos(&repos, &q, 0, None).len(), 1);
+        q.search = "license:MIT".to_string();
+        assert_eq!(filter_repos(&repos, &q, 0, None).len(), 1);
+        q.search = "license:apache".to_string();
+        assert_eq!(filter_repos(&repos, &q, 0, None).len(), 1);
+        q.search = "is:backed-up".to_string();
+        assert_eq!(filter_repos(&repos, &q, 0, Some(&backed)).len(), 1);
+        q.search = "is:missing".to_string();
+        assert_eq!(filter_repos(&repos, &q, 0, Some(&backed)).len(), 1);
+        // Without a coverage set nothing counts as backed up.
+        q.search = "is:backed-up".to_string();
+        assert!(filter_repos(&repos, &q, 0, None).is_empty());
     }
 }

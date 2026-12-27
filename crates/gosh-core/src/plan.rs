@@ -5,7 +5,7 @@ use crate::format::is_absolute_path;
 use crate::profile::BackupOptions;
 use crate::types::GitHubRepo;
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub const ERR_DESTINATION: &str = "Choose an absolute destination folder.";
 pub const ERR_EMPTY_BATCH: &str = "No selected repositories match your backup options.";
@@ -61,6 +61,27 @@ pub fn plan(batch: &[GitHubRepo], options: &BackupOptions) -> Vec<PlannedRepo> {
                 pre_failed,
             }
         })
+        .collect()
+}
+
+/// Whether `path` looks like one of our backups: a worktree clone
+/// (`.git` present) or a bare mirror (`HEAD` + `objects/`).
+pub fn is_backup_dir(path: &Path) -> bool {
+    path.is_dir()
+        && (path.join(".git").exists()
+            || (path.join("HEAD").is_file() && path.join("objects").is_dir()))
+}
+
+/// Ids of repositories that already have a backup at the planned
+/// destination for `options` (cheap filesystem stats only).
+pub fn backed_up_ids(
+    repos: &[GitHubRepo],
+    options: &BackupOptions,
+) -> std::collections::HashSet<i64> {
+    plan(repos, options)
+        .iter()
+        .filter(|planned| planned.pre_failed.is_none() && is_backup_dir(&planned.path))
+        .map(|planned| planned.repo.id)
         .collect()
 }
 
@@ -213,5 +234,33 @@ mod tests {
         };
         let planned = plan(&[repo], &BackupOptions::default());
         assert_eq!(planned[0].pre_failed.as_deref(), Some(ERR_INVALID_NAME));
+    }
+
+    #[test]
+    fn backed_up_ids_scans_planned_paths() {
+        let root = std::env::temp_dir().join(format!("gosh-coverage-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let worktree = root.join("owner").join("alpha");
+        std::fs::create_dir_all(worktree.join(".git")).unwrap();
+        let bare = root.join("owner").join("beta");
+        std::fs::create_dir_all(bare.join("objects")).unwrap();
+        std::fs::write(bare.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+        std::fs::create_dir_all(root.join("owner").join("gamma")).unwrap();
+
+        let make = |id: i64, name: &str| GitHubRepo {
+            id,
+            name: name.to_string(),
+            owner: crate::types::GitHubOwner {
+                login: "owner".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let repos = vec![make(1, "alpha"), make(2, "beta"), make(3, "gamma")];
+        let mut options = BackupOptions::default();
+        options.destination = root.to_string_lossy().to_string();
+        let ids = backed_up_ids(&repos, &options);
+        assert!(ids.contains(&1) && ids.contains(&2) && !ids.contains(&3));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -173,6 +173,9 @@ pub struct AppView {
     pub(crate) show_save_preset: bool,
     pub(crate) applied_preset: Option<String>,
     pub(crate) detail: Option<RepoDetail>,
+    /// Repo ids with a local backup at the current destination
+    /// (coverage scan; see `refresh_coverage`).
+    pub(crate) backed_up: std::collections::HashSet<i64>,
     pub(crate) store: ProfileStore,
     pub(crate) profile: Profile,
     pub(crate) palette: Palette,
@@ -241,6 +244,7 @@ impl AppView {
             show_save_preset: false,
             applied_preset: None,
             detail: None,
+            backed_up: std::collections::HashSet::new(),
             store,
             profile,
             palette,
@@ -309,6 +313,8 @@ impl AppView {
             |this, input, event: &InputEvent, cx| {
                 if *event == InputEvent::Changed {
                     this.options.destination = input.read(cx).text();
+                    this.refresh_coverage();
+                    this.recompute_filtered();
                     cx.notify();
                 }
             },
@@ -704,10 +710,22 @@ impl AppView {
             &account.repos,
             &self.query,
             gosh_services::timeutil::now_unix(),
+            Some(&self.backed_up),
         )
         .iter()
         .filter_map(|repo| self.repo_index_by_id.get(&repo.id).copied())
         .collect();
+    }
+
+    /// Re-scan which repositories already have a local backup at
+    /// the current destination (cheap `stat` per planned path).
+    pub(crate) fn refresh_coverage(&mut self) {
+        let options = self.options.clone();
+        let ids = match self.account.as_ref() {
+            Some(account) => gosh_core::plan::backed_up_ids(&account.repos, &options),
+            None => std::collections::HashSet::new(),
+        };
+        self.backed_up = ids;
     }
 
     fn rebuild_repo_index(&mut self) {
@@ -792,6 +810,8 @@ impl AppView {
                 self.device = None;
                 self.feedback = warnings;
                 self.rebuild_repo_index();
+                self.refresh_coverage();
+                self.recompute_filtered();
                 self.persist();
                 cx.notify();
             }
@@ -1140,6 +1160,8 @@ impl AppView {
 
     fn backup_finished(&mut self, entry: HistoryEntry, cx: &mut Context<Self>) {
         self.backup_running = false;
+        self.refresh_coverage();
+        self.recompute_filtered();
         self.backup_cancel = None;
         let status = entry.status();
         let count = usize::try_from(entry.repo_count()).unwrap_or(0);
