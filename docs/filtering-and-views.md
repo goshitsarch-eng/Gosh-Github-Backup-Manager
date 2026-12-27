@@ -21,6 +21,9 @@ Visibility dropdowns:
 | `pushed:<30d` | Pushed within the last 30 days |
 | `pushed:>90d` | Not pushed for over 90 days |
 | `pushed:>2025-01-01`, `pushed:<2025-01-01`, `pushed:2025-01-01` | Date bounds (bare date = on/after) |
+| `is:backed-up`, `is:missing` (alias `is:not-backed-up`) | Local backup presence at the current destination |
+| `topic:cli` | Repository topic (exact, case-insensitive) |
+| `license:MIT` | SPDX id (exact) or license name (substring) |
 
 Keys are case-insensitive. Anything else is a free-text word;
 every word must appear in `full_name + " " + description`
@@ -59,13 +62,34 @@ Select/Deselect for backup, Open on GitHub, Copy clone URL,
 Open backup folder (when one exists), Close (button, backdrop
 click, or Escape).
 
-## Not in this slice
+## Grid view and columns
 
-Grid/card view, column show/hide/resizing, topic/license
-filters (need extra API fields surfaced in the table), and
-"not backed up" bulk scanning are candidates for the next
-slice; the drawer already answers the per-repository backup
-question.
+The **View** row switches the repository list between Table and
+Grid (cards, three per row) and toggles the Visibility,
+Language, Stars, Size and Backup columns. Both choices persist
+(`settings.repoViewMode`, `settings.repoColumns`) and are only
+written when they differ from the defaults. At least one column
+always stays visible. Column *resizing* is not implemented.
+
+The Backup column (and the grid card's "✓ Backed up" line) comes
+from the coverage scan below. Topic/license data comes from the
+GitHub API fields of the same name; the detail drawer shows both.
+
+## Coverage scan
+
+`gosh_core::plan::backed_up_ids` stats every repository's
+planned destination for the current options: a directory counts
+as a backup when it is a worktree clone (`.git`) or a bare
+mirror (`HEAD` + `objects/`). The scan refreshes on login, after
+each backup, when the destination changes, and when opening the
+Repositories or Dashboard pages. It drives the Backup column,
+`is:backed-up` / `is:missing`, and the dashboard's Backed up
+count and Insights card (top languages, repositories changed
+since the last backup).
+
+Evidence: `docs/evidence/features-grid-dark.png`,
+`docs/evidence/features-dashboard-dark.png` (headless sway,
+101-repo fixture).
 
 ## Tests
 
@@ -74,4 +98,7 @@ question.
 - `gosh-app` interaction tests (GPUI test harness): typed
   structured query filters the list; built-in preset applies via
   the dropdown; user preset save/delete; detail drawer
-  open/select/close.
+  open/select/close; grid toggle renders cards and selects from
+  them; column toggle persists.
+- `gosh-core`: topic/license/backed-up terms, coverage scan
+  over real temp directories.

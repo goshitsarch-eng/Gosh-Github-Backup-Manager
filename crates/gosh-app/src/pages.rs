@@ -1117,25 +1117,30 @@ impl AppView {
                                 )
                                 .child(
                                     div()
+                                        .flex_none()
                                         .truncate()
                                         .text_size(px(13.0))
                                         .text_color(p.muted)
                                         .child(meta),
                                 )
-                                .child(
-                                    div()
-                                        .truncate()
-                                        .text_size(px(13.0))
-                                        .text_color(p.muted)
-                                        .child(
-                                            repo.description
-                                                .clone()
-                                                .filter(|d| !d.is_empty())
-                                                .unwrap_or_default(),
-                                        ),
+                                .when(
+                                    repo.description.as_deref().is_some_and(|d| !d.is_empty()),
+                                    |d| {
+                                        d.child(
+                                            div()
+                                                .flex_none()
+                                                .truncate()
+                                                .text_size(px(13.0))
+                                                .text_color(p.muted)
+                                                .child(
+                                                    repo.description.clone().unwrap_or_default(),
+                                                ),
+                                        )
+                                    },
                                 )
                                 .child(
                                     div()
+                                        .flex_none()
                                         .text_size(px(13.0))
                                         .text_color(if backed { p.accent } else { p.muted })
                                         .child(if backed {
