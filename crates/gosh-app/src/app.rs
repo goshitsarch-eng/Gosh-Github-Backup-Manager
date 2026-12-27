@@ -78,6 +78,7 @@ pub enum DropdownKind {
     CloneType,
     SplitBy,
     Theme,
+    Preset,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,6 +139,20 @@ pub enum UiAction {
     StartBackup,
     StopBackup,
     OpenFolder(PathBuf),
+    ToggleSavePreset,
+    SavePreset,
+    DeletePreset,
+    ShowRepoDetail(i64),
+    CloseRepoDetail,
+    CopyText(String),
+}
+
+/// Snapshot shown in the repository detail drawer.
+#[derive(Clone)]
+pub(crate) struct RepoDetail {
+    repo: gosh_core::types::GitHubRepo,
+    local_path: PathBuf,
+    local_exists: bool,
 }
 
 #[derive(Clone)]
@@ -154,6 +169,10 @@ enum BackupEvent {
 pub struct AppView {
     pub(crate) root_focus: FocusHandle,
     dialog_cancel_focus: FocusHandle,
+    pub(crate) preset_name_input: Entity<TextInput>,
+    pub(crate) show_save_preset: bool,
+    pub(crate) applied_preset: Option<String>,
+    pub(crate) detail: Option<RepoDetail>,
     pub(crate) store: ProfileStore,
     pub(crate) profile: Profile,
     pub(crate) palette: Palette,
@@ -201,16 +220,27 @@ impl AppView {
         let palette = palette_for(&profile, window);
 
         let token_input = cx.new(|cx| TextInput::new(cx, "Enter your GitHub token", true, palette));
-        let search_input =
-            cx.new(|cx| TextInput::new(cx, "Search by name or description", false, palette));
+        let search_input = cx.new(|cx| {
+            TextInput::new(
+                cx,
+                "Search\u{2026} lang:Rust is:private stars:>5 pushed:<30d",
+                false,
+                palette,
+            )
+        });
         let destination_input =
             cx.new(|cx| TextInput::new(cx, "Select a backup folder", false, palette));
         let excludes_input = cx.new(|cx| TextInput::new(cx, "node_modules, *.tmp", false, palette));
+        let preset_name_input = cx.new(|cx| TextInput::new(cx, "Preset name", false, palette));
 
         let saved_token = profile.token().unwrap_or_default().to_string();
         let mut this = Self {
             root_focus: cx.focus_handle(),
             dialog_cancel_focus: cx.focus_handle(),
+            preset_name_input,
+            show_save_preset: false,
+            applied_preset: None,
+            detail: None,
             store,
             profile,
             palette,
@@ -298,6 +328,14 @@ impl AppView {
                 }
             },
         ));
+        subs.push(cx.subscribe(
+            &this.preset_name_input,
+            |this, _input, event: &InputEvent, cx| {
+                if *event == InputEvent::Submitted {
+                    this.save_preset(cx);
+                }
+            },
+        ));
         subs.push(cx.observe_window_appearance(window, |this, window, cx| {
             this.refresh_palette(window, cx);
         }));
@@ -321,6 +359,298 @@ impl AppView {
             input.update(cx, |input, cx| input.set_palette(self.palette, cx));
         }
         cx.notify();
+    }
+
+    fn apply_preset(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        use gosh_core::filter::{BUILTIN_PRESETS, SortKey, VisibilityFilter};
+        let (search, owner, language, visibility, sort, descending) =
+            if let Some(builtin) = BUILTIN_PRESETS.iter().find(|b| b.name == name) {
+                (
+                    builtin.search.to_string(),
+                    "All".to_string(),
+                    "All".to_string(),
+                    VisibilityFilter::All,
+                    builtin.sort,
+                    builtin.descending,
+                )
+            } else if let Some(preset) = self
+                .profile
+                .settings
+                .filter_presets
+                .iter()
+                .find(|preset| preset.name == name)
+                .cloned()
+            {
+                (
+                    preset.search,
+                    preset.owner,
+                    preset.language,
+                    match preset.visibility.as_str() {
+                        "Public" => VisibilityFilter::Public,
+                        "Private" => VisibilityFilter::Private,
+                        _ => VisibilityFilter::All,
+                    },
+                    match preset.sort.as_str() {
+                        "Name" => SortKey::Name,
+                        "Stars" => SortKey::Stars,
+                        "Size" => SortKey::Size,
+                        _ => SortKey::Updated,
+                    },
+                    preset.descending,
+                )
+            } else {
+                return;
+            };
+        self.query.search.clone_from(&search);
+        self.query.owner = owner;
+        self.query.language = language;
+        self.query.visibility = visibility;
+        self.query.sort = sort;
+        self.query.descending = descending;
+        self.search_input.update(cx, |input, cx| {
+            input.set_text(&search, window, cx);
+        });
+        self.applied_preset = Some(name.to_string());
+        self.recompute_filtered();
+        cx.notify();
+    }
+
+    fn save_preset(&mut self, cx: &mut Context<Self>) {
+        use gosh_core::filter::BUILTIN_PRESETS;
+        use gosh_core::profile::FilterPreset;
+        let name = self.preset_name_input.read(cx).text().trim().to_string();
+        if name.is_empty() {
+            self.feedback = "Enter a name for the preset.".to_string();
+            cx.notify();
+            return;
+        }
+        if BUILTIN_PRESETS.iter().any(|b| b.name == name) {
+            self.feedback = format!("\"{name}\" is a built-in preset name.");
+            cx.notify();
+            return;
+        }
+        let preset = FilterPreset {
+            name: name.clone(),
+            search: self.query.search.clone(),
+            owner: self.query.owner.clone(),
+            language: self.query.language.clone(),
+            visibility: self.query.visibility.label().to_string(),
+            sort: self.query.sort.label().to_string(),
+            descending: self.query.descending,
+        };
+        let presets = &mut self.profile.settings.filter_presets;
+        if let Some(existing) = presets.iter_mut().find(|p| p.name == name) {
+            *existing = preset;
+        } else {
+            presets.push(preset);
+        }
+        self.applied_preset = Some(name);
+        self.show_save_preset = false;
+        self.persist();
+        if self.feedback.is_empty() {
+            self.feedback = "Preset saved.".to_string();
+        }
+        cx.notify();
+    }
+
+    fn delete_preset(&mut self, cx: &mut Context<Self>) {
+        let Some(name) = self.applied_preset.clone() else {
+            return;
+        };
+        let before = self.profile.settings.filter_presets.len();
+        self.profile
+            .settings
+            .filter_presets
+            .retain(|p| p.name != name);
+        if self.profile.settings.filter_presets.len() != before {
+            self.applied_preset = None;
+            self.persist();
+            if self.feedback.is_empty() {
+                self.feedback = "Preset deleted.".to_string();
+            }
+        }
+        cx.notify();
+    }
+
+    fn show_repo_detail(&mut self, id: i64, cx: &mut Context<Self>) {
+        let Some(account) = self.account.as_ref() else {
+            return;
+        };
+        let Some(repo) = account.repos.iter().find(|r| r.id == id).cloned() else {
+            return;
+        };
+        let mut options = self.options.clone();
+        let typed = self.destination_input.read(cx).text();
+        if !typed.trim().is_empty() {
+            options.destination = typed.trim().to_string();
+        }
+        let planned = gosh_core::plan::plan(std::slice::from_ref(&repo), &options);
+        let local_path = planned.first().map(|p| p.path.clone()).unwrap_or_default();
+        let local_exists = local_path.is_dir();
+        self.detail = Some(RepoDetail {
+            repo,
+            local_path,
+            local_exists,
+        });
+        cx.notify();
+    }
+
+    fn detail_drawer(&self, cx: &mut Context<Self>) -> Option<gpui::Stateful<gpui::Div>> {
+        let detail = self.detail.as_ref()?;
+        let repo = &detail.repo;
+        let p = self.palette;
+        let selected = self.selected.contains(&repo.id);
+
+        let field = |label: &'static str, value: String| {
+            div()
+                .flex()
+                .flex_row()
+                .gap_2()
+                .child(
+                    div()
+                        .w(px(110.0))
+                        .text_size(px(13.0))
+                        .text_color(p.muted)
+                        .child(label),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .text_size(px(14.0))
+                        .text_color(p.ink)
+                        .child(value),
+                )
+        };
+        let date = |value: &str| value.split('T').next().unwrap_or(value).to_string();
+        let mut badges = if repo.private { "Private" } else { "Public" }.to_string();
+        if repo.fork {
+            badges.push_str(" · Fork");
+        }
+        if repo.archived {
+            badges.push_str(" · Archived");
+        }
+
+        let mut panel = div()
+            .id("repo-detail")
+            .w(px(430.0))
+            .max_w_full()
+            .h_full()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .p_5()
+            .border_l_1()
+            .border_color(p.edge)
+            .bg(p.panel)
+            .shadow_lg()
+            .overflow_y_scroll()
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|_, _, _, cx| cx.stop_propagation()),
+            )
+            .child(
+                div()
+                    .text_size(px(20.0))
+                    .font_weight(theme::FONT_WEIGHT_HEADING)
+                    .text_color(p.ink)
+                    .child(repo.full_name.clone()),
+            )
+            .child(
+                div().text_size(px(14.0)).text_color(p.muted).child(
+                    repo.description
+                        .clone()
+                        .filter(|d| !d.is_empty())
+                        .unwrap_or_else(|| "No description.".to_string()),
+                ),
+            )
+            .child(field("Visibility", badges))
+            .child(field("Language", repo.language_bucket().to_string()))
+            .child(field("Stars", repo.stargazers_count.to_string()))
+            .child(field("Forks", repo.forks_count.to_string()))
+            .child(field("Size", repo.display_size()))
+            .child(field("Default branch", repo.default_branch.clone()))
+            .child(field("Created", date(&repo.created_at)))
+            .child(field("Updated", date(&repo.updated_at)))
+            .child(field(
+                "Pushed",
+                date(repo.pushed_at.as_deref().unwrap_or("")),
+            ))
+            .child(field("Clone URL", repo.clone_url.clone()))
+            .child(field(
+                "Local backup",
+                if detail.local_exists {
+                    format!("Backed up at {}", detail.local_path.display())
+                } else {
+                    format!("Not at {}", detail.local_path.display())
+                },
+            ));
+
+        let mut actions = div().flex().flex_col().gap_2().mt_2();
+        actions = actions.child(self.button(
+            cx,
+            "detail-toggle-select",
+            if selected {
+                "Deselect"
+            } else {
+                "Select for backup"
+            },
+            ButtonKind::Primary,
+            false,
+            UiAction::ToggleRepo(repo.id),
+        ));
+        if !repo.html_url.is_empty() {
+            actions = actions.child(self.button(
+                cx,
+                "detail-open-github",
+                "Open on GitHub",
+                ButtonKind::Normal,
+                false,
+                UiAction::OpenUrl(repo.html_url.clone()),
+            ));
+        }
+        actions = actions.child(self.button(
+            cx,
+            "detail-copy-clone-url",
+            "Copy clone URL",
+            ButtonKind::Normal,
+            repo.clone_url.is_empty(),
+            UiAction::CopyText(repo.clone_url.clone()),
+        ));
+        if detail.local_exists {
+            actions = actions.child(self.button(
+                cx,
+                "detail-open-folder",
+                "Open backup folder",
+                ButtonKind::Normal,
+                false,
+                UiAction::OpenFolder(detail.local_path.clone()),
+            ));
+        }
+        actions = actions.child(self.button(
+            cx,
+            "detail-close",
+            "Close",
+            ButtonKind::Normal,
+            false,
+            UiAction::CloseRepoDetail,
+        ));
+        panel = panel.child(actions);
+
+        Some(
+            div()
+                .id("detail-backdrop")
+                .debug_selector(|| "detail-backdrop".to_string())
+                .absolute()
+                .inset_0()
+                .flex()
+                .flex_row()
+                .justify_end()
+                .bg(hsla(0.0, 0.0, 0.0, 0.35))
+                .on_click(cx.listener(|this, _event, window, cx| {
+                    this.dispatch(UiAction::CloseRepoDetail, window, cx);
+                }))
+                .child(panel),
+        )
     }
 
     pub(crate) fn persist(&mut self) {
@@ -1021,6 +1351,26 @@ impl AppView {
                 cx.notify();
             }
             UiAction::OpenFolder(path) => cx.open_with_system(&path),
+            UiAction::ToggleSavePreset => {
+                self.show_save_preset = !self.show_save_preset;
+                if self.show_save_preset {
+                    let handle = self.preset_name_input.read(cx).focus_handle_ref();
+                    window.focus(&handle, cx);
+                }
+                cx.notify();
+            }
+            UiAction::SavePreset => self.save_preset(cx),
+            UiAction::DeletePreset => self.delete_preset(cx),
+            UiAction::ShowRepoDetail(id) => self.show_repo_detail(id, cx),
+            UiAction::CloseRepoDetail => {
+                self.detail = None;
+                cx.notify();
+            }
+            UiAction::CopyText(text) => {
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                self.feedback = "Copied to clipboard.".to_string();
+                cx.notify();
+            }
         }
     }
 
@@ -1057,6 +1407,7 @@ impl AppView {
                 self.persist();
                 self.refresh_palette(window, cx);
             }
+            DropdownKind::Preset => self.apply_preset(&value, window, cx),
         }
         if matches!(
             kind,
@@ -1269,6 +1620,7 @@ impl AppView {
                 menu = menu.child(
                     div()
                         .id((id_prefix, index))
+                        .debug_selector(move || format!("{id_prefix}-option-{index}"))
                         .h(px(32.0))
                         .px_2()
                         .flex()
@@ -1355,6 +1707,9 @@ impl AppView {
         if event.keystroke.key == "escape" {
             if self.confirm.is_some() {
                 self.confirm = None;
+                cx.notify();
+            } else if self.detail.is_some() {
+                self.detail = None;
                 cx.notify();
             } else if self.open_dropdown.is_some() {
                 self.open_dropdown = None;
@@ -1492,6 +1847,9 @@ impl gpui::Render for AppView {
                 .overflow_y_scroll()
                 .child(inner),
         );
+        if let Some(drawer) = self.detail_drawer(cx) {
+            main_area = main_area.child(drawer);
+        }
         if let Some(overlay) = self.confirm_overlay(cx) {
             main_area = main_area.child(overlay);
         }
@@ -1535,6 +1893,11 @@ mod interaction_tests {
     }
 
     fn repo(id: i64, name: &str) -> GitHubRepo {
+        let (language, private, pushed_at) = match id {
+            1 => (Some("Rust".to_string()), false, "2026-12-20T00:00:00Z"),
+            2 => (Some("Python".to_string()), true, "2024-01-01T00:00:00Z"),
+            _ => (None, false, "2026-12-25T00:00:00Z"),
+        };
         GitHubRepo {
             id,
             name: name.to_string(),
@@ -1543,6 +1906,10 @@ mod interaction_tests {
                 login: "demo".to_string(),
                 ..Default::default()
             },
+            language,
+            private,
+            pushed_at: Some(pushed_at.to_string()),
+            updated_at: pushed_at.to_string(),
             ..Default::default()
         }
     }
@@ -1655,5 +2022,67 @@ mod interaction_tests {
         click(cx, "dialog-confirm");
         assert!(view.read_with(cx, |this, _| this.account.is_none()));
         assert_eq!(view.read_with(cx, |this, _| this.page), Page::Connect);
+    }
+
+    #[gpui::test]
+    fn structured_search_and_presets(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "presets");
+        inject_account(&view, cx);
+        click(cx, "nav-repositories");
+        assert_eq!(view.read_with(cx, |this, _| this.filtered.len()), 3);
+
+        // Structured query typed into the real search field.
+        let handle = view.read_with(cx, |this, cx| this.search_input.read(cx).focus_handle_ref());
+        cx.update(|window, cx| window.focus(&handle, cx));
+        cx.simulate_input("lang:Rust");
+        assert_eq!(view.read_with(cx, |this, _| this.filtered.len()), 1);
+
+        // Built-in preset via the dropdown replaces the query.
+        click(cx, "filter-preset");
+        click(cx, "filter-preset-option-0"); // Recently pushed
+        assert_eq!(
+            view.read_with(cx, |this, _| this.query.search.clone()),
+            "pushed:<30d"
+        );
+        assert_eq!(view.read_with(cx, |this, _| this.filtered.len()), 2);
+
+        // Save the current filter as a user preset, then delete it.
+        click(cx, "save-preset-toggle");
+        let handle = view.read_with(cx, |this, cx| {
+            this.preset_name_input.read(cx).focus_handle_ref()
+        });
+        cx.update(|window, cx| window.focus(&handle, cx));
+        cx.simulate_input("My preset");
+        click(cx, "save-preset");
+        assert_eq!(
+            view.read_with(cx, |this, _| this.profile.settings.filter_presets.len()),
+            1
+        );
+        assert_eq!(
+            view.read_with(cx, |this, _| this.applied_preset.clone()),
+            Some("My preset".to_string())
+        );
+
+        click(cx, "delete-preset");
+        assert!(view.read_with(cx, |this, _| {
+            this.profile.settings.filter_presets.is_empty()
+        }));
+    }
+
+    #[gpui::test]
+    fn repo_detail_drawer(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "detail");
+        inject_account(&view, cx);
+        click(cx, "nav-repositories");
+
+        click(cx, "repo-name-0");
+        let detail_id = view.read_with(cx, |this, _| this.detail.as_ref().map(|d| d.repo.id));
+        assert!(detail_id.is_some());
+
+        click(cx, "detail-toggle-select");
+        assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 1);
+
+        click(cx, "detail-close");
+        assert!(view.read_with(cx, |this, _| this.detail.is_none()));
     }
 }

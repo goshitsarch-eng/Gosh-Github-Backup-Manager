@@ -625,11 +625,36 @@ impl AppView {
                                     )
                                     .child(div().w(px(8.0)))
                                     .child({
+                                        let detail_id = repo.id;
+                                        let key_detail_id = repo.id;
                                         let mut name_cell = div()
                                             .id(("repo-name", index))
+                                            .debug_selector(move || format!("repo-name-{index}"))
                                             .flex_1()
                                             .truncate()
                                             .text_color(p.ink)
+                                            .cursor_pointer()
+                                            .tab_stop(true)
+                                            .focus_visible(move |style| {
+                                                style.border_2().border_color(p.accent)
+                                            })
+                                            .on_click(cx.listener(move |this, _event, window, cx| {
+                                                this.dispatch(
+                                                    UiAction::ShowRepoDetail(detail_id),
+                                                    window,
+                                                    cx,
+                                                );
+                                            }))
+                                            .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
+                                                if event.keystroke.key == "enter" || event.keystroke.key == "space" {
+                                                    this.dispatch(
+                                                        UiAction::ShowRepoDetail(key_detail_id),
+                                                        window,
+                                                        cx,
+                                                    );
+                                                    cx.stop_propagation();
+                                                }
+                                            }))
                                             .child(repo.full_name.clone());
                                         if let Some(description) = repo
                                             .description
@@ -659,51 +684,135 @@ impl AppView {
             );
         }
 
-        page_column()
+        // Filter presets: built-ins first, then the user's saved ones.
+        let mut preset_options: Vec<String> = gosh_core::filter::BUILTIN_PRESETS
+            .iter()
+            .map(|b| b.name.to_string())
+            .collect();
+        preset_options.extend(
+            self.profile
+                .settings
+                .filter_presets
+                .iter()
+                .map(|preset| preset.name.clone()),
+        );
+        let applied_is_user_preset = self.applied_preset.as_ref().is_some_and(|name| {
+            self.profile
+                .settings
+                .filter_presets
+                .iter()
+                .any(|preset| &preset.name == name)
+        });
+        let mut presets_row = div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_end()
+            .gap_3()
+            .child(filter_group(
+                self,
+                "Preset",
+                self.dropdown(
+                    cx,
+                    "filter-preset",
+                    DropdownKind::Preset,
+                    self.applied_preset
+                        .clone()
+                        .unwrap_or_else(|| "Presets".to_string()),
+                    preset_options,
+                ),
+            ))
+            .child(self.button(
+                cx,
+                "save-preset-toggle",
+                "Save preset",
+                ButtonKind::Normal,
+                false,
+                UiAction::ToggleSavePreset,
+            ));
+        if applied_is_user_preset {
+            presets_row = presets_row.child(self.button(
+                cx,
+                "delete-preset",
+                "Delete preset",
+                ButtonKind::Normal,
+                false,
+                UiAction::DeletePreset,
+            ));
+        }
+
+        let mut page = page_column()
             .child(heading(self, "Repositories"))
             .child(self.search_input.clone())
             .child(filters)
-            .child(
+            .child(presets_row);
+        if self.show_save_preset {
+            page = page.child(
                 div()
                     .flex()
                     .flex_row()
-                    .flex_wrap()
+                    .items_center()
                     .gap_2()
+                    .child(div().w(px(260.0)).child(self.preset_name_input.clone()))
                     .child(self.button(
                         cx,
-                        "select-filtered",
-                        "Select filtered",
-                        ButtonKind::Normal,
-                        false,
-                        UiAction::SelectFiltered,
-                    ))
-                    .child(self.button(
-                        cx,
-                        "select-recent",
-                        "Pushed in 30 days",
-                        ButtonKind::Normal,
-                        false,
-                        UiAction::SelectRecent,
-                    ))
-                    .child(self.button(
-                        cx,
-                        "clear-selection",
-                        "Clear selection",
-                        ButtonKind::Normal,
-                        false,
-                        UiAction::ClearSelection,
-                    ))
-                    .child(self.button(
-                        cx,
-                        "configure-backup",
-                        "Configure backup",
+                        "save-preset",
+                        "Save",
                         ButtonKind::Primary,
                         false,
-                        UiAction::Navigate(Page::Backup),
+                        UiAction::SavePreset,
+                    ))
+                    .child(self.button(
+                        cx,
+                        "cancel-save-preset",
+                        "Cancel",
+                        ButtonKind::Normal,
+                        false,
+                        UiAction::ToggleSavePreset,
                     )),
-            )
-            .child(self.label(format!("{} selected", self.selected.len()), 15.0, p.muted))
-            .child(table)
+            );
+        }
+        page.child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .gap_2()
+                .child(self.button(
+                    cx,
+                    "select-filtered",
+                    "Select filtered",
+                    ButtonKind::Normal,
+                    false,
+                    UiAction::SelectFiltered,
+                ))
+                .child(self.button(
+                    cx,
+                    "select-recent",
+                    "Pushed in 30 days",
+                    ButtonKind::Normal,
+                    false,
+                    UiAction::SelectRecent,
+                ))
+                .child(self.button(
+                    cx,
+                    "clear-selection",
+                    "Clear selection",
+                    ButtonKind::Normal,
+                    false,
+                    UiAction::ClearSelection,
+                ))
+                .child(self.button(
+                    cx,
+                    "configure-backup",
+                    "Configure backup",
+                    ButtonKind::Primary,
+                    false,
+                    UiAction::Navigate(Page::Backup),
+                )),
+        )
+        .child(self.label(format!("{} selected", self.selected.len()), 15.0, p.muted))
+        .child(table)
     }
 
     pub(crate) fn render_backup(
