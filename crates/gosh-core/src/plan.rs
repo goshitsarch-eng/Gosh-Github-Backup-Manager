@@ -257,8 +257,10 @@ mod tests {
             ..Default::default()
         };
         let repos = vec![make(1, "alpha"), make(2, "beta"), make(3, "gamma")];
-        let mut options = BackupOptions::default();
-        options.destination = root.to_string_lossy().to_string();
+        let options = BackupOptions {
+            destination: root.to_string_lossy().to_string(),
+            ..BackupOptions::default()
+        };
         let ids = backed_up_ids(&repos, &options);
         assert!(ids.contains(&1) && ids.contains(&2) && !ids.contains(&3));
         let _ = std::fs::remove_dir_all(&root);

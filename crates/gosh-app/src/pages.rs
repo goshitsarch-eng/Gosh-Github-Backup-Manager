@@ -290,11 +290,16 @@ impl AppView {
             .map(|entry| date_part(&entry.date()).to_string())
             .unwrap_or_else(|| "Never".to_string());
 
+        let backed_count = self.backed_up.len();
         let mut stats_row = div().flex().flex_row().flex_wrap().gap_4().w_full();
         for (value, name) in [
             (stats.repositories.to_string(), "Repositories"),
             (stats.stars.to_string(), "Stars"),
             (stats.forks.to_string(), "Forks"),
+            (
+                format!("{backed_count}/{}", stats.repositories),
+                "Backed up",
+            ),
         ] {
             stats_row = stats_row.child(
                 div().flex_1().min_w(px(150.0)).child(
@@ -320,10 +325,83 @@ impl AppView {
             }
         }
 
+        // Insights: language mix + repos changed since the last backup.
+        let mut insights = self.card().child(self.label("Insights", 19.0, p.ink));
+        if let Some(account) = self.account.as_ref() {
+            let mut counts: std::collections::HashMap<&str, usize> =
+                std::collections::HashMap::new();
+            for repo in &account.repos {
+                *counts.entry(repo.language_bucket()).or_insert(0) += 1;
+            }
+            let mut top: Vec<(&str, usize)> = counts.into_iter().collect();
+            top.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+            let max = top.first().map(|(_, n)| *n).unwrap_or(1).max(1);
+            insights = insights.child(self.label("Top languages", 14.0, p.muted));
+            for (language, count) in top.into_iter().take(5) {
+                insights = insights.child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .w_full()
+                        .child(
+                            div()
+                                .w(px(110.0))
+                                .truncate()
+                                .text_size(px(13.0))
+                                .text_color(p.ink)
+                                .child(language.to_string()),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .h(px(10.0))
+                                .rounded(px(3.0))
+                                .overflow_hidden()
+                                .bg(p.edge)
+                                .child(
+                                    div()
+                                        .h_full()
+                                        .w(gpui::relative(count as f32 / max as f32))
+                                        .bg(p.accent),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .w(px(40.0))
+                                .text_size(px(13.0))
+                                .text_color(p.muted)
+                                .child(count.to_string()),
+                        ),
+                );
+            }
+            if let Some(entry) = self.profile.backup_history.first()
+                && let Some(last_unix) = gosh_core::format::parse_iso_unix(&entry.date())
+            {
+                let changed = account
+                    .repos
+                    .iter()
+                    .filter(|repo| {
+                        repo.pushed_at
+                            .as_deref()
+                            .and_then(gosh_core::format::parse_iso_unix)
+                            .is_some_and(|pushed| pushed > last_unix)
+                    })
+                    .count();
+                insights = insights.child(self.label(
+                    format!("Changed since last backup: {changed} repositories"),
+                    14.0,
+                    p.muted,
+                ));
+            }
+        }
+
         page_column()
             .child(heading(self, "Dashboard"))
             .child(self.label(format!("Last backup   {last}"), 16.0, p.muted))
             .child(stats_row)
+            .child(insights)
             .child(
                 div()
                     .flex()
@@ -523,6 +601,33 @@ impl AppView {
                 UiAction::ToggleDescending,
             ));
 
+        let grid_mode = self.profile.settings.repo_view_mode == "grid";
+        let columns = &self.profile.settings.repo_columns;
+        let show = |name: &str| columns.iter().any(|c| c == name);
+        let header = div()
+            .h(theme::ROW_HEIGHT)
+            .flex()
+            .flex_row()
+            .items_center()
+            .px_3()
+            .gap_2()
+            .border_b_1()
+            .border_color(p.edge)
+            .text_size(px(13.0))
+            .text_color(p.muted)
+            .child(div().w(px(28.0)).child(""))
+            .child(div().flex_1().child("Repository"))
+            .when(show("Visibility"), |d| {
+                d.child(div().w(px(90.0)).child("Visibility"))
+            })
+            .when(show("Language"), |d| {
+                d.child(div().w(px(120.0)).child("Language"))
+            })
+            .when(show("Stars"), |d| d.child(div().w(px(70.0)).child("Stars")))
+            .when(show("Size"), |d| d.child(div().w(px(90.0)).child("Size")))
+            .when(show("Backup"), |d| {
+                d.child(div().w(px(80.0)).child("Backup"))
+            });
         let mut table = div()
             .h(px(400.0))
             .w_full()
@@ -532,28 +637,14 @@ impl AppView {
             .rounded(theme::CONTROL_RADIUS)
             .border_1()
             .border_color(p.edge)
-            .bg(p.panel)
-            .child(
-                div()
-                    .h(theme::ROW_HEIGHT)
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .px_3()
-                    .gap_2()
-                    .border_b_1()
-                    .border_color(p.edge)
-                    .text_size(px(13.0))
-                    .text_color(p.muted)
-                    .child(div().w(px(28.0)).child(""))
-                    .child(div().flex_1().child("Repository"))
-                    .child(div().w(px(90.0)).child("Visibility"))
-                    .child(div().w(px(120.0)).child("Language"))
-                    .child(div().w(px(70.0)).child("Stars"))
-                    .child(div().w(px(90.0)).child("Size")),
-            );
+            .bg(p.panel);
+        if !grid_mode {
+            table = table.child(header);
+        }
 
-        if self.filtered.is_empty() {
+        if grid_mode && !self.filtered.is_empty() {
+            table = table.child(self.render_repo_grid(cx));
+        } else if self.filtered.is_empty() {
             table = table.child(
                 div()
                     .flex_1()
@@ -576,6 +667,15 @@ impl AppView {
                     self.filtered.len(),
                     cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
                         let p = this.palette;
+                        let columns = this.profile.settings.repo_columns.clone();
+                        let show = |name: &str| columns.iter().any(|c| c == name);
+                        let (show_vis, show_lang, show_stars, show_size, show_backup) = (
+                            show("Visibility"),
+                            show("Language"),
+                            show("Stars"),
+                            show("Size"),
+                            show("Backup"),
+                        );
                         let mut rows = Vec::with_capacity(range.len());
                         for index in range {
                             let Some(repo) = this.repo_at_filtered(index) else { continue };
@@ -671,10 +771,52 @@ impl AppView {
                                         }
                                         name_cell
                                     })
-                                    .child(div().w(px(90.0)).text_color(p.muted).child(if repo.private { "Private" } else { "Public" }))
-                                    .child(div().w(px(120.0)).truncate().text_color(p.muted).child(repo.language.clone().filter(|l| !l.is_empty()).unwrap_or_else(|| "—".to_string())))
-                                    .child(div().w(px(70.0)).text_color(p.muted).child(repo.stargazers_count.to_string()))
-                                    .child(div().w(px(90.0)).text_color(p.muted).child(repo.display_size())),
+                                    .when(show_vis, |d| {
+                                        d.child(
+                                            div().w(px(90.0)).text_color(p.muted).child(
+                                                if repo.private { "Private" } else { "Public" },
+                                            ),
+                                        )
+                                    })
+                                    .when(show_lang, |d| {
+                                        d.child(
+                                            div()
+                                                .w(px(120.0))
+                                                .truncate()
+                                                .text_color(p.muted)
+                                                .child(
+                                                    repo.language
+                                                        .clone()
+                                                        .filter(|l| !l.is_empty())
+                                                        .unwrap_or_else(|| "—".to_string()),
+                                                ),
+                                        )
+                                    })
+                                    .when(show_stars, |d| {
+                                        d.child(
+                                            div()
+                                                .w(px(70.0))
+                                                .text_color(p.muted)
+                                                .child(repo.stargazers_count.to_string()),
+                                        )
+                                    })
+                                    .when(show_size, |d| {
+                                        d.child(
+                                            div()
+                                                .w(px(90.0))
+                                                .text_color(p.muted)
+                                                .child(repo.display_size()),
+                                        )
+                                    })
+                                    .when(show_backup, |d| {
+                                        let backed = this.backed_up.contains(&repo.id);
+                                        d.child(
+                                            div()
+                                                .w(px(80.0))
+                                                .text_color(if backed { p.accent } else { p.muted })
+                                                .child(if backed { "✓" } else { "—" }),
+                                        )
+                                    }),
                             );
                         }
                         rows
@@ -741,11 +883,62 @@ impl AppView {
             ));
         }
 
+        let columns_now = self.profile.settings.repo_columns.clone();
+        let mut view_row = div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .child(self.label("View", 14.0, p.muted))
+            .child(self.button(
+                cx,
+                "view-table",
+                "Table",
+                if grid_mode {
+                    ButtonKind::Normal
+                } else {
+                    ButtonKind::Primary
+                },
+                false,
+                UiAction::SetViewMode("table".to_string()),
+            ))
+            .child(self.button(
+                cx,
+                "view-grid",
+                "Grid",
+                if grid_mode {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Normal
+                },
+                false,
+                UiAction::SetViewMode("grid".to_string()),
+            ))
+            .child(div().w(px(10.0)))
+            .child(self.label("Columns", 14.0, p.muted));
+        for column in gosh_core::profile::REPO_COLUMNS {
+            let active = columns_now.iter().any(|c| c == column);
+            view_row = view_row.child(self.button(
+                cx,
+                format!("column-{}", column.to_lowercase()),
+                column,
+                if active {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Normal
+                },
+                false,
+                UiAction::ToggleColumn(column.to_string()),
+            ));
+        }
+
         let mut page = page_column()
             .child(heading(self, "Repositories"))
             .child(self.search_input.clone())
             .child(filters)
-            .child(presets_row);
+            .child(presets_row)
+            .child(view_row);
         if self.show_save_preset {
             page = page.child(
                 div()
@@ -815,6 +1008,152 @@ impl AppView {
         .child(table)
     }
 
+    fn render_repo_grid(&mut self, cx: &mut Context<Self>) -> gpui::UniformList {
+        let chunks = self.filtered.len().div_ceil(3);
+        uniform_list(
+            "repo-grid",
+            chunks,
+            cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
+                let p = this.palette;
+                let mut out = Vec::with_capacity(range.len());
+                for chunk in range {
+                    let mut row = div()
+                        .id(chunk)
+                        .w_full()
+                        .h(theme::GRID_ROW_HEIGHT)
+                        .flex()
+                        .flex_row()
+                        .gap_3()
+                        .px_3()
+                        .py_2();
+                    for slot in 0..3 {
+                        let index = chunk * 3 + slot;
+                        let Some(repo) = this.repo_at_filtered(index).cloned() else {
+                            row = row.child(div().flex_1());
+                            continue;
+                        };
+                        let checked = this.selected.contains(&repo.id);
+                        let backed = this.backed_up.contains(&repo.id);
+                        let toggle_id = repo.id;
+                        let detail_id = repo.id;
+                        let meta = format!(
+                            "{} · ★ {} · {} · {}",
+                            repo.language
+                                .clone()
+                                .filter(|l| !l.is_empty())
+                                .unwrap_or_else(|| "—".to_string()),
+                            repo.stargazers_count,
+                            repo.display_size(),
+                            if repo.private { "Private" } else { "Public" }
+                        );
+                        row = row.child(
+                            div()
+                                .flex_1()
+                                .h_full()
+                                .flex()
+                                .flex_col()
+                                .gap_1()
+                                .p_3()
+                                .rounded(theme::CONTROL_RADIUS)
+                                .border_1()
+                                .border_color(if checked { p.accent } else { p.edge })
+                                .bg(p.ground)
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_row()
+                                        .items_center()
+                                        .gap_2()
+                                        .child(
+                                            div()
+                                                .id(("repo-grid-check", index))
+                                                .debug_selector(move || {
+                                                    format!("repo-grid-check-{index}")
+                                                })
+                                                .size(px(20.0))
+                                                .flex()
+                                                .items_center()
+                                                .justify_center()
+                                                .rounded(px(5.0))
+                                                .border_1()
+                                                .border_color(if checked {
+                                                    p.accent
+                                                } else {
+                                                    p.edge
+                                                })
+                                                .bg(if checked { p.accent } else { p.ground })
+                                                .text_color(p.ground)
+                                                .text_size(px(14.0))
+                                                .cursor_pointer()
+                                                .on_click(cx.listener(
+                                                    move |this, _event, window, cx| {
+                                                        this.dispatch(
+                                                            UiAction::ToggleRepo(toggle_id),
+                                                            window,
+                                                            cx,
+                                                        );
+                                                    },
+                                                ))
+                                                .child(if checked { "✓" } else { "" }),
+                                        )
+                                        .child(
+                                            div()
+                                                .id(("repo-grid-name", index))
+                                                .flex_1()
+                                                .truncate()
+                                                .text_color(p.accent)
+                                                .cursor_pointer()
+                                                .on_click(cx.listener(
+                                                    move |this, _event, window, cx| {
+                                                        this.dispatch(
+                                                            UiAction::ShowRepoDetail(detail_id),
+                                                            window,
+                                                            cx,
+                                                        );
+                                                    },
+                                                ))
+                                                .child(repo.full_name.clone()),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .truncate()
+                                        .text_size(px(13.0))
+                                        .text_color(p.muted)
+                                        .child(meta),
+                                )
+                                .child(
+                                    div()
+                                        .truncate()
+                                        .text_size(px(13.0))
+                                        .text_color(p.muted)
+                                        .child(
+                                            repo.description
+                                                .clone()
+                                                .filter(|d| !d.is_empty())
+                                                .unwrap_or_default(),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(13.0))
+                                        .text_color(if backed { p.accent } else { p.muted })
+                                        .child(if backed {
+                                            "✓ Backed up"
+                                        } else {
+                                            "Not backed up"
+                                        }),
+                                ),
+                        );
+                    }
+                    out.push(row);
+                }
+                out
+            }),
+        )
+        .flex_1()
+    }
+
     pub(crate) fn render_backup(
         &mut self,
         window: &mut Window,
@@ -860,11 +1199,33 @@ impl AppView {
                 },
                 false,
                 UiAction::SetBackupTab(BackupTab::History),
+            ))
+            .child(self.button(
+                cx,
+                "tab-verify",
+                "Verify",
+                if self.backup_tab == BackupTab::Verify {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Normal
+                },
+                false,
+                UiAction::SetBackupTab(BackupTab::Verify),
             ));
 
         let body = match self.backup_tab {
-            BackupTab::History => self.render_history(cx, 50),
+            BackupTab::History => page_column()
+                .child(self.button(
+                    cx,
+                    "export-history",
+                    "Export history (CSV)",
+                    ButtonKind::Normal,
+                    self.profile.backup_history.is_empty(),
+                    UiAction::ExportHistory,
+                ))
+                .child(self.render_history(cx, 50)),
             BackupTab::Progress => self.render_progress(window, cx),
+            BackupTab::Verify => self.render_verify(cx),
             BackupTab::Options => self.render_backup_options(window, cx),
         };
         page_column()
@@ -969,7 +1330,110 @@ impl AppView {
                 .child(self.excludes_input.clone());
         }
 
-        page_column().child(group).child(archive).child(self.button(
+        let preset_names: Vec<String> = self
+            .profile
+            .settings
+            .backup_presets
+            .iter()
+            .map(|preset| preset.name.clone())
+            .collect();
+        let mut presets_card = self.card();
+        let mut preset_row = div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .child(
+                self.dropdown(
+                    cx,
+                    "backup-preset",
+                    DropdownKind::BackupPreset,
+                    self.applied_backup_preset
+                        .clone()
+                        .unwrap_or_else(|| "Choose preset".to_string()),
+                    preset_names,
+                ),
+            )
+            .child(self.button(
+                cx,
+                "save-backup-preset-toggle",
+                "Save preset",
+                ButtonKind::Normal,
+                false,
+                UiAction::ToggleSaveBackupPreset,
+            ));
+        // Delete sits in the same row: the open dropdown's options
+        // overlay whatever is directly below the dropdown, so a
+        // button underneath would swallow the option click.
+        if self.applied_backup_preset.is_some() {
+            preset_row = preset_row.child(self.button(
+                cx,
+                "delete-backup-preset",
+                "Delete preset",
+                ButtonKind::Normal,
+                false,
+                UiAction::DeleteBackupPreset,
+            ));
+        }
+        presets_card = presets_card
+            .child(self.label("Backup preset", 16.0, p.ink))
+            .child(preset_row);
+        if self.show_save_backup_preset {
+            presets_card = presets_card.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .w(px(260.0))
+                            .child(self.backup_preset_name_input.clone()),
+                    )
+                    .child(self.button(
+                        cx,
+                        "save-backup-preset",
+                        "Save",
+                        ButtonKind::Primary,
+                        false,
+                        UiAction::SaveBackupPreset,
+                    ))
+                    .child(self.button(
+                        cx,
+                        "cancel-save-backup-preset",
+                        "Cancel",
+                        ButtonKind::Normal,
+                        false,
+                        UiAction::ToggleSaveBackupPreset,
+                    )),
+            );
+        }
+
+        let mut page = page_column()
+            .child(presets_card)
+            .child(group)
+            .child(archive);
+        if let Some(preview) = &self.plan_preview {
+            page = page.child(
+                self.card()
+                    .child(self.label("Plan preview", 16.0, p.ink))
+                    .child(self.label(preview.clone(), 14.0, p.muted)),
+            );
+        }
+        page = page.child(self.button(
+            cx,
+            "preview-plan",
+            if self.plan_preview.is_some() {
+                "Hide plan preview"
+            } else {
+                "Preview plan"
+            },
+            ButtonKind::Normal,
+            self.backup_running,
+            UiAction::PreviewPlan,
+        ));
+        page.child(self.button(
             cx,
             "start-backup",
             format!("Start backup · {} selected", self.selected.len()),
@@ -987,6 +1451,9 @@ impl AppView {
             "No backup in progress.".to_string()
         } else {
             let mut detail = self.snapshot.message.clone();
+            if self.snapshot.paused {
+                detail = "Paused (active clones finish first)".to_string();
+            }
             if self.snapshot.running {
                 if self.backup_cancel_requested() {
                     detail = "Stopping after active clones finish…".to_string();
@@ -1106,16 +1573,173 @@ impl AppView {
             )
             .child(table);
         if self.backup_running {
+            page = page.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(self.button(
+                        cx,
+                        "pause-backup",
+                        if self.snapshot.paused {
+                            "Resume"
+                        } else {
+                            "Pause"
+                        },
+                        ButtonKind::Normal,
+                        false,
+                        UiAction::TogglePauseBackup,
+                    ))
+                    .child(self.button(
+                        cx,
+                        "stop-backup",
+                        "Stop operation",
+                        ButtonKind::Normal,
+                        false,
+                        UiAction::StopBackup,
+                    )),
+            );
+        }
+        let failed = self
+            .snapshot
+            .rows
+            .iter()
+            .filter(|row| row.status == RowStatus::Failed)
+            .count();
+        if !self.backup_running && failed > 0 {
             page = page.child(self.button(
                 cx,
-                "stop-backup",
-                "Stop operation",
-                ButtonKind::Normal,
+                "retry-failed",
+                format!("Retry {failed} failed"),
+                ButtonKind::Primary,
                 false,
-                UiAction::StopBackup,
+                UiAction::RetryFailed,
             ));
         }
         page
+    }
+
+    fn render_verify(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+        use gosh_services::backup::VerifyStatus;
+        let p = self.palette;
+        let checked = self.verify_rows.len();
+        let ok = self
+            .verify_rows
+            .iter()
+            .filter(|row| row.status == VerifyStatus::Ok)
+            .count();
+        let summary = if self.verify_running {
+            format!("Verifying… {checked} checked")
+        } else if checked == 0 {
+            "Check every backup at the current destination: presence, origin and git fsck."
+                .to_string()
+        } else {
+            format!("{ok} of {checked} backups are healthy.")
+        };
+
+        let mut table = div()
+            .h(px(320.0))
+            .w_full()
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .rounded(theme::CONTROL_RADIUS)
+            .border_1()
+            .border_color(p.edge)
+            .bg(p.panel)
+            .child(
+                div()
+                    .h(theme::ROW_HEIGHT)
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .px_3()
+                    .gap_2()
+                    .border_b_1()
+                    .border_color(p.edge)
+                    .text_size(px(13.0))
+                    .text_color(p.muted)
+                    .child(div().w(px(280.0)).child("Repository"))
+                    .child(div().w(px(150.0)).child("Status"))
+                    .child(div().flex_1().child("Details")),
+            );
+        if checked > 0 {
+            table = table.child(
+                uniform_list(
+                    "verify-rows",
+                    checked,
+                    cx.processor(|this, range: std::ops::Range<usize>, _window, _cx| {
+                        let p = this.palette;
+                        let mut rows = Vec::with_capacity(range.len());
+                        for index in range {
+                            let Some(row) = this.verify_rows.get(index).cloned() else {
+                                continue;
+                            };
+                            let ok = row.status == VerifyStatus::Ok;
+                            rows.push(
+                                div()
+                                    .id(index)
+                                    .w_full()
+                                    .h(theme::ROW_HEIGHT)
+                                    .flex()
+                                    .flex_row()
+                                    .items_center()
+                                    .px_3()
+                                    .gap_2()
+                                    .border_b_1()
+                                    .border_color(p.edge)
+                                    .child(
+                                        div()
+                                            .w(px(280.0))
+                                            .truncate()
+                                            .text_color(p.ink)
+                                            .child(row.full_name),
+                                    )
+                                    .child(
+                                        div()
+                                            .w(px(150.0))
+                                            .text_color(if ok { p.accent } else { p.muted })
+                                            .child(row.status.label()),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .truncate()
+                                            .text_color(p.muted)
+                                            .child(row.detail),
+                                    ),
+                            );
+                        }
+                        rows
+                    }),
+                )
+                .flex_1(),
+            );
+        }
+
+        page_column()
+            .child(self.label(summary, 16.0, p.muted))
+            .child(table)
+            .child(if self.verify_running {
+                self.button(
+                    cx,
+                    "stop-verify",
+                    "Stop verification",
+                    ButtonKind::Normal,
+                    false,
+                    UiAction::StopVerify,
+                )
+            } else {
+                self.button(
+                    cx,
+                    "start-verify",
+                    "Verify backups",
+                    ButtonKind::Primary,
+                    self.backup_running,
+                    UiAction::StartVerify,
+                )
+            })
     }
 
     pub(crate) fn render_settings(
@@ -1190,10 +1814,60 @@ impl AppView {
                 UiAction::AskConfirm(ConfirmKind::Disconnect),
             ));
 
+        let auto = &self.profile.settings.auto_backup;
+        let schedule_label = match auto.schedule.as_str() {
+            "daily" => "Daily",
+            "monthly" => "Monthly",
+            _ => "Weekly",
+        };
+        let last_run_text = match &auto.last_run {
+            Some(when) => format!("Last run: {}", date_part(when)),
+            None => "Last run: never".to_string(),
+        };
+        let auto_card = self
+            .card()
+            .child(self.label("Auto-backup", 19.0, p.ink))
+            .child(self.checkbox(
+                cx,
+                "settings-auto-backup",
+                "Back up automatically on schedule (while the app is open)",
+                auto.enabled,
+                UiAction::ToggleAutoBackup,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_3()
+                    .child(self.label("Schedule", 15.0, p.ink))
+                    .child(self.dropdown(
+                        cx,
+                        "settings-auto-schedule",
+                        DropdownKind::AutoSchedule,
+                        schedule_label.to_string(),
+                        vec![
+                            "Daily".to_string(),
+                            "Weekly".to_string(),
+                            "Monthly".to_string(),
+                        ],
+                    ))
+                    .child(self.label("Time (UTC, Enter to save)", 15.0, p.ink))
+                    .child(div().w(px(120.0)).child(self.auto_time_input.clone())),
+            )
+            .child(self.label(last_run_text, 14.0, p.muted))
+            .child(self.label(
+                "Uses your default folder and the Backup page options; runs for every repository.",
+                13.5,
+                p.muted,
+            ));
+
         page_column()
             .child(heading(self, "Settings"))
             .child(appearance)
             .child(location)
+            .child(auto_card)
             .child(profile)
     }
 

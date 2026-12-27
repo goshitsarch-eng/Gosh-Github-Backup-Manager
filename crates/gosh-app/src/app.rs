@@ -24,7 +24,7 @@ use gpui::{
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 actions!(gosh_app, [Tab, TabPrev]);
@@ -67,6 +67,7 @@ pub enum BackupTab {
     Options,
     Progress,
     History,
+    Verify,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,6 +80,8 @@ pub enum DropdownKind {
     SplitBy,
     Theme,
     Preset,
+    BackupPreset,
+    AutoSchedule,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -145,6 +148,28 @@ pub enum UiAction {
     ShowRepoDetail(i64),
     CloseRepoDetail,
     CopyText(String),
+    SetViewMode(String),
+    ToggleColumn(String),
+    ToggleSaveBackupPreset,
+    SaveBackupPreset,
+    DeleteBackupPreset,
+    TogglePauseBackup,
+    RetryFailed,
+    PreviewPlan,
+    StartVerify,
+    StopVerify,
+    ExportHistory,
+    RestoreRepo,
+    ToggleAutoBackup,
+}
+
+/// What a folder-picker result should be used for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FolderPurpose {
+    Destination,
+    DefaultFolder,
+    ExportHistory,
+    RestoreInto,
 }
 
 /// Snapshot shown in the repository detail drawer.
@@ -166,6 +191,11 @@ enum BackupEvent {
     Finished(HistoryEntry),
 }
 
+enum VerifyEvent {
+    Rows(Vec<gosh_services::backup::VerifyRow>),
+    Done,
+}
+
 pub struct AppView {
     pub(crate) root_focus: FocusHandle,
     dialog_cancel_focus: FocusHandle,
@@ -176,6 +206,16 @@ pub struct AppView {
     /// Repo ids with a local backup at the current destination
     /// (coverage scan; see `refresh_coverage`).
     pub(crate) backed_up: std::collections::HashSet<i64>,
+    pub(crate) backup_preset_name_input: Entity<TextInput>,
+    pub(crate) show_save_backup_preset: bool,
+    pub(crate) applied_backup_preset: Option<String>,
+    pub(crate) plan_preview: Option<String>,
+    pub(crate) verify_rows: Vec<gosh_services::backup::VerifyRow>,
+    pub(crate) verify_running: bool,
+    pub(crate) verify_control: Option<gosh_services::backup::BackupControl>,
+    pub(crate) auto_time_input: Entity<TextInput>,
+    /// (local backup path, repository name) awaiting a restore folder.
+    pub(crate) pending_restore: Option<(PathBuf, String)>,
     pub(crate) store: ProfileStore,
     pub(crate) profile: Profile,
     pub(crate) palette: Palette,
@@ -235,6 +275,9 @@ impl AppView {
             cx.new(|cx| TextInput::new(cx, "Select a backup folder", false, palette));
         let excludes_input = cx.new(|cx| TextInput::new(cx, "node_modules, *.tmp", false, palette));
         let preset_name_input = cx.new(|cx| TextInput::new(cx, "Preset name", false, palette));
+        let backup_preset_name_input =
+            cx.new(|cx| TextInput::new(cx, "Backup preset name", false, palette));
+        let auto_time_input = cx.new(|cx| TextInput::new(cx, "HH:MM (UTC)", false, palette));
 
         let saved_token = profile.token().unwrap_or_default().to_string();
         let mut this = Self {
@@ -245,6 +288,15 @@ impl AppView {
             applied_preset: None,
             detail: None,
             backed_up: std::collections::HashSet::new(),
+            backup_preset_name_input,
+            show_save_backup_preset: false,
+            applied_backup_preset: None,
+            plan_preview: None,
+            verify_rows: Vec::new(),
+            verify_running: false,
+            verify_control: None,
+            auto_time_input,
+            pending_restore: None,
             store,
             profile,
             palette,
@@ -342,10 +394,51 @@ impl AppView {
                 }
             },
         ));
+        subs.push(cx.subscribe(
+            &this.backup_preset_name_input,
+            |this, _input, event: &InputEvent, cx| {
+                if *event == InputEvent::Submitted {
+                    this.save_backup_preset(cx);
+                }
+            },
+        ));
+        subs.push(cx.subscribe(
+            &this.auto_time_input,
+            |this, input, event: &InputEvent, cx| {
+                if *event == InputEvent::Submitted {
+                    let text = input.read(cx).text();
+                    this.apply_auto_time(&text, cx);
+                }
+            },
+        ));
         subs.push(cx.observe_window_appearance(window, |this, window, cx| {
             this.refresh_palette(window, cx);
         }));
         this._subscriptions = subs;
+
+        let initial_auto_time = this.profile.settings.auto_backup.time.clone();
+        this.auto_time_input.update(cx, |input, cx| {
+            input.set_text(initial_auto_time, window, cx);
+        });
+
+        // Auto-backup scheduler: checked once a minute while the
+        // app runs (there is no background daemon — documented).
+        cx.spawn_in(window, async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_secs(60))
+                    .await;
+                let alive = this
+                    .update_in(cx, |this, window, cx| {
+                        this.check_auto_backup(window, cx);
+                    })
+                    .is_ok();
+                if !alive {
+                    break;
+                }
+            }
+        })
+        .detach();
 
         window.focus(&this.root_focus, cx);
         if !saved_token.is_empty() {
@@ -587,6 +680,12 @@ impl AppView {
                 "Pushed",
                 date(repo.pushed_at.as_deref().unwrap_or("")),
             ))
+            .when(!repo.topics.is_empty(), |d| {
+                d.child(field("Topics", repo.topics.join(", ")))
+            })
+            .when(repo.license_label().is_some(), |d| {
+                d.child(field("License", repo.license_label().unwrap_or_default()))
+            })
             .child(field("Clone URL", repo.clone_url.clone()))
             .child(field(
                 "Local backup",
@@ -637,6 +736,14 @@ impl AppView {
                 false,
                 UiAction::OpenFolder(detail.local_path.clone()),
             ));
+            actions = actions.child(self.button(
+                cx,
+                "detail-restore",
+                "Restore to…",
+                ButtonKind::Normal,
+                false,
+                UiAction::RestoreRepo,
+            ));
         }
         actions = actions.child(self.button(
             cx,
@@ -676,6 +783,10 @@ impl AppView {
 
     pub(crate) fn go(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         self.page = page;
+        if matches!(page, Page::Repositories | Page::Dashboard) {
+            self.refresh_coverage();
+            self.recompute_filtered();
+        }
         self.feedback = String::new();
         self.open_dropdown = None;
         self.focus_for_page(window, cx);
@@ -1031,31 +1142,32 @@ impl AppView {
     }
 
     fn browse_folder(&mut self, for_default: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let purpose = if for_default {
+            FolderPurpose::DefaultFolder
+        } else {
+            FolderPurpose::Destination
+        };
+        self.browse_for(purpose, window, cx);
+    }
+
+    fn browse_for(&mut self, purpose: FolderPurpose, window: &mut Window, cx: &mut Context<Self>) {
+        let prompt = match purpose {
+            FolderPurpose::ExportHistory => "Select folder for backup-history.csv",
+            FolderPurpose::RestoreInto => "Select folder to restore into",
+            _ => "Select backup destination",
+        };
         let receiver = cx.prompt_for_paths(PathPromptOptions {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Select backup destination".into()),
+            prompt: Some(prompt.into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = receiver.await;
             let _ = this.update_in(cx, |this, window, cx| match result {
                 Ok(Ok(Some(paths))) => {
                     if let Some(path) = paths.into_iter().next() {
-                        let text = path.to_string_lossy().into_owned();
-                        if for_default {
-                            this.profile
-                                .settings
-                                .default_backup_location
-                                .clone_from(&text);
-                            this.persist();
-                        } else {
-                            this.options.destination.clone_from(&text);
-                            this.destination_input.update(cx, |input, cx| {
-                                input.set_text(text, window, cx);
-                            });
-                        }
-                        cx.notify();
+                        this.folder_chosen(purpose, path, window, cx);
                     }
                 }
                 Ok(Ok(None)) => {}
@@ -1064,6 +1176,316 @@ impl AppView {
                     cx.notify();
                 }
                 Err(_) => {}
+            });
+        })
+        .detach();
+    }
+
+    fn folder_chosen(
+        &mut self,
+        purpose: FolderPurpose,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match purpose {
+            FolderPurpose::DefaultFolder => {
+                self.profile.settings.default_backup_location = path.to_string_lossy().into_owned();
+                self.persist();
+            }
+            FolderPurpose::Destination => {
+                let text = path.to_string_lossy().into_owned();
+                self.options.destination.clone_from(&text);
+                self.destination_input.update(cx, |input, cx| {
+                    input.set_text(text, window, cx);
+                });
+                self.refresh_coverage();
+                self.recompute_filtered();
+            }
+            FolderPurpose::ExportHistory => {
+                let file = path.join("backup-history.csv");
+                let csv = gosh_core::profile::history_csv(&self.profile.backup_history);
+                self.feedback = match std::fs::write(&file, csv) {
+                    Ok(()) => format!("History exported to {}", file.display()),
+                    Err(error) => format!("Could not export history: {error}"),
+                };
+            }
+            FolderPurpose::RestoreInto => {
+                let Some((local, name)) = self.pending_restore.take() else {
+                    return;
+                };
+                let target = path.join(&name);
+                self.feedback = format!("Restoring {name}…");
+                cx.notify();
+                let (tx, rx) = async_channel::bounded::<Result<PathBuf, String>>(1);
+                std::thread::spawn(move || {
+                    let result = gosh_services::backup::restore_backup(&local, &target);
+                    let _ = tx.send_blocking(result);
+                });
+                cx.spawn_in(window, async move |this, cx| {
+                    if let Ok(result) = rx.recv().await {
+                        let _ = this.update_in(cx, |this, _window, cx| {
+                            this.feedback = match result {
+                                Ok(path) => format!("Restored to {}", path.display()),
+                                Err(error) => error,
+                            };
+                            cx.notify();
+                        });
+                    }
+                })
+                .detach();
+            }
+        }
+        cx.notify();
+    }
+
+    fn apply_backup_preset(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(preset) = self
+            .profile
+            .settings
+            .backup_presets
+            .iter()
+            .find(|preset| preset.name == name)
+            .cloned()
+        else {
+            return;
+        };
+        let destination = preset
+            .options
+            .destination
+            .clone()
+            .filter(|dest| !dest.is_empty())
+            .unwrap_or_else(|| self.profile.settings.default_backup_location.clone());
+        self.options = preset.options.resolve(&destination);
+        let dest_text = self.options.destination.clone();
+        self.destination_input.update(cx, |input, cx| {
+            input.set_text(dest_text, window, cx);
+        });
+        let excludes_text = self.options.exclude_patterns.join(", ");
+        self.excludes_input.update(cx, |input, cx| {
+            input.set_text(excludes_text, window, cx);
+        });
+        let mut matched = 0;
+        self.selected.clear();
+        if let Some(account) = self.account.as_ref() {
+            for repo in &account.repos {
+                if preset.repos.iter().any(|name| name == &repo.full_name) {
+                    self.selected.insert(repo.id);
+                    matched += 1;
+                }
+            }
+        }
+        self.applied_backup_preset = Some(preset.name.clone());
+        self.plan_preview = None;
+        self.refresh_coverage();
+        self.recompute_filtered();
+        self.feedback = format!(
+            "Backup preset \"{}\" applied — {matched} repositories selected.",
+            preset.name
+        );
+        cx.notify();
+    }
+
+    pub(crate) fn save_backup_preset(&mut self, cx: &mut Context<Self>) {
+        let name = self.backup_preset_name_input.read(cx).text();
+        let name = name.trim();
+        if name.is_empty() {
+            self.feedback = "Give the backup preset a name first.".to_string();
+            cx.notify();
+            return;
+        }
+        let mut repos: Vec<String> = Vec::new();
+        if let Some(account) = self.account.as_ref() {
+            for repo in &account.repos {
+                if self.selected.contains(&repo.id) {
+                    repos.push(repo.full_name.clone());
+                }
+            }
+        }
+        let preset = gosh_core::profile::BackupPreset {
+            name: name.to_string(),
+            options: self.options.to_stored(),
+            repos,
+        };
+        let count = preset.repos.len();
+        if let Some(existing) = self
+            .profile
+            .settings
+            .backup_presets
+            .iter_mut()
+            .find(|preset| preset.name == name)
+        {
+            *existing = preset;
+        } else {
+            self.profile.settings.backup_presets.push(preset);
+        }
+        self.applied_backup_preset = Some(name.to_string());
+        self.show_save_backup_preset = false;
+        self.persist();
+        self.feedback = format!("Backup preset \"{name}\" saved ({count} repositories).");
+        cx.notify();
+    }
+
+    pub(crate) fn apply_auto_time(&mut self, text: &str, cx: &mut Context<Self>) {
+        let text = text.trim();
+        let valid = text.split_once(':').is_some_and(|(h, m)| {
+            h.parse::<u32>().is_ok_and(|h| h < 24)
+                && m.len() == 2
+                && m.parse::<u32>().is_ok_and(|m| m < 60)
+        });
+        if valid {
+            self.profile.settings.auto_backup.time = text.to_string();
+            self.persist();
+            self.feedback = "Auto-backup time saved.".to_string();
+        } else {
+            self.feedback =
+                "Enter the auto-backup time as HH:MM (UTC), then press Enter.".to_string();
+        }
+        cx.notify();
+    }
+
+    fn check_auto_backup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.account.is_none() || self.busy || self.backup_running || self.verify_running {
+            return;
+        }
+        if !self
+            .profile
+            .settings
+            .auto_backup
+            .is_due(gosh_services::timeutil::now_unix())
+        {
+            return;
+        }
+        let options = self.profile.settings.starting_options();
+        if options.destination.is_empty() {
+            return;
+        }
+        self.options = options;
+        let dest_text = self.options.destination.clone();
+        self.destination_input.update(cx, |input, cx| {
+            input.set_text(dest_text, window, cx);
+        });
+        if let Some(account) = self.account.as_ref() {
+            self.selected = account.repos.iter().map(|repo| repo.id).collect();
+        }
+        self.start_backup(window, cx);
+        if self.backup_running {
+            self.feedback = "Scheduled auto-backup started.".to_string();
+        }
+        cx.notify();
+    }
+
+    fn toggle_plan_preview(&mut self, cx: &mut Context<Self>) {
+        if self.plan_preview.is_some() {
+            self.plan_preview = None;
+            cx.notify();
+            return;
+        }
+        let Some(account) = self.account.as_ref() else {
+            return;
+        };
+        let batch: Vec<GitHubRepo> = account
+            .repos
+            .iter()
+            .filter(|repo| self.selected.contains(&repo.id) && eligible(repo, &self.options))
+            .cloned()
+            .collect();
+        if let Err(error) = validate_start(&self.options, batch.len()) {
+            self.feedback = error.to_string();
+            cx.notify();
+            return;
+        }
+        let planned = plan(&batch, &self.options);
+        let (mut fresh, mut updates, mut blocked) = (0, 0, 0);
+        for item in &planned {
+            if item.pre_failed.is_some() {
+                blocked += 1;
+            } else if item.path.exists() {
+                updates += 1;
+            } else {
+                fresh += 1;
+            }
+        }
+        let est_kib: u64 = batch.iter().map(|repo| repo.size).sum();
+        let mut text = format!(
+            "{fresh} new clones · {updates} updates · {blocked} cannot be placed\nEstimated size ≈ {} (GitHub-reported repository sizes)",
+            gosh_core::format::humanize_size(est_kib * 1024)
+        );
+        if let Some(free) = destination_free_space(&self.options.destination) {
+            text += &format!("\nFree space at destination ≈ {free}");
+        }
+        self.plan_preview = Some(text);
+        cx.notify();
+    }
+
+    fn start_verify(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.verify_running || self.backup_running {
+            return;
+        }
+        if self.options.destination.is_empty() {
+            self.feedback = "Choose a backup destination first.".to_string();
+            cx.notify();
+            return;
+        }
+        let Some(account) = self.account.as_ref() else {
+            return;
+        };
+        let repos: Vec<GitHubRepo> = account
+            .repos
+            .iter()
+            .filter(|repo| eligible(repo, &self.options))
+            .cloned()
+            .collect();
+        if repos.is_empty() {
+            self.feedback = "No repositories to verify.".to_string();
+            cx.notify();
+            return;
+        }
+        let planned = plan(&repos, &self.options);
+        let control = gosh_services::backup::BackupControl::default();
+        self.verify_control = Some(control.clone());
+        self.verify_rows.clear();
+        self.verify_running = true;
+        self.backup_tab = BackupTab::Verify;
+        self.feedback = String::new();
+        cx.notify();
+
+        let (tx, rx) = async_channel::unbounded::<VerifyEvent>();
+        std::thread::spawn(move || {
+            let tx_rows = tx.clone();
+            let _rows = gosh_services::backup::verify_backups(&planned, &control, move |rows| {
+                let _ = tx_rows.send_blocking(VerifyEvent::Rows(rows));
+            });
+            let _ = tx.send_blocking(VerifyEvent::Done);
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            while let Ok(event) = rx.recv().await {
+                match event {
+                    VerifyEvent::Rows(rows) => {
+                        let _ = this.update_in(cx, |this, _window, cx| {
+                            this.verify_rows = rows;
+                            cx.notify();
+                        });
+                    }
+                    VerifyEvent::Done => {
+                        let _ = this.update_in(cx, |this, _window, cx| {
+                            this.verify_running = false;
+                            this.verify_control = None;
+                            this.refresh_coverage();
+                            this.recompute_filtered();
+                            cx.notify();
+                        });
+                    }
+                }
+            }
+            // Worker thread died without finishing: never stay wedged.
+            let _ = this.update_in(cx, |this, _window, cx| {
+                if this.verify_running {
+                    this.verify_running = false;
+                    this.verify_control = None;
+                    this.feedback = "Verification stopped unexpectedly.".to_string();
+                    cx.notify();
+                }
             });
         })
         .detach();
@@ -1096,7 +1518,6 @@ impl AppView {
         let token = self.current_token.clone();
         let control = gosh_services::backup::BackupControl::default();
         self.backup_control = Some(control.clone());
-        let cancel = control.clone();
         self.backup_running = true;
         self.snapshot = EngineSnapshot {
             rows: planned
@@ -1113,6 +1534,7 @@ impl AppView {
                 })
                 .collect(),
             message: String::new(),
+            paused: false,
             running: true,
             started_millis: now_unix_millis(),
         };
@@ -1167,6 +1589,10 @@ impl AppView {
         let status = entry.status();
         let count = usize::try_from(entry.repo_count()).unwrap_or(0);
         self.profile.push_history(entry);
+        if self.profile.settings.auto_backup.enabled {
+            self.profile.settings.auto_backup.last_run =
+                Some(gosh_services::timeutil::utc_now_iso_z());
+        }
         self.persist();
         if self.profile.settings.notifications {
             gosh_services::notify::backup_finished(&status, count);
@@ -1196,6 +1622,31 @@ impl AppView {
             .as_ref()
             .is_some_and(|control| control.cancel.load(Ordering::Relaxed))
     }
+}
+
+/// Approximate free space at the destination (Unix `df` only;
+/// `None` when unknown so the preview simply omits the line).
+#[cfg(unix)]
+fn destination_free_space(destination: &str) -> Option<String> {
+    let mut path = PathBuf::from(destination);
+    while !path.exists() {
+        if !path.pop() {
+            return None;
+        }
+    }
+    let output = std::process::Command::new("df")
+        .args(["-Pk", &path.to_string_lossy()])
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let line = text.lines().nth(1)?;
+    let avail_kib: u64 = line.split_whitespace().nth(3)?.parse().ok()?;
+    Some(gosh_core::format::humanize_size(avail_kib * 1024))
+}
+
+#[cfg(not(unix))]
+fn destination_free_space(_destination: &str) -> Option<String> {
+    None
 }
 
 pub fn palette_for(profile: &Profile, window: &Window) -> Palette {
@@ -1379,6 +1830,100 @@ impl AppView {
                 }
                 cx.notify();
             }
+            UiAction::SetViewMode(mode) => {
+                self.profile.settings.repo_view_mode = mode;
+                self.persist();
+                cx.notify();
+            }
+            UiAction::ToggleColumn(column) => {
+                let columns = &mut self.profile.settings.repo_columns;
+                if let Some(pos) = columns.iter().position(|c| *c == column) {
+                    if columns.len() > 1 {
+                        columns.remove(pos);
+                    }
+                } else {
+                    columns.push(column);
+                    columns.sort_by_key(|c| {
+                        gosh_core::profile::REPO_COLUMNS
+                            .iter()
+                            .position(|known| known == c)
+                            .unwrap_or(usize::MAX)
+                    });
+                }
+                self.persist();
+                cx.notify();
+            }
+            UiAction::ToggleSaveBackupPreset => {
+                self.show_save_backup_preset = !self.show_save_backup_preset;
+                if self.show_save_backup_preset {
+                    let handle = self.backup_preset_name_input.read(cx).focus_handle_ref();
+                    window.focus(&handle, cx);
+                }
+                cx.notify();
+            }
+            UiAction::SaveBackupPreset => self.save_backup_preset(cx),
+            UiAction::DeleteBackupPreset => {
+                if let Some(name) = self.applied_backup_preset.take() {
+                    self.profile
+                        .settings
+                        .backup_presets
+                        .retain(|preset| preset.name != name);
+                    self.persist();
+                    self.feedback = format!("Backup preset \"{name}\" deleted.");
+                    cx.notify();
+                }
+            }
+            UiAction::TogglePauseBackup => {
+                if let Some(control) = &self.backup_control {
+                    let now = !control.paused.load(Ordering::Relaxed);
+                    control.paused.store(now, Ordering::Relaxed);
+                }
+                cx.notify();
+            }
+            UiAction::RetryFailed => {
+                let failed: std::collections::HashSet<i64> = self
+                    .snapshot
+                    .rows
+                    .iter()
+                    .filter(|row| row.status == gosh_services::backup::RowStatus::Failed)
+                    .map(|row| row.repo_id)
+                    .collect();
+                if !failed.is_empty() && !self.backup_running {
+                    self.selected = failed;
+                    self.start_backup(window, cx);
+                }
+            }
+            UiAction::PreviewPlan => self.toggle_plan_preview(cx),
+            UiAction::StartVerify => self.start_verify(window, cx),
+            UiAction::StopVerify => {
+                if let Some(control) = &self.verify_control {
+                    control.cancel.store(true, Ordering::Relaxed);
+                }
+                cx.notify();
+            }
+            UiAction::ExportHistory => {
+                if self.profile.backup_history.is_empty() {
+                    self.feedback = "No backup history to export yet.".to_string();
+                    cx.notify();
+                } else {
+                    self.browse_for(FolderPurpose::ExportHistory, window, cx);
+                }
+            }
+            UiAction::RestoreRepo => {
+                if let Some(detail) = &self.detail
+                    && detail.local_exists
+                {
+                    self.pending_restore =
+                        Some((detail.local_path.clone(), detail.repo.name.clone()));
+                    self.browse_for(FolderPurpose::RestoreInto, window, cx);
+                }
+            }
+            UiAction::ToggleAutoBackup => {
+                self.profile.settings.auto_backup.enabled =
+                    !self.profile.settings.auto_backup.enabled;
+                self.persist();
+                cx.notify();
+            }
             UiAction::OpenFolder(path) => cx.open_with_system(&path),
             UiAction::ToggleSavePreset => {
                 self.show_save_preset = !self.show_save_preset;
@@ -1437,6 +1982,16 @@ impl AppView {
                 self.refresh_palette(window, cx);
             }
             DropdownKind::Preset => self.apply_preset(&value, window, cx),
+            DropdownKind::BackupPreset => self.apply_backup_preset(&value, window, cx),
+            DropdownKind::AutoSchedule => {
+                self.profile.settings.auto_backup.schedule = match value.as_str() {
+                    "Daily" => "daily".to_string(),
+                    "Monthly" => "monthly".to_string(),
+                    _ => "weekly".to_string(),
+                };
+                self.persist();
+                cx.notify();
+            }
         }
         if matches!(
             kind,
@@ -1567,8 +2122,18 @@ impl AppView {
         let p = self.palette;
         let click_action = action.clone();
         let key_action = action;
+        let id: gpui::ElementId = id.into();
+        // Same test-addressability as buttons (see `button`).
+        let selector = match &id {
+            gpui::ElementId::Name(name) => Some(name.to_string()),
+            gpui::ElementId::NamedInteger(name, n) => Some(format!("{name}-{n}")),
+            _ => None,
+        };
         div()
             .id(id)
+            .when_some(selector, |el, selector| {
+                el.debug_selector(move || selector.clone())
+            })
             .flex()
             .flex_row()
             .items_center()
@@ -2113,5 +2678,110 @@ mod interaction_tests {
 
         click(cx, "detail-close");
         assert!(view.read_with(cx, |this, _| this.detail.is_none()));
+    }
+
+    #[gpui::test]
+    fn grid_view_and_column_toggles(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "grid");
+        inject_account(&view, cx);
+        click(cx, "nav-repositories");
+        assert!(cx.debug_bounds("repo-check-0").is_some());
+
+        click(cx, "view-grid");
+        assert_eq!(
+            view.read_with(cx, |this, _| this.profile.settings.repo_view_mode.clone()),
+            "grid"
+        );
+        assert!(cx.debug_bounds("repo-grid-check-0").is_some());
+
+        click(cx, "repo-grid-check-0");
+        assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 1);
+
+        click(cx, "view-table");
+        click(cx, "column-stars");
+        assert!(!view.read_with(cx, |this, _| {
+            this.profile
+                .settings
+                .repo_columns
+                .iter()
+                .any(|c| c == "Stars")
+        }));
+    }
+
+    #[gpui::test]
+    fn backup_preset_preview_verify_and_auto_settings(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "backupfeatures");
+        inject_account(&view, cx);
+        click(cx, "nav-repositories");
+        click(cx, "select-filtered");
+        click(cx, "configure-backup");
+
+        // Folder prompts aren't drivable in tests; set the
+        // destination state directly, then drive the real buttons.
+        view.update(cx, |this, cx| {
+            this.options.destination = std::env::temp_dir().to_string_lossy().into_owned();
+            cx.notify();
+        });
+        click(cx, "preview-plan");
+        let preview = view.read_with(cx, |this, _| this.plan_preview.clone());
+        assert!(
+            preview.as_deref().is_some_and(|t| t.contains("new clones")),
+            "expected plan preview, got: {preview:?}"
+        );
+        click(cx, "preview-plan");
+        assert!(view.read_with(cx, |this, _| this.plan_preview.is_none()));
+
+        click(cx, "save-backup-preset-toggle");
+        let handle = view.read_with(cx, |this, cx| {
+            this.backup_preset_name_input.read(cx).focus_handle_ref()
+        });
+        cx.update(|window, cx| window.focus(&handle, cx));
+        cx.simulate_input("Weekly");
+        click(cx, "save-backup-preset");
+        assert_eq!(
+            view.read_with(cx, |this, _| this.profile.settings.backup_presets.len()),
+            1
+        );
+
+        view.update(cx, |this, cx| {
+            this.selected.clear();
+            cx.notify();
+        });
+        click(cx, "backup-preset");
+        click(cx, "backup-preset-option-0");
+        let (selected, applied, feedback, saved_repos) = view.read_with(cx, |this, _| {
+            (
+                this.selected.len(),
+                this.applied_backup_preset.clone(),
+                this.feedback.clone(),
+                this.profile
+                    .settings
+                    .backup_presets
+                    .first()
+                    .map(|preset| preset.repos.clone()),
+            )
+        });
+        assert_eq!(
+            selected, 3,
+            "applied={applied:?} feedback={feedback:?} saved_repos={saved_repos:?}"
+        );
+
+        click(cx, "tab-verify");
+        assert!(cx.debug_bounds("start-verify").is_some());
+
+        click(cx, "nav-settings");
+        click(cx, "settings-auto-backup");
+        assert!(view.read_with(cx, |this, _| this.profile.settings.auto_backup.enabled));
+        click(cx, "settings-auto-schedule");
+        click(cx, "settings-auto-schedule-option-0");
+        assert_eq!(
+            view.read_with(cx, |this, _| this
+                .profile
+                .settings
+                .auto_backup
+                .schedule
+                .clone()),
+            "daily"
+        );
     }
 }
