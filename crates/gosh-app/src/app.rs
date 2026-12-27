@@ -502,6 +502,11 @@ impl AppView {
         let selected = self.selected.contains(&repo.id);
 
         let field = |label: &'static str, value: String| {
+            let value = if value.is_empty() {
+                "\u{2014}".to_string()
+            } else {
+                value
+            };
             div()
                 .flex()
                 .flex_row()
@@ -516,6 +521,7 @@ impl AppView {
                 .child(
                     div()
                         .flex_1()
+                        .truncate()
                         .text_size(px(14.0))
                         .text_color(p.ink)
                         .child(value),
