@@ -1,7 +1,14 @@
 # Final Acceptance Report — Rust + GPUI Migration
 
-Date: 2026-12-27 · Branch: `rust-gpui-migration` · Baseline tag:
+Date: 2026-12-27 · Migration branch: `rust-gpui-migration` · Baseline tag:
 `pre-gpui-migration-baseline` (`cd79d8a`)
+
+> **Repository-status update (2026-12-27):** the user subsequently
+> directed that the migration and the post-migration feature work be
+> merged locally into `main` (merge `71993e4`). Local `main` is ahead
+> of `origin/main` and has not been pushed, signed or released. That
+> merge was a repository-management decision, not acceptance evidence;
+> the verdict and blockers in this report remain unchanged.
 
 ## Executive summary
 
@@ -14,8 +21,9 @@ manifest). The workspace is `gosh-core` (domain, zero GPUI),
 `gosh-services` (GitHub/git/ZIP/backup engine, zero GPUI) and
 `gosh-app` (all GPUI code). The Godot original remains in
 `desktop/`, the iced build in `legacy/iced/`, and all three share
-one profile format. Nothing was pushed, merged, signed or
-released; the production branch is untouched.
+one profile format. At the time this report was first written,
+nothing had been pushed, merged, signed or released; see the
+repository-status update above for the subsequent local merge.
 
 ## Feature parity
 
@@ -59,7 +67,9 @@ upper bound, not shipped-original numbers.
 
 - `cargo fmt --check`, `cargo check --all-targets`, `cargo clippy
   -D warnings`, `cargo test --workspace` (54 tests), release
-  build: all pass locally (container, Linux arm64).
+  build: all pass locally (container, Linux arm64). Post-migration
+  feature work later increased the merged local suite to 67 tests;
+  those additions do not add native-platform verification evidence.
 - Original Godot suite executed pre-acceptance: 32 checks,
   0 failures; its scenarios are ported to the Rust e2e suite.
 - GUI: every page screenshot-verified in headless sway against
@@ -71,7 +81,8 @@ upper bound, not shipped-original numbers.
 - `cargo-deny` passes; `cargo-audit` has one documented ignore
   (transitive zbus via GPUI 0.3.0).
 - CI is configured for Linux x86-64/arm64, Windows, macOS and
-  has **not run** (branch unpushed; pushing wasn't authorized).
+  has **not run** (local `main` is unpushed; pushing has not been
+  authorized).
 
 ## Platform compatibility
 
@@ -85,9 +96,12 @@ install/upgrade/uninstall: not attempted. Details in
 
 ## Repository status
 
-- Final commit: see `git log rust-gpui-migration -1` (this file
-  is committed on top of the review-fix commit).
-- Outstanding changes: none intended at handoff (`git status`).
+- Migration acceptance snapshot: commit `133a785` on
+  `rust-gpui-migration`, plus follow-up verification commits.
+- Current integration point: local `main` at merge `71993e4`,
+  ahead of `origin/main` and unpushed at this update.
+- Outstanding changes: none intended (`git status` clean before
+  this documentation reconciliation).
 - CI status: never run. Artifacts: local release binary only.
 - Docs: `docs/migration/` (13 files + evidence screenshots).
 
@@ -120,12 +134,13 @@ dependency exists, as required for Phase 1.
 
 **INCOMPLETE** — the application is fully implemented and passes
 every locally runnable gate, but release-blocking verification
-remains: (1) push the branch and get the CI matrix green
+remains: (1) obtain authorization, push `main`, and get the CI matrix green
 (Windows/macOS/Linux-x86-64 compilation + tests), (2) a driven
 GUI pass on a real desktop (folder picker, close-during-backup,
 a real GitHub account and a real backup; in-process clicks,
 typing, navigation and dialogs are now covered by GPUI
 interaction tests), (3) packaged install/upgrade/uninstall checks
 per platform, and (4) hardware GPU/DPI spot checks. Until then
-the Rust build must not replace the Godot build for users, and
-`main` must not be merged.
+the Rust build must not replace the Godot build for users. The
+subsequent local merge into `main`, made at the user's explicit
+direction, does not satisfy or waive these release blockers.
