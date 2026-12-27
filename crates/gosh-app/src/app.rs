@@ -200,7 +200,7 @@ pub struct AppView {
     pub(crate) backup_tab: BackupTab,
     pub(crate) snapshot: EngineSnapshot,
     pub(crate) backup_running: bool,
-    backup_cancel: Option<Arc<AtomicBool>>,
+    backup_control: Option<gosh_services::backup::BackupControl>,
     quit_after_backup: bool,
     pub(crate) confirm: Option<ConfirmKind>,
     pub(crate) icon: Arc<Image>,
@@ -269,7 +269,7 @@ impl AppView {
             backup_tab: BackupTab::Options,
             snapshot: EngineSnapshot::default(),
             backup_running: false,
-            backup_cancel: None,
+            backup_control: None,
             quit_after_backup: false,
             confirm: None,
             icon: Arc::new(Image::from_bytes(
@@ -1094,8 +1094,9 @@ impl AppView {
         let planned = plan(&batch, &self.options);
         let options = self.options.clone();
         let token = self.current_token.clone();
-        let cancel = Arc::new(AtomicBool::new(false));
-        self.backup_cancel = Some(Arc::clone(&cancel));
+        let control = gosh_services::backup::BackupControl::default();
+        self.backup_control = Some(control.clone());
+        let cancel = control.clone();
         self.backup_running = true;
         self.snapshot = EngineSnapshot {
             rows: planned
@@ -1120,7 +1121,7 @@ impl AppView {
         let (tx, rx) = async_channel::unbounded::<BackupEvent>();
         std::thread::spawn(move || {
             let tx_snapshots = tx.clone();
-            let entry = run_backup(planned, options, token, cancel, move |snapshot| {
+            let entry = run_backup(planned, options, token, control, move |snapshot| {
                 let _ = tx_snapshots.send_blocking(BackupEvent::Snapshot(snapshot));
             });
             let _ = tx.send_blocking(BackupEvent::Finished(entry));
@@ -1149,7 +1150,7 @@ impl AppView {
             let _ = this.update_in(cx, |this, _window, cx| {
                 if this.backup_running {
                     this.backup_running = false;
-                    this.backup_cancel = None;
+                    this.backup_control = None;
                     this.feedback = "Backup stopped unexpectedly.".to_string();
                     cx.notify();
                 }
@@ -1162,7 +1163,7 @@ impl AppView {
         self.backup_running = false;
         self.refresh_coverage();
         self.recompute_filtered();
-        self.backup_cancel = None;
+        self.backup_control = None;
         let status = entry.status();
         let count = usize::try_from(entry.repo_count()).unwrap_or(0);
         self.profile.push_history(entry);
@@ -1191,9 +1192,9 @@ impl AppView {
     }
 
     pub(crate) fn backup_cancel_requested(&self) -> bool {
-        self.backup_cancel
+        self.backup_control
             .as_ref()
-            .is_some_and(|cancel| cancel.load(Ordering::Relaxed))
+            .is_some_and(|control| control.cancel.load(Ordering::Relaxed))
     }
 }
 
@@ -1273,8 +1274,8 @@ impl AppView {
                     }
                     ConfirmKind::StopAndQuit => {
                         self.quit_after_backup = true;
-                        if let Some(cancel) = &self.backup_cancel {
-                            cancel.store(true, Ordering::Relaxed);
+                        if let Some(control) = &self.backup_control {
+                            control.cancel.store(true, Ordering::Relaxed);
                         }
                         self.backup_tab = BackupTab::Progress;
                         self.page = Page::Backup;
@@ -1373,8 +1374,8 @@ impl AppView {
             }
             UiAction::StartBackup => self.start_backup(window, cx),
             UiAction::StopBackup => {
-                if let Some(cancel) = &self.backup_cancel {
-                    cancel.store(true, Ordering::Relaxed);
+                if let Some(control) = &self.backup_control {
+                    control.cancel.store(true, Ordering::Relaxed);
                 }
                 cx.notify();
             }

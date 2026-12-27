@@ -303,9 +303,9 @@ fn run(
     Vec<gosh_services::backup::EngineSnapshot>,
 ) {
     let planned = plan(&repos, &options);
-    let cancel = Arc::new(AtomicBool::new(false));
+    let control = gosh_services::backup::BackupControl::default();
     let mut snapshots = Vec::new();
-    let entry = run_backup(planned, options, String::new(), cancel, |snap| {
+    let entry = run_backup(planned, options, String::new(), control, |snap| {
         snapshots.push(snap);
     });
     (entry, snapshots)
@@ -551,8 +551,8 @@ fn cancel_leaves_queued_repos_untouched() {
     let mut options = options_for(&root.join("backup"));
     options.max_concurrent = 1;
     let planned = plan(&[repo, second], &options);
-    let cancel = Arc::new(AtomicBool::new(false));
-    let cancel_from_ui = Arc::clone(&cancel);
+    let cancel = gosh_services::backup::BackupControl::default();
+    let cancel_from_ui = Arc::clone(&cancel.cancel);
     let final_rows = Arc::new(std::sync::Mutex::new(Vec::new()));
     let final_rows_sink = Arc::clone(&final_rows);
     let entry = run_backup(planned, options, String::new(), cancel, move |snap| {
@@ -617,4 +617,42 @@ fn occupied_destination_is_preserved() {
         "The existing folder is not a matching clone."
     );
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn verify_and_restore_round_trip() {
+    use gosh_services::backup::{BackupControl, VerifyStatus, restore_backup, verify_backups};
+
+    let root = temp_dir("verify");
+    let origin = make_origin(&root.join("origin"));
+    let repo = example_repo(&origin.to_string_lossy());
+    let destination = root.join("backup");
+    let options = options_for(&destination);
+    let (entry, _snapshots) = run(vec![repo.clone()], options.clone());
+    assert_eq!(entry.status(), "complete");
+
+    let planned = plan(std::slice::from_ref(&repo), &options);
+    let rows = verify_backups(&planned, &BackupControl::default(), |_| {});
+    assert_eq!(rows.len(), 1);
+    assert_eq!(
+        rows[0].status,
+        VerifyStatus::Ok,
+        "detail: {}",
+        rows[0].detail
+    );
+
+    // Missing destination reports Missing, not a panic.
+    let empty_options = options_for(&root.join("nowhere"));
+    let planned_missing = plan(std::slice::from_ref(&repo), &empty_options);
+    let rows = verify_backups(&planned_missing, &BackupControl::default(), |_| {});
+    assert_eq!(rows[0].status, VerifyStatus::Missing);
+
+    // Restore clones the backup into a fresh working copy.
+    let restored = restore_backup(&planned[0].path, &root.join("restored/example")).unwrap();
+    assert!(restored.join(".git").exists());
+    assert!(restored.join("example.txt").exists());
+    // Second restore to the same target refuses to clobber.
+    assert!(restore_backup(&planned[0].path, &restored).is_err());
+
+    let _ = std::fs::remove_dir_all(&root);
 }
