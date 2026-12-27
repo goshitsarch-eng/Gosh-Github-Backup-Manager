@@ -23,3 +23,7 @@ unicode-segmentation.workspace = true
 
 [lints]
 workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+# Embeds assets/icon.ico and version metadata into the .exe (build.rs).
+winresource = "0.1"

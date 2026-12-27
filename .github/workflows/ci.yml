@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main, rust-gpui-migration]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint-test-linux:
+    name: fmt + clippy + test (Linux ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GPUI Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config git \
+            libfontconfig1-dev libwayland-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libxcb1-dev libvulkan-dev \
+            libegl1-mesa-dev libgl1-mesa-dev libx11-dev perl
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.101.0"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo build --workspace --release --locked
+      - name: Build Linux tarball
+        run: |
+          VERSION=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          STAGE="GoshGitHubBackupManager-$VERSION-linux-${{ matrix.arch }}"
+          mkdir -p "target/tarball/$STAGE"
+          cp target/release/gosh-github-backup-manager "target/tarball/$STAGE/"
+          cp README.md LICENSE "target/tarball/$STAGE/"
+          tar -czf "target/$STAGE.tar.gz" -C target/tarball "$STAGE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: target/GoshGitHubBackupManager-*-linux-${{ matrix.arch }}.tar.gz
+
+  build-windows:
+    name: build + test (Windows x86_64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.101.0"
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Portable ZIP
+        shell: pwsh
+        run: ./scripts/package-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: target/GoshGitHubBackupManager-*-windows-*-portable.zip
+
+  build-windows-arm64:
+    name: check (Windows ARM64, cross)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.101.0"
+          targets: aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      # Cross-compilation only; runtime verification needs ARM64 hardware.
+      - run: cargo check --workspace --all-targets --locked --target aarch64-pc-windows-msvc
+
+  build-macos:
+    name: build + test (macOS Apple Silicon) + Intel check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.101.0"
+          components: clippy
+          targets: x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Intel compile check (cross; not runtime verification)
+        run: cargo check --workspace --all-targets --locked --target x86_64-apple-darwin
+      - name: App bundle (universal)
+        run: ./scripts/bundle-macos.sh universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-app
+          path: "target/release/Gosh GitHub Backup Manager.app"
+
+  audit-licenses:
+    name: cargo audit + cargo deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses bans sources

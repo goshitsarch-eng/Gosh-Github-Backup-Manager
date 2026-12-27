@@ -1,5 +1,5 @@
 Name:           gosh-github-backup-manager
-Version:        2.0.0
+Version:        2.1.0
 Release:        1%{?dist}
 Summary:        A cross-platform app to backup your GitHub repositories
 
@@ -7,14 +7,23 @@ License:        AGPL-3.0
 URL:            https://github.com/Gosh-Its-Arch/Github-Backup-Manager
 Source0:        %{name}-%{version}.tar.gz
 
-BuildRequires:  godot = 4.7.2
-BuildRequires:  godot-export-templates = 4.7.2
+BuildRequires:  cargo
+BuildRequires:  rust
+BuildRequires:  pkgconf
+BuildRequires:  fontconfig-devel
+BuildRequires:  wayland-devel
+BuildRequires:  libxkbcommon-devel
+BuildRequires:  libxkbcommon-x11-devel
+BuildRequires:  libxcb-devel
+BuildRequires:  vulkan-loader-devel
+BuildRequires:  mesa-libEGL-devel
+BuildRequires:  libX11-devel
 
 Requires:       git
 
 %description
-Gosh Github Backup Manager is a native desktop application built with Godot
-and GDScript that helps you backup your GitHub repositories to your local machine.
+Gosh Github Backup Manager is a native desktop application built with Rust
+and GPUI that helps you backup your GitHub repositories to your local machine.
 It provides an intuitive interface for managing your repository backups with
 support for multiple backup modes including clone and mirror.
 
@@ -72,6 +81,10 @@ install -Dm644 assets/128x128@2x.png \
 /usr/bin/gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 
 %changelog
+* Sat Dec 27 2026 Gosh-Its-Arch <gosh@example.com> - 2.1.0-1
+- Migrated from Godot/GDScript to Rust with GPUI (Zed) native UI
+- Same profile format, features and workflows; see docs/migration/
+
 * Mon Mar 16 2026 Gosh-Its-Arch <gosh@example.com> - 2.0.0-1
 - Migrated from Tauri/React to native Rust with iced GUI framework
 - Removed all JavaScript/Node.js dependencies

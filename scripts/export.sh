@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Export using the matching standard (GDScript) Godot templates.
+# Build the Rust + GPUI release binary.
+#
+# Usage: ./scripts/export.sh [target-triple]
+# Output: target/[<triple>/]release/gosh-github-backup-manager[.exe]
+# (packaging rules in packaging/ expect the default host path).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-platform=${1:-Linux}
-arch=${2:-x86_64}
-case "$platform" in
-  Linux) default=target/release/gosh-github-backup-manager ;;
-  Windows) default=target/release/gosh-github-backup-manager.exe ;;
-  macOS) default="target/release/Gosh GitHub Backup Manager.app" ;;
-  *) echo "Unknown platform: $platform" >&2; exit 2 ;;
-esac
-output=${3:-$default}
-mkdir -p "$(dirname "$output")"
-absolute="$(cd "$(dirname "$output")" && pwd)/$(basename "$output")"
-case "$(godot --version)" in
-  4.7.2.stable*) ;;
-  *) echo 'Godot 4.7.2 stable is required.' >&2; exit 1 ;;
-esac
-godot --headless --path desktop --import
-godot --headless --path desktop --export-release "$platform $arch" "$absolute"
+
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "Error: cargo not found. Install Rust via https://rustup.rs (toolchain is pinned in rust-toolchain.toml)." >&2
+    exit 1
+fi
+
+if [ $# -ge 1 ] && [ -n "$1" ]; then
+    cargo build --release --locked -p gosh-app --target "$1"
+    echo "Binary: target/$1/release/gosh-github-backup-manager"
+else
+    cargo build --release --locked -p gosh-app
+    echo "Binary: target/release/gosh-github-backup-manager"
+fi
