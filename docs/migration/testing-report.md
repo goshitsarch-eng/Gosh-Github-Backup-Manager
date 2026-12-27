@@ -11,7 +11,7 @@ configuration-only.
 | `cargo fmt --all -- --check` | Pass |
 | `cargo check --workspace --all-targets` | Pass |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Pass (no warnings) |
-| `cargo test --workspace` | Pass — 50 tests (31 gosh-core, 12 gosh-services unit, 7 e2e; 0 failures) |
+| `cargo test --workspace` | Pass — 54 tests (32 gosh-core, 12 gosh-services unit, 7 e2e, 3 gosh-app interaction; 0 failures) |
 | `cargo build --workspace --release` | Pass (31 MiB binary) |
 | `cargo deny check licenses bans sources` | Pass |
 | `cargo audit` | No unignored vulnerabilities; 1 documented ignore (RUSTSEC-2026-0724, zbus 5 pinned by GPUI 0.3.0), 5 unmaintained-crate warnings, all transitive |
@@ -42,14 +42,18 @@ configuration-only.
   remaining on the unmounted token field after login.
 - Pages other than Dashboard were captured via a temporary
   start-page env hook that was removed before committing (verified
-  absent by search): synthetic pointer/keyboard devices
-  (wlrctl/wtype) do not attach to the headless sway seat, so
-  click-through navigation, dropdown opening, the folder-picker
-  portal, confirm dialogs and close-during-backup interception are
-  verified by code path and compilation, **not** yet by driven
-  end-to-end input. A manual pass on a real desktop (or GPUI
-  TestAppContext interaction tests) is still required before
-  release.
+  absent by search), because synthetic pointer/keyboard devices
+  (wlrctl/wtype) do not attach to the headless sway seat.
+- Driven interaction is covered by three GPUI test-harness tests
+  (`crates/gosh-app/src/app.rs::interaction_tests`, TestAppContext
+  simulated clicks/typing through real GPUI event dispatch):
+  auth-tab switching + token typing; sidebar navigation, row
+  checkbox selection, Select filtered/Clear, Configure backup;
+  Disconnect dialog cancel + confirm. This exercises hit-testing,
+  listeners and state transitions on GPUI's test platform — not
+  native OS input, portals (folder picker), or browser opening,
+  which still need a real-desktop pass before release (one is in
+  the user's hands with a loopback fake GitHub).
 
 ## Accessibility
 

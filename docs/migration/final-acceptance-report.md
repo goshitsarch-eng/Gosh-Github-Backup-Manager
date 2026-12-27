@@ -58,14 +58,16 @@ upper bound, not shipped-original numbers.
 ## Testing summary
 
 - `cargo fmt --check`, `cargo check --all-targets`, `cargo clippy
-  -D warnings`, `cargo test --workspace` (51 tests), release
+  -D warnings`, `cargo test --workspace` (54 tests), release
   build: all pass locally (container, Linux arm64).
 - Original Godot suite executed pre-acceptance: 32 checks,
   0 failures; its scenarios are ported to the Rust e2e suite.
 - GUI: every page screenshot-verified in headless sway against
   the repo's loopback fixture (101 repos), light + dark, plus
-  820×620. Driven click/keyboard interaction is **not** verified
-  (synthetic input doesn't attach headless) — release blocker.
+  820×620. Click/typing interaction is verified through GPUI's
+  test platform (3 interaction tests: navigation, selection,
+  dialogs, token entry); native input/portals on a real desktop
+  remain to be confirmed — release blocker until done.
 - `cargo-deny` passes; `cargo-audit` has one documented ignore
   (transitive zbus via GPUI 0.3.0).
 - CI is configured for Linux x86-64/arm64, Windows, macOS and

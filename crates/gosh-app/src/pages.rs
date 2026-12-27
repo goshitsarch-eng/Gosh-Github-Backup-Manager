@@ -598,6 +598,7 @@ impl AppView {
                                     .child(
                                         div()
                                             .id(("repo-check", index))
+                                            .debug_selector(move || format!("repo-check-{index}"))
                                             .size(px(20.0))
                                             .flex()
                                             .items_center()

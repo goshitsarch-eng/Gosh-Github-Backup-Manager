@@ -187,7 +187,14 @@ pub struct AppView {
 
 impl AppView {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut store = ProfileStore::default_location();
+        Self::with_store(ProfileStore::default_location(), window, cx)
+    }
+
+    pub(crate) fn with_store(
+        mut store: ProfileStore,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let profile = store.load();
         let feedback = store.problem().unwrap_or_default().to_string();
         let options = profile.settings.starting_options();
@@ -1087,6 +1094,14 @@ impl AppView {
         let p = self.palette;
         let click_action = action.clone();
         let key_action = action;
+        let id: gpui::ElementId = id.into();
+        // Lets GPUI interaction tests find buttons by their string id
+        // (recorded only in debug/test frames; a no-op in release).
+        let selector = match &id {
+            gpui::ElementId::Name(name) => Some(name.to_string()),
+            gpui::ElementId::NamedInteger(name, n) => Some(format!("{name}-{n}")),
+            _ => None,
+        };
         let mut el = div()
             .id(id)
             .h(theme::CONTROL_HEIGHT)
@@ -1098,6 +1113,9 @@ impl AppView {
             .border_1()
             .text_size(px(15.0))
             .child(label.into());
+        if let Some(selector) = selector {
+            el = el.debug_selector(move || selector.clone());
+        }
         el = match kind {
             ButtonKind::Primary => el.bg(p.accent).border_color(p.accent).text_color(p.ground),
             ButtonKind::Normal => el.bg(p.panel).border_color(p.edge).text_color(p.ink),
@@ -1496,5 +1514,142 @@ impl gpui::Render for AppView {
             .font_weight(theme::FONT_WEIGHT_NORMAL)
             .text_size(px(16.0))
             .child(layout)
+    }
+}
+
+#[cfg(test)]
+mod interaction_tests {
+    use super::*;
+    use gosh_core::types::{GitHubOwner, GitHubRepo, GitHubUser};
+    use gosh_services::github::Account;
+    use gpui::{Modifiers, TestAppContext, VisualTestContext};
+
+    fn temp_store(test: &str) -> ProfileStore {
+        let dir = std::env::temp_dir().join(format!("gosh-app-test-{test}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        ProfileStore::at(dir.join("gosh-github-backup-manager.json"))
+    }
+
+    fn repo(id: i64, name: &str) -> GitHubRepo {
+        GitHubRepo {
+            id,
+            name: name.to_string(),
+            full_name: format!("demo/{name}"),
+            owner: GitHubOwner {
+                login: "demo".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        }
+    }
+
+    fn open<'a>(
+        cx: &'a mut TestAppContext,
+        test: &str,
+    ) -> (gpui::Entity<AppView>, &'a mut VisualTestContext) {
+        let store = temp_store(test);
+        cx.add_window_view(|window, cx| AppView::with_store(store, window, cx))
+    }
+
+    fn inject_account(view: &gpui::Entity<AppView>, cx: &mut VisualTestContext) {
+        let account = Account {
+            user: GitHubUser {
+                login: "demo".to_string(),
+                ..Default::default()
+            },
+            repos: vec![repo(1, "alpha"), repo(2, "beta"), repo(3, "gamma")],
+            orgs: Vec::new(),
+            events: Vec::new(),
+            warnings: Vec::new(),
+            unavailable: Vec::new(),
+        };
+        view.update(cx, |this, cx| {
+            this.account = Some(account);
+            this.current_token = "test-token".to_string();
+            this.page = Page::Dashboard;
+            this.rebuild_repo_index();
+            cx.notify();
+        });
+    }
+
+    fn click(cx: &mut VisualTestContext, selector: &'static str) {
+        let bounds = cx
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("element not found: {selector}"));
+        cx.simulate_click(bounds.center(), Modifiers::default());
+    }
+
+    #[gpui::test]
+    fn connect_tabs_and_token_typing(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "connect");
+        assert_eq!(
+            view.read_with(cx, |this, _| this.auth_method),
+            AuthMethod::Token
+        );
+
+        click(cx, "auth-method-device");
+        assert_eq!(
+            view.read_with(cx, |this, _| this.auth_method),
+            AuthMethod::Device
+        );
+
+        click(cx, "auth-method-token");
+        assert_eq!(
+            view.read_with(cx, |this, _| this.auth_method),
+            AuthMethod::Token
+        );
+
+        let handle = view.read_with(cx, |this, cx| this.token_input.read(cx).focus_handle_ref());
+        cx.update(|window, cx| window.focus(&handle, cx));
+        cx.simulate_input("demo-token");
+        let text = view.read_with(cx, |this, cx| this.token_input.read(cx).text());
+        assert_eq!(text, "demo-token");
+    }
+
+    #[gpui::test]
+    fn navigation_selection_and_configure(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "navigation");
+        inject_account(&view, cx);
+
+        click(cx, "nav-repositories");
+        assert_eq!(view.read_with(cx, |this, _| this.page), Page::Repositories);
+
+        click(cx, "repo-check-0");
+        assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 1);
+
+        click(cx, "select-filtered");
+        assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 3);
+
+        click(cx, "clear-selection");
+        assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 0);
+
+        click(cx, "select-filtered");
+        click(cx, "configure-backup");
+        assert_eq!(view.read_with(cx, |this, _| this.page), Page::Backup);
+
+        click(cx, "nav-settings");
+        assert_eq!(view.read_with(cx, |this, _| this.page), Page::Settings);
+
+        click(cx, "nav-dashboard");
+        assert_eq!(view.read_with(cx, |this, _| this.page), Page::Dashboard);
+    }
+
+    #[gpui::test]
+    fn disconnect_dialog_cancel_and_confirm(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "disconnect");
+        inject_account(&view, cx);
+
+        click(cx, "nav-disconnect");
+        assert!(view.read_with(cx, |this, _| this.confirm.is_some()));
+
+        // Background actions are blocked while the dialog is open.
+        click(cx, "dialog-cancel");
+        assert!(view.read_with(cx, |this, _| this.confirm.is_none()));
+        assert!(view.read_with(cx, |this, _| this.account.is_some()));
+
+        click(cx, "nav-disconnect");
+        click(cx, "dialog-confirm");
+        assert!(view.read_with(cx, |this, _| this.account.is_none()));
+        assert_eq!(view.read_with(cx, |this, _| this.page), Page::Connect);
     }
 }
