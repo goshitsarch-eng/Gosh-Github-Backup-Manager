@@ -1,0 +1,59 @@
+Name:	gosh-github-bac
+Umask:	0022
+State:	S (sleeping)
+Tgid:	708656
+Ngid:	0
+Pid:	708656
+PPid:	708499
+TracerPid:	0
+Uid:	1000	1000	1000	1000
+Gid:	1000	1000	1000	1000
+FDSize:	64
+Groups:	10 1000 
+NStgid:	708656
+NSpid:	708656
+NSpgid:	708656
+NSsid:	708656
+Kthread:	0
+VmPeak:	 1760224 kB
+VmSize:	 1749968 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	  209824 kB
+VmRSS:	  209824 kB
+RssAnon:	   95024 kB
+RssFile:	   84784 kB
+RssShmem:	   30016 kB
+VmData:	  856960 kB
+VmStk:	     144 kB
+VmExe:	   22000 kB
+VmLib:	  136464 kB
+VmPTE:	     832 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffff
+Threads:	42
+SigQ:	5/47356
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000000000
+SigIgn:	0000000000001000
+SigCgt:	0000000100000440
+CapInh:	0000000800000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	vulnerable
+SpeculationIndirectBranch:	unknown
+Cpus_allowed:	3ff
+Cpus_allowed_list:	0-9
+Mems_allowed:	1
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	111
+nonvoluntary_ctxt_switches:	19

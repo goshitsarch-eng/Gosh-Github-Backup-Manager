@@ -1,0 +1,343 @@
+=== PER-TIMEPOINT STATS (kB unless noted) ===
+--- t=5s ---
+ VmRSS: median=172336 min=166816 max=174320 n=5 vals=[166816, 172160, 172336, 172544, 174320]
+ VmHWM: median=175568 min=170912 max=177760 n=5 vals=[170912, 174656, 175568, 176992, 177760]
+ VmSize: median=1348944 min=1218128 max=1482304 n=5 vals=[1218128, 1250576, 1348944, 1448096, 1482304]
+ VmPeak: median=1396256 min=1263440 max=1496736 n=5 vals=[1263440, 1296880, 1396256, 1492960, 1496736]
+ rollup.Rss: median=128608 min=123456 max=131312 n=5 vals=[123456, 128128, 128608, 129328, 131312]
+ rollup.Pss: median=108654 min=103389 max=111161 n=5 vals=[103389, 108063, 108654, 109177, 111161]
+ rollup.Pss_Dirty: median=58402 min=53282 max=61042 n=5 vals=[53282, 57954, 58402, 59058, 61042]
+ rollup.Pss_Anon: median=58080 min=52960 max=60720 n=5 vals=[52960, 57632, 58080, 58736, 60720]
+ rollup.Pss_File: median=50118 min=50106 max=50251 n=5 vals=[50106, 50108, 50118, 50118, 50251]
+ rollup.Pss_Shmem: median=322 min=322 max=322 n=5 vals=[322, 322, 322, 322, 322]
+ rollup.Private_Clean: median=46768 min=46768 max=47040 n=5 vals=[46768, 46768, 46768, 46768, 47040]
+ rollup.Private_Dirty: median=58384 min=53264 max=61024 n=5 vals=[53264, 57936, 58384, 59040, 61024]
+ rollup.Shared_Clean: median=23360 min=23120 max=23456 n=5 vals=[23120, 23360, 23360, 23456, 23456]
+ rollup.Shared_Dirty: median=64 min=64 max=64 n=5 vals=[64, 64, 64, 64, 64]
+ rollup.Anonymous: median=58080 min=52960 max=60720 n=5 vals=[52960, 57632, 58080, 58736, 60720]
+ rollup.Swap: median=0 min=0 max=0 n=5 vals=[0, 0, 0, 0, 0]
+ rollup.SwapPss: median=0 min=0 max=0 n=5 vals=[0, 0, 0, 0, 0]
+ Threads(task): median=32 min=28 max=37 n=5 vals=[28, 29, 32, 35, 37]
+ idle_cpu_pct_since_prev: [None, None, None, None, None]
+ VmRSS-minus-rollupRss: [44032, 43936, 43008, 43360, 43008]
+--- t=10s ---
+ VmRSS: median=172240 min=166816 max=174224 n=5 vals=[166816, 171104, 172240, 172640, 174224]
+ VmHWM: median=175568 min=170912 max=177760 n=5 vals=[170912, 174656, 175568, 176992, 177760]
+ VmSize: median=1348848 min=1218224 max=1482208 n=5 vals=[1218224, 1249456, 1348848, 1448096, 1482208]
+ VmPeak: median=1396256 min=1263440 max=1496736 n=5 vals=[1263440, 1296880, 1396256, 1492960, 1496736]
+ rollup.Rss: median=128608 min=123456 max=131312 n=5 vals=[123456, 128192, 128608, 129328, 131312]
+ rollup.Pss: median=108654 min=103531 max=111162 n=5 vals=[103531, 108073, 108654, 109177, 111162]
+ rollup.Pss_Dirty: median=58402 min=53282 max=61042 n=5 vals=[53282, 57954, 58402, 59058, 61042]
+ rollup.Pss_Anon: median=58080 min=52960 max=60720 n=5 vals=[52960, 57632, 58080, 58736, 60720]
+ rollup.Pss_File: median=50119 min=50118 max=50251 n=5 vals=[50118, 50118, 50119, 50248, 50251]
+ rollup.Pss_Shmem: median=322 min=322 max=322 n=5 vals=[322, 322, 322, 322, 322]
+ rollup.Private_Clean: median=46768 min=46768 max=47040 n=5 vals=[46768, 46768, 46768, 47040, 47040]
+ rollup.Private_Dirty: median=58384 min=53264 max=61024 n=5 vals=[53264, 57936, 58384, 59040, 61024]
+ rollup.Shared_Clean: median=23424 min=23088 max=23456 n=5 vals=[23088, 23120, 23424, 23456, 23456]
+ rollup.Shared_Dirty: median=64 min=64 max=64 n=5 vals=[64, 64, 64, 64, 64]
+ rollup.Anonymous: median=58080 min=52960 max=60720 n=5 vals=[52960, 57632, 58080, 58736, 60720]
+ rollup.Swap: median=0 min=0 max=0 n=5 vals=[0, 0, 0, 0, 0]
+ rollup.SwapPss: median=0 min=0 max=0 n=5 vals=[0, 0, 0, 0, 0]
+ Threads(task): median=32 min=28 max=37 n=5 vals=[28, 29, 32, 35, 37]
+ idle_cpu_pct_since_prev: [0.0, 0.2, 0.0, 0.0, 0.0]
+ VmRSS-minus-rollupRss: [42912, 44032, 42912, 43360, 42912]
+--- t=30s ---
+ VmRSS: median=171104 min=149328 max=172944 n=5 vals=[149328, 166848, 171104, 171856, 172944]
+ VmHWM: median=175568 min=170912 max=177760 n=5 vals=[170912, 174656, 175568, 176992, 177760]
+ VmSize: median=1348848 min=1217104 max=1482208 n=5 vals=[1217104, 1249456, 1348848, 1448128, 1482208]
+ VmPeak: median=1396256 min=1263440 max=1496736 n=5 vals=[1263440, 1296880, 1396256, 1492960, 1496736]
+ rollup.Rss: median=128528 min=123456 max=130032 n=5 vals=[123456, 128192, 128528, 128944, 130032]
+ rollup.Pss: median=108216 min=95770 max=108793 n=5 vals=[95770, 103336, 108216, 108376, 108793]
+ rollup.Pss_Dirty: median=58386 min=53282 max=61042 n=5 vals=[53282, 57954, 58386, 59058, 61042]
+ rollup.Pss_Anon: median=58064 min=52960 max=60720 n=5 vals=[52960, 57632, 58064, 58736, 60720]
+ rollup.Pss_File: median=49989 min=34727 max=50261 n=5 vals=[34727, 49734, 49989, 50053, 50261]
+ rollup.Pss_Shmem: median=322 min=322 max=322 n=5 vals=[322, 322, 322, 322, 322]
+ rollup.Private_Clean: median=46640 min=18320 max=47040 n=5 vals=[18320, 46384, 46640, 46704, 47040]
+ rollup.Private_Dirty: median=58368 min=53264 max=61024 n=5 vals=[53264, 57936, 58368, 59040, 61024]
+ rollup.Shared_Clean: median=23456 min=23152 max=50624 n=5 vals=[23152, 23424, 23456, 23456, 50624]
+ rollup.Shared_Dirty: median=64 min=64 max=64 n=5 vals=[64, 64, 64, 64, 64]
+ rollup.Anonymous: median=58064 min=52960 max=60720 n=5 vals=[52960, 57632, 58064, 58736, 60720]
+ rollup.Swap: median=0 min=0 max=3488 n=5 vals=[0, 0, 0, 0, 3488]
+ rollup.SwapPss: median=0 min=0 max=0 n=5 vals=[0, 0, 0, 0, 0]
+ Threads(task): median=32 min=28 max=37 n=5 vals=[28, 29, 32, 35, 37]
+ idle_cpu_pct_since_prev: [0.0, 0.0, 0.0, 0.0, 0.0]
+ VmRSS-minus-rollupRss: [42912, 20800, 42912, 43392, 42912]
+--- t=60s ---
+ VmRSS: median=171104 min=149072 max=172560 n=5 vals=[149072, 166656, 171104, 171856, 172560]
+ VmHWM: median=175568 min=170912 max=177760 n=5 vals=[170912, 174656, 175568, 176992, 177760]
+ VmSize: median=1348848 min=1217104 max=1482208 n=5 vals=[1217104, 1249456, 1348848, 1448128, 1482208]
+ VmPeak: median=1396256 min=1263440 max=1496736 n=5 vals=[1263440, 1296880, 1396256, 1492960, 1496736]
+ rollup.Rss: median=128272 min=123264 max=129648 n=5 vals=[123264, 128192, 128272, 128944, 129648]
+ rollup.Pss: median=108121 min=95446 max=108792 n=5 vals=[95446, 103145, 108121, 108216, 108792]
+ rollup.Pss_Dirty: median=58386 min=53282 max=61042 n=5 vals=[53282, 57954, 58386, 59058, 61042]
+ rollup.Pss_Anon: median=58064 min=52960 max=60720 n=5 vals=[52960, 57632, 58064, 58736, 60720]
+ rollup.Pss_File: median=49734 min=34404 max=50261 n=5 vals=[34404, 49733, 49734, 49862, 50261]
+ rollup.Pss_Shmem: median=322 min=322 max=322 n=5 vals=[322, 322, 322, 322, 322]
+ rollup.Private_Clean: median=46384 min=18064 max=47040 n=5 vals=[18064, 46384, 46384, 46512, 47040]
+ rollup.Private_Dirty: median=58368 min=53264 max=61024 n=5 vals=[53264, 57936, 58368, 59040, 61024]
+ rollup.Shared_Clean: median=23456 min=23152 max=50496 n=5 vals=[23152, 23424, 23456, 23456, 50496]
+ rollup.Shared_Dirty: median=64 min=64 max=64 n=5 vals=[64, 64, 64, 64, 64]
+ rollup.Anonymous: median=58064 min=52960 max=60720 n=5 vals=[52960, 57632, 58064, 58736, 60720]
+ rollup.Swap: median=0 min=0 max=3488 n=5 vals=[0, 0, 0, 0, 3488]
+ rollup.SwapPss: median=0 min=0 max=0 n=5 vals=[0, 0, 0, 0, 0]
+ Threads(task): median=32 min=28 max=37 n=5 vals=[28, 29, 32, 35, 37]
+ idle_cpu_pct_since_prev: [0.033, 0.0, 0.0, 0.0, 0.0]
+ VmRSS-minus-rollupRss: [42912, 20800, 42912, 43392, 42912]
+
+=== THREAD NAMES per run (60s) ===
+run1 {'Timer': 1, 'Worker-0': 1, 'Worker-1': 1, 'Worker-2': 1, 'Worker-3': 1, 'Worker-4': 1, 'Worker-5': 1, 'Worker-6': 1, 'Worker-7': 1, 'Worker-8': 1, 'Worker-9': 1, 'agx-bo-cache': 2, 'async-io': 1, 'blocking-1': 1, 'blocking-2': 1, 'gosh-g:agx_sh0': 1, 'gosh-g:agx_sh1': 1, 'gosh-g:agx_sh2': 1, 'gosh-gi:disk$0': 2, 'gosh-gi:disk$1': 1, 'gosh-git:gdrv0': 1, 'gosh-github-bac': 2, 'smol-1': 1, 'zbus::Connectio': 3}
+run2 {'Timer': 1, 'Worker-0': 1, 'Worker-1': 1, 'Worker-2': 1, 'Worker-3': 1, 'Worker-4': 1, 'Worker-5': 1, 'Worker-6': 1, 'Worker-7': 1, 'Worker-8': 1, 'Worker-9': 1, 'agx-bo-cache': 2, 'async-io': 1, 'blocking-1': 1, 'blocking-2': 1, 'gosh-g:agx_sh0': 1, 'gosh-g:agx_sh1': 1, 'gosh-g:agx_sh2': 1, 'gosh-gi:disk$0': 2, 'gosh-git:gdrv0': 1, 'gosh-github-bac': 2, 'smol-1': 1, 'zbus::Connectio': 3}
+run3 {'Timer': 1, 'Worker-0': 1, 'Worker-1': 1, 'Worker-2': 1, 'Worker-3': 1, 'Worker-4': 1, 'Worker-5': 1, 'Worker-6': 1, 'Worker-7': 1, 'Worker-8': 1, 'Worker-9': 1, 'agx-bo-cache': 2, 'async-io': 1, 'blocking-1': 1, 'blocking-2': 1, 'blocking-3': 1, 'gosh-g:agx_sh0': 1, 'gosh-g:agx_sh1': 1, 'gosh-g:agx_sh2': 1, 'gosh-g:agx_sh3': 1, 'gosh-g:agx_sh4': 1, 'gosh-g:agx_sh5': 1, 'gosh-g:agx_sh6': 1, 'gosh-g:agx_sh7': 1, 'gosh-gi:disk$0': 2, 'gosh-gi:disk$1': 1, 'gosh-gi:disk$2': 1, 'gosh-gi:disk$3': 1, 'gosh-git:gdrv0': 1, 'gosh-github-bac': 2, 'smol-1': 1, 'zbus::Connectio': 3}
+run4 {'Timer': 1, 'Worker-0': 1, 'Worker-1': 1, 'Worker-2': 1, 'Worker-3': 1, 'Worker-4': 1, 'Worker-5': 1, 'Worker-6': 1, 'Worker-7': 1, 'Worker-8': 1, 'Worker-9': 1, 'agx-bo-cache': 2, 'async-io': 1, 'blocking-1': 1, 'blocking-2': 1, 'gosh-g:agx_sh0': 1, 'gosh-g:agx_sh1': 1, 'gosh-g:agx_sh2': 1, 'gosh-g:agx_sh3': 1, 'gosh-g:agx_sh4': 1, 'gosh-g:agx_sh5': 1, 'gosh-g:agx_sh6': 1, 'gosh-gi:disk$0': 2, 'gosh-gi:disk$1': 1, 'gosh-gi:disk$2': 1, 'gosh-gi:disk$3': 1, 'gosh-git:gdrv0': 1, 'gosh-github-bac': 2, 'smol-1': 1, 'zbus::Connectio': 3}
+run5 {'Timer': 1, 'Worker-0': 1, 'Worker-1': 1, 'Worker-2': 1, 'Worker-3': 1, 'Worker-4': 1, 'Worker-5': 1, 'Worker-6': 1, 'Worker-7': 1, 'Worker-8': 1, 'Worker-9': 1, 'agx-bo-cache': 2, 'async-io': 1, 'blocking-1': 1, 'blocking-2': 1, 'gosh-g:agx_sh0': 1, 'gosh-g:agx_sh1': 1, 'gosh-g:agx_sh2': 1, 'gosh-g:agx_sh3': 1, 'gosh-gi:disk$0': 2, 'gosh-gi:disk$1': 1, 'gosh-gi:disk$2': 1, 'gosh-gi:disk$3': 1, 'gosh-git:gdrv0': 1, 'gosh-github-bac': 2, 'smol-1': 1, 'zbus::Connectio': 3}
+
+=== CPU TICKS ===
+run1 [(5, 8, 1, None), (10, 8, 1, 0.0), (30, 8, 1, 0.0), (60, 8, 2, 0.033)]
+run2 [(5, 14, 1, None), (10, 15, 1, 0.2), (30, 15, 1, 0.0), (60, 15, 1, 0.0)]
+run3 [(5, 15, 5, None), (10, 15, 5, 0.0), (30, 15, 5, 0.0), (60, 15, 5, 0.0)]
+run4 [(5, 15, 4, None), (10, 15, 4, 0.0), (30, 15, 4, 0.0), (60, 15, 4, 0.0)]
+run5 [(5, 18, 2, None), (10, 18, 2, 0.0), (30, 18, 2, 0.0), (60, 18, 2, 0.0)]
+
+run1: nVMAs=362 sumSize=1249456 sumRss=128192 sumPss=108196 dri_n=74 dri_Size=7360 dri_Rss=0 gap60=42912
+  run1 60s rollup Private_Clean=47040 kB Shared_Clean=23152 kB Pss_File=50261 kB Swap=0 kB
+
+run2: nVMAs=366 sumSize=1217104 sumRss=128272 sumPss=108102 dri_n=74 dri_Size=7360 dri_Rss=0 gap60=20800
+  run2 60s rollup Private_Clean=46384 kB Shared_Clean=23456 kB Pss_File=49734 kB Swap=3488 kB
+
+run3: nVMAs=367 sumSize=1482208 sumRss=128944 sumPss=108773 dri_n=74 dri_Size=7360 dri_Rss=0 gap60=42912
+  run3 60s rollup Private_Clean=46384 kB Shared_Clean=23456 kB Pss_File=49733 kB Swap=0 kB
+
+run4: nVMAs=366 sumSize=1448128 sumRss=123264 sumPss=103126 dri_n=74 dri_Size=7840 dri_Rss=0 gap60=43392
+  run4 60s rollup Private_Clean=46512 kB Shared_Clean=23424 kB Pss_File=49862 kB Swap=0 kB
+
+run5: nVMAs=367 sumSize=1348848 sumRss=129648 sumPss=95424 dri_n=74 dri_Size=7360 dri_Rss=0 gap60=42912
+  run5 60s rollup Private_Clean=18064 kB Shared_Clean=50496 kB Pss_File=34404 kB Swap=0 kB
+
+=== RUN1 TOP 25 BY PSS ===
+Pss=  22528 Rss=  22528 Size=  22528 PrivClean=     0 PrivDirty= 22528 Anon= 22528 rw-p [heap] off=00000000 inode=0
+Pss=  15184 Rss=  15184 Size=  22000 PrivClean= 15184 PrivDirty=     0 Anon=     0 r-xp /home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager off=00898000 inode=2035423
+Pss=  13811 Rss=  14528 Size=  68192 PrivClean= 13632 PrivDirty=     0 Anon=     0 r-xp /usr/lib64/libLLVM.so.23.1 off=04640000 inode=31263
+Pss=   7808 Rss=   7808 Size=  71952 PrivClean=  7808 PrivDirty=     0 Anon=     0 r--p /usr/lib64/libLLVM.so.23.1 off=00000000 inode=31263
+Pss=   5568 Rss=   5568 Size=   5568 PrivClean=     0 PrivDirty=  5568 Anon=  5568 rw-p (anon) off=00000000 inode=0
+Pss=   3840 Rss=   3840 Size=   8816 PrivClean=  3840 PrivDirty=     0 Anon=     0 r--p /home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager off=00000000 inode=2035423
+Pss=   3474 Rss=  15488 Size=  44960 PrivClean=   976 PrivDirty=     0 Anon=     0 r-xp /usr/lib64/libgallium-27.0.0-devel.so off=00000000 inode=173397
+Pss=   2777 Rss=   3136 Size=  25392 PrivClean=  2688 PrivDirty=     0 Anon=     0 r-xp /usr/lib64/libvulkan_aurora.so off=00000000 inode=203505
+Pss=   2296 Rss=   2368 Size=   7936 PrivClean=  2272 PrivDirty=     0 Anon=     0 r-xp /usr/lib64/libvulkan_lvp.so off=00000000 inode=422835
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   2048 Rss=   2048 Size=   2048 PrivClean=     0 PrivDirty=  2048 Anon=  2048 rw-p (anon) off=00000000 inode=0
+Pss=   1312 Rss=   1312 Size=   1312 PrivClean=     0 PrivDirty=  1312 Anon=  1312 r--p /usr/lib64/libLLVM.so.23.1 off=088d4000 inode=31263
+Pss=   1136 Rss=   1136 Size=   1136 PrivClean=     0 PrivDirty=  1136 Anon=  1136 r--p /home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager off=01e10000 inode=2035423
+Pss=   1040 Rss=   1040 Size=   1040 PrivClean=     0 PrivDirty=  1040 Anon=  1040 r--p /usr/lib64/libgallium-27.0.0-devel.so off=02bec000 inode=173397
+Pss=   1040 Rss=   1040 Size=   1040 PrivClean=     0 PrivDirty=  1040 Anon=  1040 rw-p (anon) off=00000000 inode=0
+Pss=    768 Rss=    768 Size= 262656 PrivClean=     0 PrivDirty=   768 Anon=   768 rw-p (anon) off=00000000 inode=0
+Pss=    720 Rss=    720 Size=    720 PrivClean=     0 PrivDirty=   720 Anon=   720 rw-p (anon) off=00000000 inode=0
+Pss=    608 Rss=    608 Size=   1616 PrivClean=     0 PrivDirty=   608 Anon=   608 rw-p [heap] off=00000000 inode=0
+
+=== RUN1 TOP 15 BY RSS ===
+Rss=  22528 Pss=  22528 Size=  22528 rw-p [heap]
+Rss=  15488 Pss=   3474 Size=  44960 r-xp /usr/lib64/libgallium-27.0.0-devel.so
+Rss=  15184 Pss=  15184 Size=  22000 r-xp /home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager
+Rss=  14528 Pss=  13811 Size=  68192 r-xp /usr/lib64/libLLVM.so.23.1
+Rss=   7808 Pss=   7808 Size=  71952 r--p /usr/lib64/libLLVM.so.23.1
+Rss=   5568 Pss=   5568 Size=   5568 rw-p (anon)
+Rss=   3840 Pss=   3840 Size=   8816 r--p /home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager
+Rss=   3136 Pss=   2777 Size=  25392 r-xp /usr/lib64/libvulkan_aurora.so
+Rss=   2368 Pss=   2296 Size=   7936 r-xp /usr/lib64/libvulkan_lvp.so
+Rss=   2048 Pss=   2048 Size=   2048 rw-p (anon)
+Rss=   2048 Pss=   2048 Size=   2048 rw-p (anon)
+Rss=   2048 Pss=   2048 Size=   2048 rw-p (anon)
+Rss=   2048 Pss=   2048 Size=   2048 rw-p (anon)
+Rss=   2048 Pss=   2048 Size=   2048 rw-p (anon)
+Rss=   2048 Pss=   2048 Size=   2048 rw-p (anon)
+
+=== RUN1 TOP 15 BY SIZE (incl non-resident) ===
+Size=  262656 Rss=    768 Pss=    768 rw-p (anon)
+Size=   71952 Rss=   7808 Pss=   7808 r--p /usr/lib64/libLLVM.so.23.1
+Size=   68192 Rss=  14528 Pss=  13811 r-xp /usr/lib64/libLLVM.so.23.1
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   63488 Rss=      0 Pss=      0 ---p (anon)
+Size=   44960 Rss=  15488 Pss=   3474 r-xp /usr/lib64/libgallium-27.0.0-devel.so
+Size=   32832 Rss=     16 Pss=     16 rw-p (anon)
+Size=   25392 Rss=   3136 Pss=   2777 r-xp /usr/lib64/libvulkan_aurora.so
+
+=== RUN1 VMAs with /dev or nonstandard paths ===
+Size=   2064 Rss=     16 Pss=      8 rw-s /tmp/muse-4a6a7e216974/gosh-prof-run1-71in98pf/.cache/mesa_shader_cache/index
+Size=   2064 Rss=    320 Pss=    312 rw-s /tmp/muse-4a6a7e216974/gosh-prof-run1-71in98pf/.cache/mesa_shader_cache/index
+Size=   1024 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=   2048 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=    512 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     32 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=     16 Pss=      1 r--p /memfd:mutter-anonymous-file-dmabuf-format-table (deleted)
+Size=     16 Rss=      0 Pss=      0 r--s /dev/dri/renderD128
+Size=    256 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=    512 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     32 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     64 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     32 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     32 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=    512 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=   1024 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     32 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=    256 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     32 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=     16 Pss=      1 r-xp /usr/lib64/libxcb-dri3.so.0.1.0
+Size=     96 Rss=      0 Pss=      0 ---p /usr/lib64/libxcb-dri3.so.0.1.0
+Size=     16 Rss=     16 Pss=     16 r--p /usr/lib64/libxcb-dri3.so.0.1.0
+Size=     16 Rss=     16 Pss=     16 rw-p /usr/lib64/libxcb-dri3.so.0.1.0
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     32 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 r--s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /memfd:lp_dma_buf (deleted)
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 rw-s /dev/dri/renderD128
+Size=     16 Rss=      0 Pss=      0 r--s /dev/dri/renderD128
+Size=     16 Rss=     16 Pss=      1 r--p /memfd:mutter-anonymous-file-dmabuf-format-table (deleted)
+
+=== RUN1 CATEGORY TOTALS (Rss/Pss/Size kB) ===
+anon                                     n= 91 Rss=  27776 Pss=  27776 Size=  939008
+heap                                     n=  2 Rss=  23136 Pss=  23136 Size=   24144
+file:libLLVM.so.23.1                     n=  8 Rss=  23696 Pss=  22979 Size=  141648
+file:gosh-github-backup-manager          n=  4 Rss=  20208 Pss=  20208 Size=   32112
+file:libgallium-27.0.0-devel.so          n=  4 Rss=  16864 Pss=   4850 Size=   46416
+file:libvulkan_aurora.so                 n=  4 Rss=   3920 Pss=   3561 Size=   26224
+file:libvulkan_lvp.so                    n=  3 Rss=   2768 Pss=   2696 Size=    8336
+file:index                               n=  2 Rss=    336 Pss=    320 Size=    4128
+file:libvulkan.so.1.4.363                n=  4 Rss=    608 Pss=    320 Size=     720
+file:libGLdispatch.so.0.0.0              n=  4 Rss=    736 Pss=    228 Size=    1296
+main-stack                               n=  1 Rss=    192 Pss=    192 Size=     192
+file:libEGL_mesa.so.0.0.0                n=  4 Rss=    336 Pss=    177 Size=     400
+file:libstdc++.so.6.0.36                 n=  4 Rss=   1504 Pss=    141 Size=    2704
+file:libxkbcommon.so.0.13.1              n=  4 Rss=    384 Pss=    112 Size=     464
+file:libVkLayer_MESA_device_select.so    n=  4 Rss=     96 Pss=     96 Size=     208
+file:libxcb-xkb.so.1.0.0                 n=  4 Rss=     96 Pss=     96 Size=     208
+file:libdisplay-info.so.0.3.0            n=  3 Rss=     80 Pss=     80 Size=     320
+file:libxml2.so.16.1.4                   n=  4 Rss=    192 Pss=     65 Size=    1360
+file:libSPIRV-Tools.so                   n=  4 Rss=    160 Pss=     64 Size=    1744
+file:libzstd.so.1.6.0                    n=  4 Rss=    400 Pss=     54 Size=     720
+file:libEGL.so.1.1.0                     n=  4 Rss=     96 Pss=     51 Size=     144
+file:libudev.so.1.7.15                   n=  4 Rss=    176 Pss=     49 Size=     400
+file:libxkbcommon-x11.so.0.13.1          n=  3 Rss=     48 Pss=     48 Size=     128
+file:libedit.so.0.0.78                   n=  4 Rss=     96 Pss=     42 Size=     336
+file:libc.so.6                           n=  4 Rss=   1504 Pss=     39 Size=    1808
+file:libsensors.so.4.5.0                 n=  4 Rss=     80 Pss=     38 Size=     144
+file:libxcb-randr.so.0.1.0               n=  4 Rss=     96 Pss=     37 Size=     208
+file:libtinfo.so.6.6                     n=  4 Rss=     96 Pss=     36 Size=     272
+file:libm.so.6                           n=  4 Rss=    352 Pss=     36 Size=     848
+file:libX11.so.6.4.0                     n=  4 Rss=    224 Pss=     35 Size=    1424
+file:libz.so.1.3.1.zlib-ng               n=  4 Rss=    160 Pss=     35 Size=     208
+file:libdrm.so.2.134.0                   n=  4 Rss=    128 Pss=     35 Size=     208
+file:libxcb-sync.so.1.0.0                n=  4 Rss=     64 Pss=     34 Size=     144
+file:libxcb-xfixes.so.0.0.0              n=  4 Rss=     64 Pss=     34 Size=     144
+file:libxshmfence.so.1.0.0               n=  4 Rss=     48 Pss=     33 Size=     144
+file:libxcb-present.so.0.0.0             n=  4 Rss=     48 Pss=     33 Size=     144
+file:libxcb-dri3.so.0.1.0                n=  4 Rss=     48 Pss=     33 Size=     144
+file:libffi.so.8.2.0                     n=  4 Rss=    128 Pss=     33 Size=     208
+file:libwayland-client.so.0.26.0         n=  4 Rss=     80 Pss=     33 Size=     144
+file:libgbm.so.1.0.0                     n=  4 Rss=     48 Pss=     32 Size=     144
+file:libxcb-keysyms.so.1.0.0             n=  3 Rss=     32 Pss=     32 Size=     128
+file:libxcb-shm.so.0.0.0                 n=  4 Rss=     48 Pss=     32 Size=     144
+file:libxcb.so.1.1.0                     n=  4 Rss=     96 Pss=     32 Size=     272
+file:ld-linux-aarch64.so.1               n=  3 Rss=    192 Pss=     32 Size=     224
+file:libdrm_amdgpu.so.1.134.0            n=  3 Rss=     64 Pss=     27 Size=     128
+file:libexpat.so.1.14.0                  n=  3 Rss=    192 Pss=     22 Size=     256
+file:libelf-0.197.so                     n=  3 Rss=     80 Pss=     20 Size=     192
+file:libX11-xcb.so.1.0.0                 n=  3 Rss=     32 Pss=     17 Size=     128
+file:libwayland-egl.so.1.26.0            n=  3 Rss=     32 Pss=     16 Size=     128
+file:libgcc_s-16-20261029.so.1           n=  3 Rss=     80 Pss=     16 Size=     192
+file:libXau.so.6.0.0                     n=  3 Rss=     32 Pss=     16 Size=     128
+file:libdl.so.2                          n=  3 Rss=     32 Pss=     16 Size=     128
+file:libpthread.so.0                     n=  3 Rss=     32 Pss=     16 Size=     128
+file:ld.so.cache                         n=  1 Rss=     96 Pss=      3 Size=      96
+file:memfd:mutter-anonymous-file-dmabuf-format-table (deleted) n=  2 Rss=     32 Pss=      2 Size=      32
+device:/dev/dri/renderD128               n= 74 Rss=      0 Pss=      0 Size=    7360
+file:memfd:lp_dma_buf (deleted)          n=  1 Rss=      0 Pss=      0 Size=      16
+vvar                                     n=  1 Rss=     32 Pss=      0 Size=      64
+vdso                                     n=  1 Rss=     16 Pss=      0 Size=      16
+
+=== RUN1 AGGREGATE BY PATH (top 20 by Pss) ===
+Pss=  27776 Rss=  27776 Size=  939008 (anon)
+Pss=  23136 Rss=  23136 Size=   24144 [heap]
+Pss=  22979 Rss=  23696 Size=  141648 /usr/lib64/libLLVM.so.23.1
+Pss=  20208 Rss=  20208 Size=   32112 /home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager
+Pss=   4850 Rss=  16864 Size=   46416 /usr/lib64/libgallium-27.0.0-devel.so
+Pss=   3561 Rss=   3920 Size=   26224 /usr/lib64/libvulkan_aurora.so
+Pss=   2696 Rss=   2768 Size=    8336 /usr/lib64/libvulkan_lvp.so
+Pss=    320 Rss=    336 Size=    4128 /tmp/muse-4a6a7e216974/gosh-prof-run1-71in98pf/.cache/mesa_shader_cache/index
+Pss=    320 Rss=    608 Size=     720 /usr/lib64/libvulkan.so.1.4.363
+Pss=    228 Rss=    736 Size=    1296 /usr/lib64/libGLdispatch.so.0.0.0
+Pss=    192 Rss=    192 Size=     192 [stack]
+Pss=    177 Rss=    336 Size=     400 /usr/lib64/libEGL_mesa.so.0.0.0
+Pss=    141 Rss=   1504 Size=    2704 /usr/lib64/libstdc++.so.6.0.36
+Pss=    112 Rss=    384 Size=     464 /usr/lib64/libxkbcommon.so.0.13.1
+Pss=     96 Rss=     96 Size=     208 /usr/lib64/libVkLayer_MESA_device_select.so
+Pss=     96 Rss=     96 Size=     208 /usr/lib64/libxcb-xkb.so.1.0.0
+Pss=     80 Rss=     80 Size=     320 /usr/lib64/libdisplay-info.so.0.3.0
+Pss=     65 Rss=    192 Size=    1360 /usr/lib64/libxml2.so.16.1.4
+Pss=     64 Rss=    160 Size=    1744 /usr/lib64/libSPIRV-Tools.so
+Pss=     54 Rss=    400 Size=     720 /usr/lib64/libzstd.so.1.6.0

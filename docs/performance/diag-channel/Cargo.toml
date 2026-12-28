@@ -1,0 +1,19 @@
+[workspace]
+
+[package]
+name = "diag-channel"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "channel-probe"
+path = "src/channel-probe.rs"
+
+[dependencies]
+gosh-core = { path = "../../../crates/gosh-core" }
+gosh-services = { path = "../../../crates/gosh-services" }
+async-channel = "2"
+
+[profile.release]
+lto = "thin"
+strip = true

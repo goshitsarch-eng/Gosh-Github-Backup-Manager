@@ -1,0 +1,18 @@
+[workspace]
+
+[package]
+name = "fontdb-probe"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fontdb-probe"
+path = "src/fontdb-probe.rs"
+
+[dependencies]
+fontdb = "=0.23.0"
+cosmic-text = "=0.19.0"
+
+[profile.release]
+lto = "thin"
+strip = true

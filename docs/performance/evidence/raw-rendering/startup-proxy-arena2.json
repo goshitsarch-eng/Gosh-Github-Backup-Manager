@@ -1,0 +1,149 @@
+{
+  "binary": "/home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager",
+  "mode": "startup-arena2",
+  "arena2": true,
+  "threshold_kib": 102400,
+  "poll_interval_s_nominal": 0.01,
+  "runs": [
+    {
+      "label": "startup-arena2",
+      "arena2": true,
+      "pid": 776976,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-elmmj70w",
+      "threshold_ms": 83.14,
+      "polls": 9,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 165888,
+          "VmHWM": 165888,
+          "VmPeak": 806944,
+          "Threads": 30
+        },
+        "smaps_rollup_kib": {
+          "aaaae44f0000-ffffc49c0000 ---p 00000000 00": 0,
+          "Rss": 115824,
+          "Pss": 96739,
+          "Pss_Dirty": 46242,
+          "Pss_Anon": 45920,
+          "Pss_File": 50496,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22048,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 46224,
+          "Referenced": 115824,
+          "Anonymous": 45920,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    },
+    {
+      "label": "startup-arena2",
+      "arena2": true,
+      "pid": 777049,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-gs2a5dsi",
+      "threshold_ms": 73.79,
+      "polls": 8,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 165728,
+          "VmHWM": 165728,
+          "VmPeak": 905040,
+          "Threads": 33
+        },
+        "smaps_rollup_kib": {
+          "aaaba04c0000-fffffb454000 ---p 00000000 00": 0,
+          "Rss": 115664,
+          "Pss": 96621,
+          "Pss_Dirty": 46130,
+          "Pss_Anon": 45808,
+          "Pss_File": 50491,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22000,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 46112,
+          "Referenced": 115664,
+          "Anonymous": 45808,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    },
+    {
+      "label": "startup-arena2",
+      "arena2": true,
+      "pid": 777339,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-n3u208fk",
+      "threshold_ms": 41.44,
+      "polls": 5,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 164480,
+          "VmHWM": 164480,
+          "VmPeak": 771920,
+          "Threads": 29
+        },
+        "smaps_rollup_kib": {
+          "aaab8c4a0000-ffffc3e40000 ---p 00000000 00": 0,
+          "Rss": 114416,
+          "Pss": 95315,
+          "Pss_Dirty": 44818,
+          "Pss_Anon": 44496,
+          "Pss_File": 50497,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22064,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 44800,
+          "Referenced": 114416,
+          "Anonymous": 44496,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    }
+  ],
+  "summary": {
+    "n": 3,
+    "median_ms": 73.79,
+    "min_ms": 41.44,
+    "max_ms": 83.14,
+    "values_ms": [
+      83.14,
+      73.79,
+      41.44
+    ]
+  }
+}

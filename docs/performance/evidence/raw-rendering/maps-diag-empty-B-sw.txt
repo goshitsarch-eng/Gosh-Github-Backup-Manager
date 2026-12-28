@@ -1,0 +1,312 @@
+aaab6bfe0000-aaab6c648000 r--p 00000000 00:26 2075189                    /home/gosh/github/Gosh-Github-Backup-Manager/docs/performance/diag/target/release/diag-empty
+aaab6c654000-aaab6d778000 r-xp 00664000 00:26 2075189                    /home/gosh/github/Gosh-Github-Backup-Manager/docs/performance/diag/target/release/diag-empty
+aaab6d784000-aaab6d878000 r--p 01784000 00:26 2075189                    /home/gosh/github/Gosh-Github-Backup-Manager/docs/performance/diag/target/release/diag-empty
+aaab6d884000-aaab6d88c000 rw-p 01874000 00:26 2075189                    /home/gosh/github/Gosh-Github-Backup-Manager/docs/performance/diag/target/release/diag-empty
+aaaba57ec000-aaaba9600000 rw-p 00000000 00:00 0                          [heap]
+ffff54514000-ffff54d14000 rw-s 00830000 00:01 928792                     /memfd:allocation fd (deleted)
+ffff54d14000-ffff5539c000 rw-s 00000000 00:01 926975                     /memfd:mesa-shared (deleted)
+ffff553a0000-ffff7f4f0000 rw-p 00000000 00:00 0 
+ffff7f4f0000-ffff83b34000 r--p 00000000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff83b34000-ffff83b40000 ---p 04644000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff83b40000-ffff87dd8000 r-xp 04640000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff87dd8000-ffff87de4000 ---p 088e8000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff87de4000-ffff87f2c000 r--p 088d4000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff87f2c000-ffff87f30000 rw-p 08a1c000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff87f30000-ffff87f3c000 ---p 08a40000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff87f3c000-ffff87f44000 rw-p 08a1c000 00:26 31263                      /usr/lib64/libLLVM.so.23.1
+ffff87f44000-ffff87ff8000 rw-p 00000000 00:00 0 
+ffff88000000-ffff88200000 rw-p 00000000 00:00 0 
+ffff88200000-ffff8c000000 ---p 00000000 00:00 0 
+ffff8c5c0000-ffff8cc48000 rw-s 00000000 00:01 926974                     /memfd:mesa-shared (deleted)
+ffff8cc4c000-ffff8d2d4000 rw-s 00000000 00:01 926973                     /memfd:mesa-shared (deleted)
+ffff8d2d8000-ffff8d960000 rw-s 00000000 00:01 926972                     /memfd:mesa-shared (deleted)
+ffff8d964000-ffff8dfec000 rw-s 00000000 00:01 926971                     /memfd:mesa-shared (deleted)
+ffff8dff0000-ffff90000000 rw-p 00000000 00:00 0 
+ffff90000000-ffff90200000 rw-p 00000000 00:00 0 
+ffff90200000-ffff94000000 ---p 00000000 00:00 0 
+ffff94254000-ffff948dc000 rw-s 00000000 00:01 926970                     /memfd:mesa-shared (deleted)
+ffff948e0000-ffff94ce0000 rw-s 00410000 00:01 928792                     /memfd:allocation fd (deleted)
+ffff94ce0000-ffff950e0000 rw-s 00008000 00:01 928792                     /memfd:allocation fd (deleted)
+ffff950e0000-ffff97cc8000 r-xp 00000000 00:26 173397                     /usr/lib64/libgallium-27.0.0-devel.so
+ffff97cc8000-ffff97cdc000 ---p 02be8000 00:26 173397                     /usr/lib64/libgallium-27.0.0-devel.so
+ffff97cdc000-ffff97de0000 r--p 02bec000 00:26 173397                     /usr/lib64/libgallium-27.0.0-devel.so
+ffff97de0000-ffff97e34000 rw-p 02cf0000 00:26 173397                     /usr/lib64/libgallium-27.0.0-devel.so
+ffff97e34000-ffff97ffc000 rw-p 00000000 00:00 0 
+ffff98000000-ffff98200000 rw-p 00000000 00:00 0 
+ffff98200000-ffff9c000000 ---p 00000000 00:00 0 
+ffff9c000000-ffff9c200000 rw-p 00000000 00:00 0 
+ffff9c200000-ffffa0000000 ---p 00000000 00:00 0 
+ffffa0000000-ffffa0200000 rw-p 00000000 00:00 0 
+ffffa0200000-ffffa4000000 ---p 00000000 00:00 0 
+ffffa4000000-ffffa4200000 rw-p 00000000 00:00 0 
+ffffa4200000-ffffa8000000 ---p 00000000 00:00 0 
+ffffa8000000-ffffa8200000 rw-p 00000000 00:00 0 
+ffffa8200000-ffffac000000 ---p 00000000 00:00 0 
+ffffac0bc000-ffffac2cc000 rw-p 00000000 00:00 0 
+ffffac2cc000-ffffac2d0000 ---p 00000000 00:00 0 
+ffffac2d0000-ffffac4d4000 rw-s 00000000 00:30 53722                      /tmp/muse-4a6a7e216974/goshcap-m3wigxft/.cache/mesa_shader_cache/index
+ffffac4d4000-ffffac4d8000 ---p 00000000 00:00 0 
+ffffac4d8000-ffffac520000 rw-p 00000000 00:00 0 
+ffffac520000-ffffac52c000 r-xp 00000000 00:26 31663                      /usr/lib64/libdrm_amdgpu.so.1.134.0
+ffffac52c000-ffffac53c000 ---p 0000c000 00:26 31663                      /usr/lib64/libdrm_amdgpu.so.1.134.0
+ffffac53c000-ffffac540000 r--p 0000c000 00:26 31663                      /usr/lib64/libdrm_amdgpu.so.1.134.0
+ffffac540000-ffffac544000 rw-p 00000000 00:00 0 
+ffffac550000-ffffac56c000 r-xp 00000000 00:26 31698                      /usr/lib64/libelf-0.197.so
+ffffac56c000-ffffac57c000 ---p 0001c000 00:26 31698                      /usr/lib64/libelf-0.197.so
+ffffac57c000-ffffac580000 r--p 0001c000 00:26 31698                      /usr/lib64/libelf-0.197.so
+ffffac580000-ffffac584000 rw-p 00000000 00:00 0 
+ffffac590000-ffffac59c000 r-xp 00000000 00:26 32344                      /usr/lib64/libsensors.so.4.5.0
+ffffac59c000-ffffac5ac000 ---p 0000c000 00:26 32344                      /usr/lib64/libsensors.so.4.5.0
+ffffac5ac000-ffffac5b0000 r--p 0000c000 00:26 32344                      /usr/lib64/libsensors.so.4.5.0
+ffffac5b0000-ffffac5b4000 rw-p 00010000 00:26 32344                      /usr/lib64/libsensors.so.4.5.0
+ffffac5c0000-ffffac708000 r-xp 00000000 00:26 31368                      /usr/lib64/libX11.so.6.4.0
+ffffac708000-ffffac71c000 ---p 00148000 00:26 31368                      /usr/lib64/libX11.so.6.4.0
+ffffac71c000-ffffac720000 r--p 0014c000 00:26 31368                      /usr/lib64/libX11.so.6.4.0
+ffffac720000-ffffac724000 rw-p 00150000 00:26 31368                      /usr/lib64/libX11.so.6.4.0
+ffffac730000-ffffac734000 r-xp 00000000 00:26 173399                     /usr/lib64/libgbm.so.1.0.0
+ffffac734000-ffffac74c000 ---p 00004000 00:26 173399                     /usr/lib64/libgbm.so.1.0.0
+ffffac74c000-ffffac750000 r--p 0000c000 00:26 173399                     /usr/lib64/libgbm.so.1.0.0
+ffffac750000-ffffac754000 rw-p 00010000 00:26 173399                     /usr/lib64/libgbm.so.1.0.0
+ffffac760000-ffffac7ac000 r-xp 00000000 00:26 173393                     /usr/lib64/libEGL_mesa.so.0.0.0
+ffffac7ac000-ffffac7b0000 ---p 0004c000 00:26 173393                     /usr/lib64/libEGL_mesa.so.0.0.0
+ffffac7b0000-ffffac7c0000 r--p 00050000 00:26 173393                     /usr/lib64/libEGL_mesa.so.0.0.0
+ffffac7c0000-ffffac7c4000 rw-p 00060000 00:26 173393                     /usr/lib64/libEGL_mesa.so.0.0.0
+ffffac7d0000-ffffac8e8000 r-xp 00000000 00:26 31256                      /usr/lib64/libGLdispatch.so.0.0.0
+ffffac8e8000-ffffac8f4000 ---p 00118000 00:26 31256                      /usr/lib64/libGLdispatch.so.0.0.0
+ffffac8f4000-ffffac910000 r--p 00124000 00:26 31256                      /usr/lib64/libGLdispatch.so.0.0.0
+ffffac910000-ffffac914000 rw-p 00140000 00:26 31256                      /usr/lib64/libGLdispatch.so.0.0.0
+ffffac914000-ffffac91c000 rw-p 00000000 00:00 0 
+ffffac920000-ffffac930000 r-xp 00000000 00:26 31129                      /usr/lib64/libEGL.so.1.1.0
+ffffac930000-ffffac93c000 ---p 00010000 00:26 31129                      /usr/lib64/libEGL.so.1.1.0
+ffffac93c000-ffffac940000 r--p 0000c000 00:26 31129                      /usr/lib64/libEGL.so.1.1.0
+ffffac940000-ffffac944000 rw-p 00010000 00:26 31129                      /usr/lib64/libEGL.so.1.1.0
+ffffac950000-ffffac964000 r-xp 00000000 00:26 203504                     /usr/lib64/libVkLayer_MESA_device_select.so
+ffffac964000-ffffac97c000 ---p 00014000 00:26 203504                     /usr/lib64/libVkLayer_MESA_device_select.so
+ffffac97c000-ffffac980000 r--p 0001c000 00:26 203504                     /usr/lib64/libVkLayer_MESA_device_select.so
+ffffac980000-ffffac984000 rw-p 00020000 00:26 203504                     /usr/lib64/libVkLayer_MESA_device_select.so
+ffffac990000-ffffac9b8000 r-xp 00000000 00:26 32427                      /usr/lib64/libtinfo.so.6.6
+ffffac9b8000-ffffac9cc000 ---p 00028000 00:26 32427                      /usr/lib64/libtinfo.so.6.6
+ffffac9cc000-ffffac9d0000 r--p 0002c000 00:26 32427                      /usr/lib64/libtinfo.so.6.6
+ffffac9d0000-ffffac9d4000 rw-p 00030000 00:26 32427                      /usr/lib64/libtinfo.so.6.6
+ffffac9e0000-ffffacb18000 r-xp 00000000 00:26 32615                      /usr/lib64/libxml2.so.16.1.4
+ffffacb18000-ffffacb24000 ---p 00138000 00:26 32615                      /usr/lib64/libxml2.so.16.1.4
+ffffacb24000-ffffacb30000 r--p 00134000 00:26 32615                      /usr/lib64/libxml2.so.16.1.4
+ffffacb30000-ffffacb34000 rw-p 00140000 00:26 32615                      /usr/lib64/libxml2.so.16.1.4
+ffffacb40000-ffffacb74000 r-xp 00000000 00:26 31690                      /usr/lib64/libedit.so.0.0.78
+ffffacb74000-ffffacb8c000 ---p 00034000 00:26 31690                      /usr/lib64/libedit.so.0.0.78
+ffffacb8c000-ffffacb90000 r--p 0003c000 00:26 31690                      /usr/lib64/libedit.so.0.0.78
+ffffacb90000-ffffacb94000 rw-p 00040000 00:26 31690                      /usr/lib64/libedit.so.0.0.78
+ffffacba0000-ffffacbc0000 r-xp 00000000 00:26 31786                      /usr/lib64/libgcc_s-16-20261029.so.1
+ffffacbc0000-ffffacbcc000 ---p 00020000 00:26 31786                      /usr/lib64/libgcc_s-16-20261029.so.1
+ffffacbcc000-ffffacbd0000 r--p 0001c000 00:26 31786                      /usr/lib64/libgcc_s-16-20261029.so.1
+ffffacbd0000-ffffacbd4000 rw-p 00000000 00:00 0 
+ffffacbe0000-fffface5c000 r-xp 00000000 00:26 32397                      /usr/lib64/libstdc++.so.6.0.36
+fffface5c000-fffface6c000 ---p 0027c000 00:26 32397                      /usr/lib64/libstdc++.so.6.0.36
+fffface6c000-fffface80000 r--p 0027c000 00:26 32397                      /usr/lib64/libstdc++.so.6.0.36
+fffface80000-fffface84000 rw-p 00290000 00:26 32397                      /usr/lib64/libstdc++.so.6.0.36
+fffface84000-fffface88000 rw-p 00000000 00:00 0 
+fffface90000-ffffad028000 r-xp 00000000 00:26 31363                      /usr/lib64/libSPIRV-Tools.so
+ffffad028000-ffffad03c000 ---p 00198000 00:26 31363                      /usr/lib64/libSPIRV-Tools.so
+ffffad03c000-ffffad040000 r--p 0019c000 00:26 31363                      /usr/lib64/libSPIRV-Tools.so
+ffffad040000-ffffad044000 rw-p 001a0000 00:26 31363                      /usr/lib64/libSPIRV-Tools.so
+ffffad050000-ffffad098000 r-xp 00000000 00:26 32457                      /usr/lib64/libudev.so.1.7.15
+ffffad098000-ffffad0a8000 ---p 00048000 00:26 32457                      /usr/lib64/libudev.so.1.7.15
+ffffad0a8000-ffffad0b0000 r--p 00048000 00:26 32457                      /usr/lib64/libudev.so.1.7.15
+ffffad0b0000-ffffad0b4000 rw-p 00050000 00:26 32457                      /usr/lib64/libudev.so.1.7.15
+ffffad0c0000-ffffad0f8000 r-xp 00000000 00:26 31653                      /usr/lib64/libdisplay-info.so.0.3.0
+ffffad0f8000-ffffad10c000 ---p 00038000 00:26 31653                      /usr/lib64/libdisplay-info.so.0.3.0
+ffffad10c000-ffffad110000 r--p 0003c000 00:26 31653                      /usr/lib64/libdisplay-info.so.0.3.0
+ffffad110000-ffffad114000 rw-p 00000000 00:00 0 
+ffffad120000-ffffad124000 r-xp 00000000 00:26 32568                      /usr/lib64/libxcb-keysyms.so.1.0.0
+ffffad124000-ffffad13c000 ---p 00004000 00:26 32568                      /usr/lib64/libxcb-keysyms.so.1.0.0
+ffffad13c000-ffffad140000 r--p 0000c000 00:26 32568                      /usr/lib64/libxcb-keysyms.so.1.0.0
+ffffad140000-ffffad144000 rw-p 00000000 00:00 0 
+ffffad150000-ffffad154000 r-xp 00000000 00:26 32621                      /usr/lib64/libxshmfence.so.1.0.0
+ffffad154000-ffffad16c000 ---p 00004000 00:26 32621                      /usr/lib64/libxshmfence.so.1.0.0
+ffffad16c000-ffffad170000 r--p 0000c000 00:26 32621                      /usr/lib64/libxshmfence.so.1.0.0
+ffffad170000-ffffad174000 rw-p 00010000 00:26 32621                      /usr/lib64/libxshmfence.so.1.0.0
+ffffad180000-ffffad184000 r-xp 00000000 00:26 32577                      /usr/lib64/libxcb-shm.so.0.0.0
+ffffad184000-ffffad19c000 ---p 00004000 00:26 32577                      /usr/lib64/libxcb-shm.so.0.0.0
+ffffad19c000-ffffad1a0000 r--p 0000c000 00:26 32577                      /usr/lib64/libxcb-shm.so.0.0.0
+ffffad1a0000-ffffad1a4000 rw-p 00010000 00:26 32577                      /usr/lib64/libxcb-shm.so.0.0.0
+ffffad1b0000-ffffad1b8000 r-xp 00000000 00:26 32578                      /usr/lib64/libxcb-sync.so.1.0.0
+ffffad1b8000-ffffad1cc000 ---p 00008000 00:26 32578                      /usr/lib64/libxcb-sync.so.1.0.0
+ffffad1cc000-ffffad1d0000 r--p 0000c000 00:26 32578                      /usr/lib64/libxcb-sync.so.1.0.0
+ffffad1d0000-ffffad1d4000 rw-p 00010000 00:26 32578                      /usr/lib64/libxcb-sync.so.1.0.0
+ffffad1e0000-ffffad1e8000 r-xp 00000000 00:26 32581                      /usr/lib64/libxcb-xfixes.so.0.0.0
+ffffad1e8000-ffffad1fc000 ---p 00008000 00:26 32581                      /usr/lib64/libxcb-xfixes.so.0.0.0
+ffffad1fc000-ffffad200000 r--p 0000c000 00:26 32581                      /usr/lib64/libxcb-xfixes.so.0.0.0
+ffffad200000-ffffad204000 rw-p 00010000 00:26 32581                      /usr/lib64/libxcb-xfixes.so.0.0.0
+ffffad210000-ffffad214000 r-xp 00000000 00:26 32569                      /usr/lib64/libxcb-present.so.0.0.0
+ffffad214000-ffffad22c000 ---p 00004000 00:26 32569                      /usr/lib64/libxcb-present.so.0.0.0
+ffffad22c000-ffffad230000 r--p 0000c000 00:26 32569                      /usr/lib64/libxcb-present.so.0.0.0
+ffffad230000-ffffad234000 rw-p 00010000 00:26 32569                      /usr/lib64/libxcb-present.so.0.0.0
+ffffad234000-ffffad238000 ---p 00000000 00:00 0 
+ffffad238000-ffffad23c000 rw-p 00000000 00:00 0 
+ffffad23c000-ffffad240000 rw-s 00810000 00:01 928792                     /memfd:allocation fd (deleted)
+ffffad240000-ffffad244000 r-xp 00000000 00:26 32563                      /usr/lib64/libxcb-dri3.so.0.1.0
+ffffad244000-ffffad25c000 ---p 00004000 00:26 32563                      /usr/lib64/libxcb-dri3.so.0.1.0
+ffffad25c000-ffffad260000 r--p 0000c000 00:26 32563                      /usr/lib64/libxcb-dri3.so.0.1.0
+ffffad260000-ffffad264000 rw-p 00010000 00:26 32563                      /usr/lib64/libxcb-dri3.so.0.1.0
+ffffad264000-ffffad268000 rw-s 0040c000 00:01 928792                     /memfd:allocation fd (deleted)
+ffffad268000-ffffad26c000 rw-s 00408000 00:01 928792                     /memfd:allocation fd (deleted)
+ffffad26c000-ffffad270000 rw-s 00004000 00:01 928792                     /memfd:allocation fd (deleted)
+ffffad270000-ffffad274000 r-xp 00000000 00:26 31367                      /usr/lib64/libX11-xcb.so.1.0.0
+ffffad274000-ffffad28c000 ---p 00004000 00:26 31367                      /usr/lib64/libX11-xcb.so.1.0.0
+ffffad28c000-ffffad290000 r--p 0000c000 00:26 31367                      /usr/lib64/libX11-xcb.so.1.0.0
+ffffad290000-ffffad294000 rw-p 00000000 00:00 0 
+ffffad294000-ffffad298000 r-xp 00000000 00:00 0 
+ffffad298000-ffffad29c000 r--p 00000000 00:00 0 
+ffffad29c000-ffffad2a0000 r-xp 00000000 00:00 0 
+ffffad2a0000-ffffad2b4000 r-xp 00000000 00:26 32570                      /usr/lib64/libxcb-randr.so.0.1.0
+ffffad2b4000-ffffad2cc000 ---p 00014000 00:26 32570                      /usr/lib64/libxcb-randr.so.0.1.0
+ffffad2cc000-ffffad2d0000 r--p 0001c000 00:26 32570                      /usr/lib64/libxcb-randr.so.0.1.0
+ffffad2d0000-ffffad2d4000 rw-p 00020000 00:26 32570                      /usr/lib64/libxcb-randr.so.0.1.0
+ffffad2d4000-ffffad2d8000 r--p 00000000 00:00 0 
+ffffad2d8000-ffffad2dc000 r-xp 00000000 00:00 0 
+ffffad2dc000-ffffad2e0000 r--p 00000000 00:00 0 
+ffffad2e0000-ffffad30c000 r-xp 00000000 00:26 31716                      /usr/lib64/libexpat.so.1.14.0
+ffffad30c000-ffffad31c000 ---p 0002c000 00:26 31716                      /usr/lib64/libexpat.so.1.14.0
+ffffad31c000-ffffad320000 r--p 0002c000 00:26 31716                      /usr/lib64/libexpat.so.1.14.0
+ffffad320000-ffffad324000 rw-p 00000000 00:00 0 
+ffffad324000-ffffad328000 r-xp 00000000 00:00 0 
+ffffad328000-ffffad330000 r--p 00000000 00:00 0 
+ffffad330000-ffffad348000 r-xp 00000000 00:26 31662                      /usr/lib64/libdrm.so.2.134.0
+ffffad348000-ffffad35c000 ---p 00018000 00:26 31662                      /usr/lib64/libdrm.so.2.134.0
+ffffad35c000-ffffad360000 r--p 0001c000 00:26 31662                      /usr/lib64/libdrm.so.2.134.0
+ffffad360000-ffffad364000 rw-p 00020000 00:26 31662                      /usr/lib64/libdrm.so.2.134.0
+ffffad364000-ffffad368000 r-xp 00000000 00:00 0 
+ffffad368000-ffffad36c000 r--p 00000000 00:00 0 
+ffffad36c000-ffffad370000 r-xp 00000000 00:00 0 
+ffffad370000-ffffad408000 r-xp 00000000 00:26 32640                      /usr/lib64/libzstd.so.1.6.0
+ffffad408000-ffffad41c000 ---p 00098000 00:26 32640                      /usr/lib64/libzstd.so.1.6.0
+ffffad41c000-ffffad420000 r--p 0009c000 00:26 32640                      /usr/lib64/libzstd.so.1.6.0
+ffffad420000-ffffad424000 rw-p 000a0000 00:26 32640                      /usr/lib64/libzstd.so.1.6.0
+ffffad424000-ffffad428000 r--p 00000000 00:00 0 
+ffffad428000-ffffad42c000 r-xp 00000000 00:00 0 
+ffffad42c000-ffffad430000 r--p 00000000 00:00 0 
+ffffad430000-ffffad450000 r-xp 00000000 00:26 32632                      /usr/lib64/libz.so.1.3.1.zlib-ng
+ffffad450000-ffffad45c000 ---p 00020000 00:26 32632                      /usr/lib64/libz.so.1.3.1.zlib-ng
+ffffad45c000-ffffad460000 r--p 0001c000 00:26 32632                      /usr/lib64/libz.so.1.3.1.zlib-ng
+ffffad460000-ffffad464000 rw-p 00020000 00:26 32632                      /usr/lib64/libz.so.1.3.1.zlib-ng
+ffffad464000-ffffad468000 r-xp 00000000 00:00 0 
+ffffad468000-ffffad46c000 r--p 00000000 00:00 0 
+ffffad46c000-ffffad470000 r-xp 00000000 00:00 0 
+ffffad470000-ffffadc30000 r-xp 00000000 00:26 422835                     /usr/lib64/libvulkan_lvp.so
+ffffadc30000-ffffadc90000 r--p 007c0000 00:26 422835                     /usr/lib64/libvulkan_lvp.so
+ffffadc90000-ffffadc94000 rw-p 00820000 00:26 422835                     /usr/lib64/libvulkan_lvp.so
+ffffadc94000-ffffadcc4000 rw-p 00000000 00:00 0 
+ffffadcc4000-ffffadcc8000 r--p 00000000 00:00 0 
+ffffadcc8000-ffffadccc000 ---p 00000000 00:00 0 
+ffffadccc000-ffffadee0000 rw-p 00000000 00:00 0 
+ffffadee0000-ffffadf7c000 r-xp 00000000 00:26 32525                      /usr/lib64/libvulkan.so.1.4.363
+ffffadf7c000-ffffadf8c000 ---p 0009c000 00:26 32525                      /usr/lib64/libvulkan.so.1.4.363
+ffffadf8c000-ffffadf90000 r--p 0009c000 00:26 32525                      /usr/lib64/libvulkan.so.1.4.363
+ffffadf90000-ffffadf94000 rw-p 000a0000 00:26 32525                      /usr/lib64/libvulkan.so.1.4.363
+ffffadf94000-ffffadf98000 r-xp 00000000 00:00 0 
+ffffadf98000-ffffadf9c000 ---p 00000000 00:00 0 
+ffffadf9c000-ffffae7e0000 rw-p 00000000 00:00 0 
+ffffae7e0000-ffffae7f8000 r-xp 00000000 00:26 31728                      /usr/lib64/libffi.so.8.2.0
+ffffae7f8000-ffffae80c000 ---p 00018000 00:26 31728                      /usr/lib64/libffi.so.8.2.0
+ffffae80c000-ffffae810000 r--p 0001c000 00:26 31728                      /usr/lib64/libffi.so.8.2.0
+ffffae810000-ffffae814000 rw-p 00020000 00:26 31728                      /usr/lib64/libffi.so.8.2.0
+ffffae814000-ffffae818000 r--p 00000000 00:00 0 
+ffffae818000-ffffae81c000 ---p 00000000 00:00 0 
+ffffae81c000-ffffae820000 rw-p 00000000 00:00 0 
+ffffae820000-ffffae82c000 r-xp 00000000 00:26 32533                      /usr/lib64/libwayland-client.so.0.26.0
+ffffae82c000-ffffae83c000 ---p 0000c000 00:26 32533                      /usr/lib64/libwayland-client.so.0.26.0
+ffffae83c000-ffffae840000 r--p 0000c000 00:26 32533                      /usr/lib64/libwayland-client.so.0.26.0
+ffffae840000-ffffae844000 rw-p 00010000 00:26 32533                      /usr/lib64/libwayland-client.so.0.26.0
+ffffae844000-ffffae848000 ---p 00000000 00:00 0 
+ffffae848000-ffffaec6c000 rw-p 00000000 00:00 0 
+ffffaec6c000-ffffaed70000 rw-p 00000000 00:00 0 
+ffffaed70000-ffffb0000000 rw-p 00000000 00:00 0 
+ffffb0000000-ffffb0200000 rw-p 00000000 00:00 0 
+ffffb0200000-ffffb4000000 ---p 00000000 00:00 0 
+ffffb4000000-ffffb4200000 rw-p 00000000 00:00 0 
+ffffb4200000-ffffb8000000 ---p 00000000 00:00 0 
+ffffb8000000-ffffb8004000 ---p 00000000 00:00 0 
+ffffb8004000-ffffb8008000 rw-p 00000000 00:00 0 
+ffffb8008000-ffffb800c000 ---p 00000000 00:00 0 
+ffffb800c000-ffffb8010000 rw-p 00000000 00:00 0 
+ffffb8010000-ffffb8014000 ---p 00000000 00:00 0 
+ffffb8014000-ffffb8018000 rw-p 00000000 00:00 0 
+ffffb8018000-ffffb801c000 ---p 00000000 00:00 0 
+ffffb801c000-ffffb8020000 rw-p 00000000 00:00 0 
+ffffb8020000-ffffb8024000 ---p 00000000 00:00 0 
+ffffb8024000-ffffb8028000 rw-p 00000000 00:00 0 
+ffffb8028000-ffffb802c000 ---p 00000000 00:00 0 
+ffffb802c000-ffffb8030000 rw-p 00000000 00:00 0 
+ffffb8030000-ffffb8034000 ---p 00000000 00:00 0 
+ffffb8034000-ffffb8038000 rw-p 00000000 00:00 0 
+ffffb8038000-ffffb803c000 ---p 00000000 00:00 0 
+ffffb803c000-ffffb8460000 rw-p 00000000 00:00 0 
+ffffb8460000-ffffb8480000 r-xp 00000000 00:26 32584                      /usr/lib64/libxcb-xkb.so.1.0.0
+ffffb8480000-ffffb848c000 ---p 00020000 00:26 32584                      /usr/lib64/libxcb-xkb.so.1.0.0
+ffffb848c000-ffffb8490000 r--p 0001c000 00:26 32584                      /usr/lib64/libxcb-xkb.so.1.0.0
+ffffb8490000-ffffb8494000 rw-p 00020000 00:26 32584                      /usr/lib64/libxcb-xkb.so.1.0.0
+ffffb8494000-ffffb8498000 r-xp 00000000 00:00 0 
+ffffb8498000-ffffb849c000 ---p 00000000 00:00 0 
+ffffb849c000-ffffb84a0000 rw-p 00000000 00:00 0 
+ffffb84a0000-ffffb84a4000 r-xp 00000000 00:26 31370                      /usr/lib64/libXau.so.6.0.0
+ffffb84a4000-ffffb84bc000 ---p 00004000 00:26 31370                      /usr/lib64/libXau.so.6.0.0
+ffffb84bc000-ffffb84c0000 r--p 0000c000 00:26 31370                      /usr/lib64/libXau.so.6.0.0
+ffffb84c0000-ffffb84c4000 rw-p 00000000 00:00 0 
+ffffb84c4000-ffffb84c8000 r--p 00000000 00:00 0 
+ffffb84c8000-ffffb84cc000 ---p 00000000 00:00 0 
+ffffb84cc000-ffffb84d0000 rw-p 00000000 00:00 0 
+ffffb84d0000-ffffb84d4000 r-xp 00000000 00:26 31655                      /usr/lib64/libdl.so.2
+ffffb84d4000-ffffb84ec000 ---p 00004000 00:26 31655                      /usr/lib64/libdl.so.2
+ffffb84ec000-ffffb84f0000 r--p 0000c000 00:26 31655                      /usr/lib64/libdl.so.2
+ffffb84f0000-ffffb84f4000 rw-p 00000000 00:00 0 
+ffffb84f4000-ffffb84f8000 r-xp 00000000 00:00 0 
+ffffb84f8000-ffffb84fc000 ---p 00000000 00:00 0 
+ffffb84fc000-ffffb8500000 rw-p 00000000 00:00 0 
+ffffb8500000-ffffb86ac000 r-xp 00000000 00:26 31581                      /usr/lib64/libc.so.6
+ffffb86ac000-ffffb86bc000 ---p 001ac000 00:26 31581                      /usr/lib64/libc.so.6
+ffffb86bc000-ffffb86c0000 r--p 001ac000 00:26 31581                      /usr/lib64/libc.so.6
+ffffb86c0000-ffffb86c4000 rw-p 001b0000 00:26 31581                      /usr/lib64/libc.so.6
+ffffb86c4000-ffffb86cc000 rw-p 00000000 00:00 0 
+ffffb86cc000-ffffb86d0000 r--p 00000000 00:00 0 
+ffffb86d0000-ffffb86d4000 r-xp 00000000 00:26 32276                      /usr/lib64/libpthread.so.0
+ffffb86d4000-ffffb86ec000 ---p 00004000 00:26 32276                      /usr/lib64/libpthread.so.0
+ffffb86ec000-ffffb86f0000 r--p 0000c000 00:26 32276                      /usr/lib64/libpthread.so.0
+ffffb86f0000-ffffb86f4000 rw-p 00000000 00:00 0 
+ffffb86f4000-ffffb86f8000 r-xp 00000000 00:00 0 
+ffffb86f8000-ffffb86fc000 ---p 00000000 00:00 0 
+ffffb86fc000-ffffb8700000 rw-p 00000000 00:00 0 
+ffffb8700000-ffffb87b4000 r-xp 00000000 00:26 32052                      /usr/lib64/libm.so.6
+ffffb87b4000-ffffb87cc000 ---p 000b4000 00:26 32052                      /usr/lib64/libm.so.6
+ffffb87cc000-ffffb87d0000 r--p 000bc000 00:26 32052                      /usr/lib64/libm.so.6
+ffffb87d0000-ffffb87d4000 rw-p 000c0000 00:26 32052                      /usr/lib64/libm.so.6
+ffffb87d4000-ffffb87d8000 r--p 00000000 00:00 0 
+ffffb87d8000-ffffb87dc000 ---p 00000000 00:00 0 
+ffffb87dc000-ffffb87e0000 rw-p 00000000 00:00 0 
+ffffb87e0000-ffffb87e8000 r-xp 00000000 00:26 32610                      /usr/lib64/libxkbcommon-x11.so.0.13.1
+ffffb87e8000-ffffb87fc000 ---p 00008000 00:26 32610                      /usr/lib64/libxkbcommon-x11.so.0.13.1
+ffffb87fc000-ffffb8800000 r--p 0000c000 00:26 32610                      /usr/lib64/libxkbcommon-x11.so.0.13.1
+ffffb8800000-ffffb8804000 rw-p 00000000 00:00 0 
+ffffb8804000-ffffb8808000 r-xp 00000000 00:00 0 
+ffffb8808000-ffffb880c000 ---p 00000000 00:00 0 
+ffffb880c000-ffffb8810000 rw-p 00000000 00:00 0 
+ffffb8810000-ffffb8868000 r-xp 00000000 00:26 32611                      /usr/lib64/libxkbcommon.so.0.13.1
+ffffb8868000-ffffb887c000 ---p 00058000 00:26 32611                      /usr/lib64/libxkbcommon.so.0.13.1
+ffffb887c000-ffffb8880000 r--p 0005c000 00:26 32611                      /usr/lib64/libxkbcommon.so.0.13.1
+ffffb8880000-ffffb8884000 rw-p 00060000 00:26 32611                      /usr/lib64/libxkbcommon.so.0.13.1
+ffffb8884000-ffffb8888000 rw-s 00000000 00:01 928791                     /memfd:lp_dma_buf (deleted)
+ffffb8888000-ffffb888c000 ---p 00000000 00:00 0 
+ffffb888c000-ffffb8890000 rw-p 00000000 00:00 0 
+ffffb8890000-ffffb88bc000 r-xp 00000000 00:26 32589                      /usr/lib64/libxcb.so.1.1.0
+ffffb88bc000-ffffb88cc000 ---p 0002c000 00:26 32589                      /usr/lib64/libxcb.so.1.1.0
+ffffb88cc000-ffffb88d0000 r--p 0002c000 00:26 32589                      /usr/lib64/libxcb.so.1.1.0
+ffffb88d0000-ffffb88d4000 rw-p 00030000 00:26 32589                      /usr/lib64/libxcb.so.1.1.0
+ffffb88d4000-ffffb88d8000 rw-p 00000000 00:00 0 
+ffffb88d8000-ffffb88f0000 r--p 00000000 00:26 699363                     /etc/ld.so.cache
+ffffb88f0000-ffffb8900000 r--p 00000000 00:00 0                          [vvar]
+ffffb8900000-ffffb8904000 r-xp 00000000 00:00 0                          [vdso]
+ffffb8904000-ffffb8934000 r-xp 00000000 00:26 6318                       /usr/lib/ld-linux-aarch64.so.1
+ffffb8934000-ffffb8938000 rw-p 00000000 00:00 0 
+ffffb8938000-ffffb8940000 rw-p 00000000 00:00 0 
+ffffb8940000-ffffb8944000 r--p 0002c000 00:26 6318                       /usr/lib/ld-linux-aarch64.so.1
+ffffb8944000-ffffb8948000 rw-p 00030000 00:26 6318                       /usr/lib/ld-linux-aarch64.so.1
+ffffebd28000-ffffebd4c000 rw-p 00000000 00:00 0                          [stack]

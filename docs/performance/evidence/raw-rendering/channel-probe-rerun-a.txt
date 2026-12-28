@@ -1,0 +1,11 @@
+== git calibration: 5 tiny repos, statuses ["OK", "OK", "OK", "OK", "OK"], per-repo gaps (ms) [1003.8] ==
+== Part A: verify_backups (counting callback, real gosh-services) ==
+size_of::<VerifyRow>() = 64 B, size_of::<BackupRow>() = 64 B, size_of::<EngineSnapshot>() = 64 B, size_of::<PlannedRepo>() = 576 B
+[A] prefailed (no FS/git) N=100: median wall 0.02 ms | emissions 2 | cloned rows 164 (N(N+1)/2 = 5050) | cloned bytes 23616 (23.1 KiB) | final payload 14400 B | first payload 9216 B | final rows 100 | last_is_full true
+    clone-only: final Vec (100 rows, 14400 B) cloned in 0.009 ms/clone (x200, acc=20000) => full verify clone volume ~ 0.45671999999999996 ms
+[A] prefailed (no FS/git) N=1000: median wall 1.64 ms | emissions 16 | cloned rows 8680 (N(N+1)/2 = 500500) | cloned bytes 1249920 (1220.6 KiB) | final payload 144000 B | first payload 9216 B | final rows 1000 | last_is_full true
+    clone-only: final Vec (1000 rows, 144000 B) cloned in 0.093 ms/clone (x200, acc=200000) => full verify clone volume ~ 46.346132499999996 ms
+[A] missing-dir (stat only) N=100: median wall 0.12 ms | emissions 2 | cloned rows 164 (N(N+1)/2 = 5050) | cloned bytes 26568 (25.9 KiB) | final payload 16200 B | first payload 10368 B | final rows 100 | last_is_full true
+    clone-only: final Vec (100 rows, 16200 B) cloned in 0.007 ms/clone (x200, acc=20000) => full verify clone volume ~ 0.34280375 ms
+[A] missing-dir (stat only) N=1000: median wall 1.54 ms | emissions 16 | cloned rows 8680 (N(N+1)/2 = 500500) | cloned bytes 1406160 (1373.2 KiB) | final payload 162000 B | first payload 10368 B | final rows 1000 | last_is_full true
+    clone-only: final Vec (1000 rows, 162000 B) cloned in 0.061 ms/clone (x200, acc=200000) => full verify clone volume ~ 30.5668025 ms

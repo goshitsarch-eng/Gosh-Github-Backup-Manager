@@ -1,0 +1,59 @@
+Name:	diag-empty
+Umask:	0022
+State:	S (sleeping)
+Tgid:	708929
+Ngid:	0
+Pid:	708929
+PPid:	708499
+TracerPid:	0
+Uid:	1000	1000	1000	1000
+Gid:	1000	1000	1000	1000
+FDSize:	64
+Groups:	10 1000 
+NStgid:	708929
+NSpid:	708929
+NSpgid:	708929
+NSsid:	708929
+Kthread:	0
+VmPeak:	 1721472 kB
+VmSize:	 1721360 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	  187760 kB
+VmRSS:	  187760 kB
+RssAnon:	   90496 kB
+RssFile:	   76624 kB
+RssShmem:	   20640 kB
+VmData:	  850080 kB
+VmStk:	     144 kB
+VmExe:	   17552 kB
+VmLib:	  136240 kB
+VmPTE:	     816 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffff
+Threads:	42
+SigQ:	5/47356
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000000000
+SigIgn:	0000000000001000
+SigCgt:	0000000100000440
+CapInh:	0000000800000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	vulnerable
+SpeculationIndirectBranch:	unknown
+Cpus_allowed:	3ff
+Cpus_allowed_list:	0-9
+Mems_allowed:	1
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	106
+nonvoluntary_ctxt_switches:	41

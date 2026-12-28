@@ -1,0 +1,371 @@
+661324:   /home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager
+Address           Kbytes     RSS   Dirty Mode  Mapping
+0000aaaabdad0000    8816    3840       0 r---- gosh-github-backup-manager
+0000aaaabe378000   22000   14928       0 r-x-- gosh-github-backup-manager
+0000aaaabf900000    1136    1136    1136 r---- gosh-github-backup-manager
+0000aaaabfa28000     160      48      48 rw--- gosh-github-backup-manager
+0000aaaad96b0000    1344    1312    1312 rw---   [ anon ]
+0000aaaad9800000   22528   22528   22528 rw---   [ anon ]
+0000fffe733f0000  525312    1296    1296 rw---   [ anon ]
+0000fffe934f0000   71952    7808       0 r---- libLLVM.so.23.1
+0000fffe97b34000      48       0       0 ----- libLLVM.so.23.1
+0000fffe97b40000   68192   14464       0 r-x-- libLLVM.so.23.1
+0000fffe9bdd8000      48       0       0 ----- libLLVM.so.23.1
+0000fffe9bde4000    1312    1312    1312 r---- libLLVM.so.23.1
+0000fffe9bf2c000      16      16      16 rw--- libLLVM.so.23.1
+0000fffe9bf30000      48       0       0 ----- libLLVM.so.23.1
+0000fffe9bf3c000      32      32      32 rw--- libLLVM.so.23.1
+0000fffe9bf44000     720     720     720 rw---   [ anon ]
+0000fffe9c000000    2048    2048    2048 rw---   [ anon ]
+0000fffe9c200000   63488       0       0 -----   [ anon ]
+0000fffea10e0000   44960   15488       0 r-x-- libgallium-27.0.0-devel.so
+0000fffea3cc8000      80       0       0 ----- libgallium-27.0.0-devel.so
+0000fffea3cdc000    1040    1040    1040 r---- libgallium-27.0.0-devel.so
+0000fffea3de0000     336     336     288 rw--- libgallium-27.0.0-devel.so
+0000fffea3e34000    1824     112     112 rw---   [ anon ]
+0000fffea4000000    2048    2048    2048 rw---   [ anon ]
+0000fffea4200000   63488       0       0 -----   [ anon ]
+0000fffea8000000    2048    2048    2048 rw---   [ anon ]
+0000fffea8200000   63488       0       0 -----   [ anon ]
+0000fffeac000000    2048    2048    2048 rw---   [ anon ]
+0000fffeac200000   63488       0       0 -----   [ anon ]
+0000fffeb0000000    2048    2048    2048 rw---   [ anon ]
+0000fffeb0200000   63488       0       0 -----   [ anon ]
+0000fffeb4000000    4096    1904    1904 rw---   [ anon ]
+0000fffeb4400000   61440       0       0 -----   [ anon ]
+0000fffeb91a8000      16       0       0 -----   [ anon ]
+0000fffeb91ac000    2064      16      16 rw-s- index
+0000fffeb93b0000      16       0       0 -----   [ anon ]
+0000fffeb93b4000    5568    5568    5568 rw---   [ anon ]
+0000fffeb9924000      16       0       0 -----   [ anon ]
+0000fffeb9928000    2064     320     320 rw-s- index
+0000fffeb9b2c000      16       0       0 -----   [ anon ]
+0000fffeb9b30000      48      48       0 r-x-- libsensors.so.4.5.0
+0000fffeb9b3c000      64       0       0 ----- libsensors.so.4.5.0
+0000fffeb9b4c000      16      16      16 r---- libsensors.so.4.5.0
+0000fffeb9b50000      16      16      16 rw--- libsensors.so.4.5.0
+0000fffeb9b60000    1312     192       0 r-x-- libX11.so.6.4.0
+0000fffeb9ca8000      80       0       0 ----- libX11.so.6.4.0
+0000fffeb9cbc000      16      16      16 r---- libX11.so.6.4.0
+0000fffeb9cc0000      16      16      16 rw--- libX11.so.6.4.0
+0000fffeb9cd0000      16      16       0 r-x-- libgbm.so.1.0.0
+0000fffeb9cd4000      96       0       0 ----- libgbm.so.1.0.0
+0000fffeb9cec000      16      16      16 r---- libgbm.so.1.0.0
+0000fffeb9cf0000      16      16      16 rw--- libgbm.so.1.0.0
+0000fffeb9d00000     304     256       0 r-x-- libEGL_mesa.so.0.0.0
+0000fffeb9d4c000      16       0       0 ----- libEGL_mesa.so.0.0.0
+0000fffeb9d50000      64      64      64 r---- libEGL_mesa.so.0.0.0
+0000fffeb9d60000      16      16      16 rw--- libEGL_mesa.so.0.0.0
+0000fffeb9d70000    1120     608       0 r-x-- libGLdispatch.so.0.0.0
+0000fffeb9e88000      48       0       0 ----- libGLdispatch.so.0.0.0
+0000fffeb9e94000     112     112     112 r---- libGLdispatch.so.0.0.0
+0000fffeb9eb0000      16      16      16 rw--- libGLdispatch.so.0.0.0
+0000fffeb9eb4000      32       0       0 rw---   [ anon ]
+0000fffeb9ec0000      80      64       0 r-x-- libVkLayer_MESA_device_select.so
+0000fffeb9ed4000      96       0       0 ----- libVkLayer_MESA_device_select.so
+0000fffeb9eec000      16      16      16 r---- libVkLayer_MESA_device_select.so
+0000fffeb9ef0000      16      16      16 rw--- libVkLayer_MESA_device_select.so
+0000fffeb9f00000    1248     128       0 r-x-- libxml2.so.16.1.4
+0000fffeba038000      48       0       0 ----- libxml2.so.16.1.4
+0000fffeba044000      48      48      48 r---- libxml2.so.16.1.4
+0000fffeba050000      16      16      16 rw--- libxml2.so.16.1.4
+0000fffeba060000    1632     128       0 r-x-- libSPIRV-Tools.so
+0000fffeba1f8000      80       0       0 ----- libSPIRV-Tools.so
+0000fffeba20c000      16      16      16 r---- libSPIRV-Tools.so
+0000fffeba210000      16      16      16 rw--- libSPIRV-Tools.so
+0000fffeba220000    7936    2304       0 r-x-- libvulkan_lvp.so
+0000fffeba9e0000     384     384     384 r---- libvulkan_lvp.so
+0000fffebaa40000      16      16      16 rw--- libvulkan_lvp.so
+0000fffebaa44000     192      48      48 rw---   [ anon ]
+0000fffebc000000    2048    2048    2048 rw---   [ anon ]
+0000fffebc200000   63488       0       0 -----   [ anon ]
+0000fffec0000000    2048    2048    2048 rw---   [ anon ]
+0000fffec0200000   63488       0       0 -----   [ anon ]
+0000fffec4000000    2048    2048    2048 rw---   [ anon ]
+0000fffec4200000   63488       0       0 -----   [ anon ]
+0000fffec8010000      64      64       0 r-x-- libEGL.so.1.1.0
+0000fffec8020000      48       0       0 ----- libEGL.so.1.1.0
+0000fffec802c000      16      16      16 r---- libEGL.so.1.1.0
+0000fffec8030000      16      16      16 rw--- libEGL.so.1.1.0
+0000fffec8040000     160      64       0 r-x-- libtinfo.so.6.6
+0000fffec8068000      80       0       0 ----- libtinfo.so.6.6
+0000fffec807c000      16      16      16 r---- libtinfo.so.6.6
+0000fffec8080000      16      16      16 rw--- libtinfo.so.6.6
+0000fffec8090000     208      64       0 r-x-- libedit.so.0.0.78
+0000fffec80c4000      96       0       0 ----- libedit.so.0.0.78
+0000fffec80dc000      16      16      16 r---- libedit.so.0.0.78
+0000fffec80e0000      16      16      16 rw--- libedit.so.0.0.78
+0000fffec80f0000      48      48       0 r-x-- libdrm_amdgpu.so.1.134.0
+0000fffec80fc000      64       0       0 ----- libdrm_amdgpu.so.1.134.0
+0000fffec810c000      16      16      16 r---- libdrm_amdgpu.so.1.134.0
+0000fffec8110000      16      16      16 rw---   [ anon ]
+0000fffec8120000     112      64       0 r-x-- libelf-0.197.so
+0000fffec813c000      64       0       0 ----- libelf-0.197.so
+0000fffec814c000      16      16      16 r---- libelf-0.197.so
+0000fffec8150000      16       0       0 rw---   [ anon ]
+0000fffec8160000    4224      64      64 rw---   [ anon ]
+0000fffec9610000    4224      64      64 rw---   [ anon ]
+0000fffec9a34000      16       0       0 rw-s- renderD128
+0000fffec9a38000      16       0       0 rw-s- renderD128
+0000fffec9a3c000      16       0       0 rw-s- renderD128
+0000fffec9a40000      16       0       0 rw-s- renderD128
+0000fffec9a44000     512       0       0 rw-s- renderD128
+0000fffec9ac4000      32       0       0 rw-s- renderD128
+0000fffec9acc000      32       0       0 rw-s- renderD128
+0000fffec9ad4000      16       0       0 rw-s- renderD128
+0000fffec9ad8000      16       0       0 rw-s- renderD128
+0000fffec9adc000    1024       0       0 rw-s- renderD128
+0000fffec9bdc000      16      16      16 r---- memfd:mutter-anonymous-file-dmabuf-format-table (deleted)
+0000fffec9be0000      16       0       0 r--s- renderD128
+0000fffec9be4000     256       0       0 rw-s- renderD128
+0000fffec9c24000      16       0       0 rw-s- renderD128
+0000fffec9c28000      16       0       0 rw-s- renderD128
+0000fffec9c2c000      16       0       0 rw-s- renderD128
+0000fffec9c30000      16       0       0 rw-s- renderD128
+0000fffec9c34000      16       0       0 rw-s- renderD128
+0000fffec9c38000      16       0       0 rw-s- renderD128
+0000fffec9c3c000      16       0       0 rw-s- renderD128
+0000fffec9c40000      16       0       0 rw-s- renderD128
+0000fffec9c44000      16       0       0 rw-s- renderD128
+0000fffec9c48000     512       0       0 rw-s- renderD128
+0000fffec9cc8000      32       0       0 rw-s- renderD128
+0000fffec9cd0000      32       0       0 rw-s- renderD128
+0000fffec9cd8000    2048       0       0 rw-s- renderD128
+0000fffec9ed8000      16       0       0 rw-s- renderD128
+0000fffec9efc000      64       0       0 rw-s- renderD128
+0000fffec9f1c000      16       0       0 rw-s- renderD128
+0000fffec9f20000      16       0       0 rw-s- renderD128
+0000fffec9f24000      16       0       0 rw-s- renderD128
+0000fffec9fa8000      16       0       0 rw-s- renderD128
+0000fffec9fac000      32       0       0 rw-s- renderD128
+0000fffec9fbc000      16       0       0 rw-s- renderD128
+0000fffec9fc0000      16       0       0 rw-s- renderD128
+0000fffec9fc4000      16       0       0 rw-s- renderD128
+0000fffec9fc8000     512       0       0 rw-s- renderD128
+0000fffeca048000    1024       0       0 rw-s- renderD128
+0000fffeca148000      16       0       0 rw-s- renderD128
+0000fffeca20c000    1040    1040    1040 rw---   [ anon ]
+0000fffeca460000    2112      80      80 rw---   [ anon ]
+0000fffeca670000      16      16       0 r-x-- libwayland-egl.so.1.26.0
+0000fffeca674000      96       0       0 ----- libwayland-egl.so.1.26.0
+0000fffeca68c000      16      16      16 r---- libwayland-egl.so.1.26.0
+0000fffeca690000      16       0       0 rw---   [ anon ]
+0000fffeca6a0000     256       0       0 rw-s- renderD128
+0000fffeca6e0000     128      64       0 r-x-- libgcc_s-16-20261029.so.1
+0000fffeca700000      48       0       0 ----- libgcc_s-16-20261029.so.1
+0000fffeca70c000      16      16      16 r---- libgcc_s-16-20261029.so.1
+0000fffeca710000      16      16      16 rw---   [ anon ]
+0000fffeca720000    2544    1408       0 r-x-- libstdc++.so.6.0.36
+0000fffeca99c000      64       0       0 ----- libstdc++.so.6.0.36
+0000fffeca9ac000      80      80      80 r---- libstdc++.so.6.0.36
+0000fffeca9c0000      16      16      16 rw--- libstdc++.so.6.0.36
+0000fffeca9c4000      16      16      16 rw---   [ anon ]
+0000fffeca9d0000     176     176       0 r-x-- libexpat.so.1.14.0
+0000fffeca9fc000      64       0       0 ----- libexpat.so.1.14.0
+0000fffecaa0c000      16      16      16 r---- libexpat.so.1.14.0
+0000fffecaa10000      16       0       0 rw---   [ anon ]
+0000fffecaa20000     288     128       0 r-x-- libudev.so.1.7.15
+0000fffecaa68000      64       0       0 ----- libudev.so.1.7.15
+0000fffecaa78000      32      32      32 r---- libudev.so.1.7.15
+0000fffecaa80000      16      16      16 rw--- libudev.so.1.7.15
+0000fffecaa90000     224      64       0 r-x-- libdisplay-info.so.0.3.0
+0000fffecaac8000      80       0       0 ----- libdisplay-info.so.0.3.0
+0000fffecaadc000      16      16      16 r---- libdisplay-info.so.0.3.0
+0000fffecaae0000      16       0       0 rw---   [ anon ]
+0000fffecaaf0000      16      16       0 r-x-- libxcb-keysyms.so.1.0.0
+0000fffecaaf4000      96       0       0 ----- libxcb-keysyms.so.1.0.0
+0000fffecab0c000      16      16      16 r---- libxcb-keysyms.so.1.0.0
+0000fffecab10000      16       0       0 rw---   [ anon ]
+0000fffecab18000      16       0       0 rw-s- renderD128
+0000fffecab1c000      16       0       0 rw-s- renderD128
+0000fffecab20000      16      16       0 r-x-- libxshmfence.so.1.0.0
+0000fffecab24000      96       0       0 ----- libxshmfence.so.1.0.0
+0000fffecab3c000      16      16      16 r---- libxshmfence.so.1.0.0
+0000fffecab40000      16      16      16 rw--- libxshmfence.so.1.0.0
+0000fffecab44000      32       0       0 rw-s- renderD128
+0000fffecab4c000      16       0       0 rw-s- renderD128
+0000fffecab50000      16      16       0 r-x-- libxcb-shm.so.0.0.0
+0000fffecab54000      96       0       0 ----- libxcb-shm.so.0.0.0
+0000fffecab6c000      16      16      16 r---- libxcb-shm.so.0.0.0
+0000fffecab70000      16      16      16 rw--- libxcb-shm.so.0.0.0
+0000fffecab74000      16       0       0 -----   [ anon ]
+0000fffecab78000      16       0       0 rw---   [ anon ]
+0000fffecab7c000      16       0       0 rw-s- renderD128
+0000fffecab80000      80      64       0 r-x-- libxcb-randr.so.0.1.0
+0000fffecab94000      96       0       0 ----- libxcb-randr.so.0.1.0
+0000fffecabac000      16      16      16 r---- libxcb-randr.so.0.1.0
+0000fffecabb0000      16      16      16 rw--- libxcb-randr.so.0.1.0
+0000fffecabb4000      16       0       0 rw-s- renderD128
+0000fffecabb8000      16       0       0 rw-s- renderD128
+0000fffecabbc000      16       0       0 rw-s- renderD128
+0000fffecabc0000      32      32       0 r-x-- libxcb-sync.so.1.0.0
+0000fffecabc8000      80       0       0 ----- libxcb-sync.so.1.0.0
+0000fffecabdc000      16      16      16 r---- libxcb-sync.so.1.0.0
+0000fffecabe0000      16      16      16 rw--- libxcb-sync.so.1.0.0
+0000fffecabe4000      16       0       0 rw-s- renderD128
+0000fffecabe8000      16       0       0 rw-s- renderD128
+0000fffecabec000      16       0       0 rw-s- renderD128
+0000fffecabf0000      32      32       0 r-x-- libxcb-xfixes.so.0.0.0
+0000fffecabf8000      80       0       0 ----- libxcb-xfixes.so.0.0.0
+0000fffecac0c000      16      16      16 r---- libxcb-xfixes.so.0.0.0
+0000fffecac10000      16      16      16 rw--- libxcb-xfixes.so.0.0.0
+0000fffecac14000      16       0       0 rw-s- renderD128
+0000fffecac18000      16       0       0 rw-s- renderD128
+0000fffecac1c000      16       0       0 rw-s- renderD128
+0000fffecac20000      16      16       0 r-x-- libxcb-present.so.0.0.0
+0000fffecac24000      96       0       0 ----- libxcb-present.so.0.0.0
+0000fffecac3c000      16      16      16 r---- libxcb-present.so.0.0.0
+0000fffecac40000      16      16      16 rw--- libxcb-present.so.0.0.0
+0000fffecac44000      16       0       0 rw-s- renderD128
+0000fffecac48000      16       0       0 rw-s- renderD128
+0000fffecac4c000      16       0       0 rw-s- renderD128
+0000fffecac50000      16      16       0 r-x-- libxcb-dri3.so.0.1.0
+0000fffecac54000      96       0       0 ----- libxcb-dri3.so.0.1.0
+0000fffecac6c000      16      16      16 r---- libxcb-dri3.so.0.1.0
+0000fffecac70000      16      16      16 rw--- libxcb-dri3.so.0.1.0
+0000fffecac74000      16       0       0 rw-s- renderD128
+0000fffecac78000      16       0       0 rw-s- renderD128
+0000fffecac7c000      16       0       0 rw-s- renderD128
+0000fffecac80000      16      16       0 r-x-- libX11-xcb.so.1.0.0
+0000fffecac84000      96       0       0 ----- libX11-xcb.so.1.0.0
+0000fffecac9c000      16      16      16 r---- libX11-xcb.so.1.0.0
+0000fffecaca0000      16       0       0 rw---   [ anon ]
+0000fffecaca4000      16       0       0 rw-s- renderD128
+0000fffecaca8000      32       0       0 rw-s- renderD128
+0000fffecacb0000     608     368       0 r-x-- libzstd.so.1.6.0
+0000fffecad48000      80       0       0 ----- libzstd.so.1.6.0
+0000fffecad5c000      16      16      16 r---- libzstd.so.1.6.0
+0000fffecad60000      16      16      16 rw--- libzstd.so.1.6.0
+0000fffecad64000      16       0       0 rw-s- renderD128
+0000fffecad68000      16       0       0 -----   [ anon ]
+0000fffecad6c000      16       0       0 rw---   [ anon ]
+0000fffecad70000     128     128       0 r-x-- libz.so.1.3.1.zlib-ng
+0000fffecad90000      48       0       0 ----- libz.so.1.3.1.zlib-ng
+0000fffecad9c000      16      16      16 r---- libz.so.1.3.1.zlib-ng
+0000fffecada0000      16      16      16 rw--- libz.so.1.3.1.zlib-ng
+0000fffecada4000      16       0       0 rw-s- renderD128
+0000fffecada8000      16       0       0 -----   [ anon ]
+0000fffecadac000      16       0       0 rw---   [ anon ]
+0000fffecadb0000      96      96       0 r-x-- libdrm.so.2.134.0
+0000fffecadc8000      80       0       0 ----- libdrm.so.2.134.0
+0000fffecaddc000      16      16      16 r---- libdrm.so.2.134.0
+0000fffecade0000      16      16      16 rw--- libdrm.so.2.134.0
+0000fffecade4000      16       0       0 rw-s- renderD128
+0000fffecade8000      16       0       0 -----   [ anon ]
+0000fffecadec000      16       0       0 rw---   [ anon ]
+0000fffecadf0000      16       0       0 -----   [ anon ]
+0000fffecadf4000      16       0       0 rw---   [ anon ]
+0000fffecadf8000      16       0       0 -----   [ anon ]
+0000fffecadfc000      16       0       0 rw---   [ anon ]
+0000fffecae00000   25392    3136       0 r-x-- libvulkan_aurora.so
+0000fffecc6cc000      48       0       0 ----- libvulkan_aurora.so
+0000fffecc6d8000     608     608     608 r---- libvulkan_aurora.so
+0000fffecc770000     176     176     176 rw--- libvulkan_aurora.so
+0000fffecc79c000      32      32      32 rw---   [ anon ]
+0000fffecc7a4000      16       0       0 rw-s- renderD128
+0000fffecc7a8000    2112      16      16 rw---   [ anon ]
+0000fffecc9b8000      16       0       0 -----   [ anon ]
+0000fffecc9bc000    2128      16      16 rw---   [ anon ]
+0000fffeccbd0000      16       0       0 -----   [ anon ]
+0000fffeccbd4000      16       0       0 rw---   [ anon ]
+0000fffeccbd8000      16       0       0 -----   [ anon ]
+0000fffeccbdc000      16       0       0 rw---   [ anon ]
+0000fffeccbe0000     624     576       0 r-x-- libvulkan.so.1.4.363
+0000fffeccc7c000      64       0       0 ----- libvulkan.so.1.4.363
+0000fffeccc8c000      16      16      16 r---- libvulkan.so.1.4.363
+0000fffeccc90000      16      16      16 rw--- libvulkan.so.1.4.363
+0000fffeccc94000      16       0       0 rw-s- renderD128
+0000fffeccc98000      16       0       0 -----   [ anon ]
+0000fffeccc9c000      16       0       0 rw---   [ anon ]
+0000fffeccca0000      16       0       0 -----   [ anon ]
+0000fffeccca4000      16       0       0 rw---   [ anon ]
+0000fffeccca8000      16       0       0 -----   [ anon ]
+0000fffecccac000    4240      32      32 rw---   [ anon ]
+0000fffecd0d0000      96      96       0 r-x-- libffi.so.8.2.0
+0000fffecd0e8000      80       0       0 ----- libffi.so.8.2.0
+0000fffecd0fc000      16      16      16 r---- libffi.so.8.2.0
+0000fffecd100000      16      16      16 rw--- libffi.so.8.2.0
+0000fffecd104000      16       0       0 rw-s- renderD128
+0000fffecd108000      16       0       0 -----   [ anon ]
+0000fffecd10c000      16       0       0 rw---   [ anon ]
+0000fffecd110000      48      48       0 r-x-- libwayland-client.so.0.26.0
+0000fffecd11c000      64       0       0 ----- libwayland-client.so.0.26.0
+0000fffecd12c000      16      16      16 r---- libwayland-client.so.0.26.0
+0000fffecd130000      16      16      16 rw--- libwayland-client.so.0.26.0
+0000fffecd134000      16       0       0 rw-s- renderD128
+0000fffecd138000    2112      64      64 rw---   [ anon ]
+0000fffecd348000    2080      64      64 rw---   [ anon ]
+0000fffecd550000   23232     528     528 rw---   [ anon ]
+0000fffecec00000     128      64       0 r-x-- libxcb-xkb.so.1.0.0
+0000fffecec20000      48       0       0 ----- libxcb-xkb.so.1.0.0
+0000fffecec2c000      16      16      16 r---- libxcb-xkb.so.1.0.0
+0000fffecec30000      16      16      16 rw--- libxcb-xkb.so.1.0.0
+0000fffecec34000      16       0       0 r--s- renderD128
+0000fffecec38000      16       0       0 -----   [ anon ]
+0000fffecec3c000      16       0       0 rw---   [ anon ]
+0000fffecec40000      16      16       0 r-x-- libXau.so.6.0.0
+0000fffecec44000      96       0       0 ----- libXau.so.6.0.0
+0000fffecec5c000      16      16      16 r---- libXau.so.6.0.0
+0000fffecec60000      16       0       0 rw---   [ anon ]
+0000fffecec64000      16       0       0 rw-s- memfd:lp_dma_buf (deleted)
+0000fffecec68000      16       0       0 -----   [ anon ]
+0000fffecec6c000      16       0       0 rw---   [ anon ]
+0000fffecec70000      16      16       0 r-x-- libdl.so.2
+0000fffecec74000      96       0       0 ----- libdl.so.2
+0000fffecec8c000      16      16      16 r---- libdl.so.2
+0000fffecec90000      16       0       0 rw---   [ anon ]
+0000fffecec94000      16       0       0 rw-s- renderD128
+0000fffecec98000      16       0       0 -----   [ anon ]
+0000fffecec9c000      16       0       0 rw---   [ anon ]
+0000fffececa0000    1712    1472       0 r-x-- libc.so.6
+0000fffecee4c000      64       0       0 ----- libc.so.6
+0000fffecee5c000      16      16      16 r---- libc.so.6
+0000fffecee60000      16      16      16 rw--- libc.so.6
+0000fffecee64000      32      32      32 rw---   [ anon ]
+0000fffecee6c000      16       0       0 rw-s- renderD128
+0000fffecee70000      16      16       0 r-x-- libpthread.so.0
+0000fffecee74000      96       0       0 ----- libpthread.so.0
+0000fffecee8c000      16      16      16 r---- libpthread.so.0
+0000fffecee90000      16       0       0 rw---   [ anon ]
+0000fffecee94000      16       0       0 rw-s- renderD128
+0000fffecee98000      16       0       0 -----   [ anon ]
+0000fffecee9c000      16       0       0 rw---   [ anon ]
+0000fffeceea0000     720     320       0 r-x-- libm.so.6
+0000fffecef54000      96       0       0 ----- libm.so.6
+0000fffecef6c000      16      16      16 r---- libm.so.6
+0000fffecef70000      16      16      16 rw--- libm.so.6
+0000fffecef74000      16       0       0 rw-s- renderD128
+0000fffecef78000      16       0       0 -----   [ anon ]
+0000fffecef7c000      16       0       0 rw---   [ anon ]
+0000fffecef80000      32      32       0 r-x-- libxkbcommon-x11.so.0.13.1
+0000fffecef88000      80       0       0 ----- libxkbcommon-x11.so.0.13.1
+0000fffecef9c000      16      16      16 r---- libxkbcommon-x11.so.0.13.1
+0000fffecefa0000      16       0       0 rw---   [ anon ]
+0000fffecefa4000      16       0       0 r--s- renderD128
+0000fffecefa8000      16       0       0 -----   [ anon ]
+0000fffecefac000      16       0       0 rw---   [ anon ]
+0000fffecefb0000     352     352       0 r-x-- libxkbcommon.so.0.13.1
+0000fffecf008000      80       0       0 ----- libxkbcommon.so.0.13.1
+0000fffecf01c000      16      16      16 r---- libxkbcommon.so.0.13.1
+0000fffecf020000      16      16      16 rw--- libxkbcommon.so.0.13.1
+0000fffecf024000      16      16      16 r---- memfd:mutter-anonymous-file-dmabuf-format-table (deleted)
+0000fffecf028000      16       0       0 -----   [ anon ]
+0000fffecf02c000      16       0       0 rw---   [ anon ]
+0000fffecf030000     176      64       0 r-x-- libxcb.so.1.1.0
+0000fffecf05c000      64       0       0 ----- libxcb.so.1.1.0
+0000fffecf06c000      16      16      16 r---- libxcb.so.1.1.0
+0000fffecf070000      16      16      16 rw--- libxcb.so.1.1.0
+0000fffecf074000      16      16      16 rw---   [ anon ]
+0000fffecf078000      16       0       0 -----   [ anon ]
+0000fffecf07c000      16       0       0 rw---   [ anon ]
+0000fffecf080000      96      96       0 r---- ld.so.cache
+0000fffecf098000      64      32       0 r----   [ anon ]
+0000fffecf0a8000      16      16       0 r-x--   [ anon ]
+0000fffecf0ac000     192     192       0 r-x-- ld-linux-aarch64.so.1
+0000fffecf0dc000      16      16      16 rw---   [ anon ]
+0000fffecf0e0000      32      16      16 rw---   [ anon ]
+0000fffecf0e8000      16      16      16 r---- ld-linux-aarch64.so.1
+0000fffecf0ec000      16      16      16 rw--- ld-linux-aarch64.so.1
+0000ffffd75b8000     208     208     208 rw---   [ stack ]
+---------------- ------- ------- ------- 
+total kB         1482208  128944   59104

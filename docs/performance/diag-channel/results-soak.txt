@@ -1,0 +1,50 @@
+== git calibration: 5 tiny repos, statuses ["OK", "OK", "OK", "OK", "OK"], per-repo gaps (ms) [1003.82] ==
+== Part A: verify_backups (counting callback, real gosh-services) ==
+size_of::<VerifyRow>() = 64 B, size_of::<BackupRow>() = 64 B, size_of::<EngineSnapshot>() = 64 B, size_of::<PlannedRepo>() = 576 B
+[A] prefailed (no FS/git) N=100: median wall 0.04 ms | emissions 2 | cloned rows 164 (N(N+1)/2 = 5050) | cloned bytes 23616 (23.1 KiB) | final payload 14400 B | first payload 9216 B | final rows 100 | last_is_full true
+    clone-only: final Vec (100 rows, 14400 B) cloned in 0.015 ms/clone (x200, acc=20000) => full verify clone volume ~ 0.768683 ms
+[A] prefailed (no FS/git) N=1000: median wall 1.03 ms | emissions 16 | cloned rows 8680 (N(N+1)/2 = 500500) | cloned bytes 1249920 (1220.6 KiB) | final payload 144000 B | first payload 9216 B | final rows 1000 | last_is_full true
+    clone-only: final Vec (1000 rows, 144000 B) cloned in 0.159 ms/clone (x200, acc=200000) => full verify clone volume ~ 79.4721525 ms
+[A] missing-dir (stat only) N=100: median wall 0.15 ms | emissions 2 | cloned rows 164 (N(N+1)/2 = 5050) | cloned bytes 26568 (25.9 KiB) | final payload 16200 B | first payload 10368 B | final rows 100 | last_is_full true
+    clone-only: final Vec (100 rows, 16200 B) cloned in 0.009 ms/clone (x200, acc=20000) => full verify clone volume ~ 0.47118125 ms
+[A] missing-dir (stat only) N=1000: median wall 1.85 ms | emissions 16 | cloned rows 8680 (N(N+1)/2 = 500500) | cloned bytes 1406160 (1373.2 KiB) | final payload 162000 B | first payload 10368 B | final rows 1000 | last_is_full true
+    clone-only: final Vec (1000 rows, 162000 B) cloned in 0.072 ms/clone (x200, acc=200000) => full verify clone volume ~ 35.963074999999996 ms
+== Part B: queue experiment (growing Rows payloads, n_msgs=80) ==
+payload bytes: msg0 (1 row) = 143 B, msg79 (80 rows) = 11440 B, final full snapshot (1000 rows) = 143000 B
+[B burst] unbounded+blocking                     consumer_delay=  0ms wall=     1.6ms peak_depth= 22 peak_queued=   107965 B ( 105.4 KiB) producer_stall=     0.0ms drops=0 received=80 done=true terminal_blocked=false
+[B burst] bounded(1)+try_send, terminal try      consumer_delay=  0ms wall=     0.4ms peak_depth=  1 peak_queued=     4004 B (   3.9 KiB) producer_stall=     0.1ms drops=70 received=10 done=false terminal_blocked=false
+[B burst] bounded(1)+try_send, terminal blocking consumer_delay=  0ms wall=     2.3ms peak_depth=  1 peak_queued=    11440 B (  11.2 KiB) producer_stall=     0.4ms drops=28 received=52 done=true terminal_blocked=false
+[B burst] bounded(8)+blocking                    consumer_delay=  0ms wall=     0.3ms peak_depth=  8 peak_queued=    86372 B (  84.3 KiB) producer_stall=     0.2ms drops=0 received=80 done=true terminal_blocked=false
+[B burst] unbounded+blocking                     consumer_delay= 50ms wall=  4058.4ms peak_depth= 81 peak_queued=   463320 B ( 452.5 KiB) producer_stall=     0.0ms drops=0 received=80 done=true terminal_blocked=false
+[B burst] bounded(1)+try_send, terminal try      consumer_delay= 50ms wall=   100.2ms peak_depth=  1 peak_queued=      143 B (   0.1 KiB) producer_stall=     0.1ms drops=79 received=1 done=false terminal_blocked=false
+[B burst] bounded(1)+try_send, terminal blocking consumer_delay= 50ms wall=   100.2ms peak_depth=  1 peak_queued=      143 B (   0.1 KiB) producer_stall=    49.6ms drops=79 received=1 done=true terminal_blocked=true
+[B burst] bounded(8)+blocking                    consumer_delay= 50ms wall=  4059.2ms peak_depth=  8 peak_queued=    87516 B (  85.5 KiB) producer_stall=  3657.4ms drops=0 received=80 done=true terminal_blocked=true
+[B burst] unbounded+blocking                     consumer_delay=200ms wall= 16213.4ms peak_depth= 81 peak_queued=   463320 B ( 452.5 KiB) producer_stall=     0.0ms drops=0 received=80 done=true terminal_blocked=false
+[B burst] bounded(1)+try_send, terminal try      consumer_delay=200ms wall=   400.2ms peak_depth=  1 peak_queued=      143 B (   0.1 KiB) producer_stall=     0.1ms drops=79 received=1 done=false terminal_blocked=false
+[B burst] bounded(1)+try_send, terminal blocking consumer_delay=200ms wall=   400.2ms peak_depth=  1 peak_queued=      143 B (   0.1 KiB) producer_stall=   199.3ms drops=79 received=1 done=true terminal_blocked=true
+[B burst] bounded(8)+blocking                    consumer_delay=200ms wall= 16209.6ms peak_depth=  8 peak_queued=    87516 B (  85.5 KiB) producer_stall= 14607.8ms drops=0 received=80 done=true terminal_blocked=true
+[B cadence] producer interval = 20.0 ms/repo (fallback 20ms), consumer 50ms/item
+[B cadence] unbounded+blocking                     wall=  4059.8ms peak_depth= 49 peak_queued=   387816 B ( 378.7 KiB) producer_stall=     0.1ms drops=0 received=80 done=true terminal_blocked=false
+[B cadence] bounded(1)+try_send, terminal try      wall=  1702.6ms peak_depth=  1 peak_queued=    11440 B (  11.2 KiB) producer_stall=     0.2ms drops=47 received=33 done=false terminal_blocked=false
+[B cadence] bounded(1)+try_send, terminal blocking wall=  1707.1ms peak_depth=  1 peak_queued=    11440 B (  11.2 KiB) producer_stall=    46.1ms drops=47 received=33 done=true terminal_blocked=true
+[B cadence] bounded(8)+blocking                    wall=  4062.3ms peak_depth=  8 peak_queued=    87516 B (  85.5 KiB) producer_stall=  2054.5ms drops=0 received=80 done=true terminal_blocked=true
+== Part C: backup snapshots (500ms tick / 120ms ZIP) ==
+[C analytic] N=100: one EngineSnapshot payload ~= 8164 B (8.0 KiB) [rows buffer + heap strings]
+    steady tick cadence 500ms, consumer stall 10s => unbounded depth ~20 snapshots, retained ~163280 B (0.16 MiB)
+    steady tick cadence 500ms, consumer stall 60s => unbounded depth ~120 snapshots, retained ~979680 B (0.93 MiB)
+    steady tick cadence 500ms, bounded(1)+try_send => depth <=1, retained < 8164 B; total cloned volume over 60s stall+run ~ 0.9 MiB (snapshots produced, dropped or not, clone already paid) [analytic: 60000/500 x 8164 B]
+    ZIP phase cadence 120ms, consumer stall 10s => unbounded depth ~83 snapshots, retained ~677612 B (0.65 MiB)
+    ZIP phase cadence 120ms, consumer stall 60s => unbounded depth ~500 snapshots, retained ~4082000 B (3.89 MiB)
+    ZIP phase cadence 120ms, bounded(1)+try_send => depth <=1, retained < 8164 B; total cloned volume over 60s stall+run ~ 3.9 MiB (snapshots produced, dropped or not, clone already paid) [analytic: 60000/120 x 8164 B]
+[C analytic] N=1000: one EngineSnapshot payload ~= 81064 B (79.2 KiB) [rows buffer + heap strings]
+    steady tick cadence 500ms, consumer stall 10s => unbounded depth ~20 snapshots, retained ~1621280 B (1.55 MiB)
+    steady tick cadence 500ms, consumer stall 60s => unbounded depth ~120 snapshots, retained ~9727680 B (9.28 MiB)
+    steady tick cadence 500ms, bounded(1)+try_send => depth <=1, retained < 81064 B; total cloned volume over 60s stall+run ~ 9.3 MiB (snapshots produced, dropped or not, clone already paid) [analytic: 60000/500 x 81064 B]
+    ZIP phase cadence 120ms, consumer stall 10s => unbounded depth ~83 snapshots, retained ~6728312 B (6.42 MiB)
+    ZIP phase cadence 120ms, consumer stall 60s => unbounded depth ~500 snapshots, retained ~40532000 B (38.65 MiB)
+    ZIP phase cadence 120ms, bounded(1)+try_send => depth <=1, retained < 81064 B; total cloned volume over 60s stall+run ~ 38.7 MiB (snapshots produced, dropped or not, clone already paid) [analytic: 60000/120 x 81064 B]
+[C sim] compressed 10x, fixed 1000-row payloads, unbounded vs bounded(1)+try:
+    [C sim] steady 50ms (=500ms real) unbounded+blocking                     peak_depth=  9 peak_queued~1287000 B (1.23 MiB) drops=0 received=24 done=true wall=1207ms
+    [C sim] steady 50ms (=500ms real) bounded(1)+try_send, terminal blocking peak_depth=  1 peak_queued~143000 B (0.14 MiB) drops=8 received=16 done=true wall=1208ms
+    [C sim] ZIP 12ms (=120ms real) unbounded+blocking                     peak_depth= 40 peak_queued~5720000 B (5.46 MiB) drops=0 received=100 done=true wall=1239ms
+    [C sim] ZIP 12ms (=120ms real) bounded(1)+try_send, terminal blocking peak_depth=  1 peak_queued~143000 B (0.14 MiB) drops=39 received=61 done=true wall=1237ms

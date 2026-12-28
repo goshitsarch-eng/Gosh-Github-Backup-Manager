@@ -1,0 +1,31 @@
+prod-A-hw: pid=708502 home=/tmp/muse-4a6a7e216974/goshcap-nrgn872u env_extra={} alive_poll=None
+prod-A-hw: alive=True rc=-15 drivers=['71x /dev/dri/renderD128', '2x /tmp/muse-4a6a7e216974/goshcap-nrgn872u/.cache/mesa_shader_cache/index', '4x /usr/lib64/libEGL.so.1.1.0', '4x /usr/lib64/libEGL_mesa.so.0.0.0', '4x /usr/lib64/libGLdispatch.so.0.0.0', '8x /usr/lib64/libLLVM.so.23.1', '4x /usr/lib64/libvulkan.so.1.4.363', '4x /usr/lib64/libvulkan_aurora.so', '3x /usr/lib64/libvulkan_lvp.so', '4x /usr/lib64/libxcb-dri3.so.0.1.0']
+prod-A-hw: stderr_tail= 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0, 3, 1, 115, 0, 5, 0, 0, 0, 72, 101, 108, 108, 111, 0, 0, 0, 6, 1, 115, 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0])
+[2026-12-28T01:44:34Z INFO  zbus::connection::handshake::common] read_commands; n_commands=1
+[2026-12-28T01:44:34Z INFO  zbus::proxy] {}; task_name="org.a11y.Status proxy caching"
+
+prod-B-sw: pid=708656 home=/tmp/muse-4a6a7e216974/goshcap-doxfrvc3 env_extra={'VK_ICD_FILENAMES': '/usr/share/vulkan/icd.d/lvp_icd.aarch64.json', 'LIBGL_ALWAYS_SOFTWARE': '1', 'GALLIUM_DRIVER': 'llvmpipe'} alive_poll=None
+prod-B-sw: alive=True rc=-15 drivers=['1x /tmp/muse-4a6a7e216974/goshcap-doxfrvc3/.cache/mesa_shader_cache/index', '4x /usr/lib64/libEGL.so.1.1.0', '4x /usr/lib64/libEGL_mesa.so.0.0.0', '4x /usr/lib64/libGLdispatch.so.0.0.0', '8x /usr/lib64/libLLVM.so.23.1', '4x /usr/lib64/libvulkan.so.1.4.363', '3x /usr/lib64/libvulkan_lvp.so', '4x /usr/lib64/libxcb-dri3.so.0.1.0']
+prod-B-sw: stderr_tail= 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0, 3, 1, 115, 0, 5, 0, 0, 0, 72, 101, 108, 108, 111, 0, 0, 0, 6, 1, 115, 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0])
+[2026-12-28T01:44:44Z INFO  zbus::connection::handshake::common] read_commands; n_commands=1
+[2026-12-28T01:44:44Z INFO  zbus::proxy] {}; task_name="org.a11y.Status proxy caching"
+
+diag-empty-A-hw: pid=708802 home=/tmp/muse-4a6a7e216974/goshcap-c091hdx4 env_extra={} alive_poll=None
+diag-empty-A-hw: alive=True rc=-15 drivers=['51x /dev/dri/renderD128', '2x /tmp/muse-4a6a7e216974/goshcap-c091hdx4/.cache/mesa_shader_cache/index', '4x /usr/lib64/libEGL.so.1.1.0', '4x /usr/lib64/libEGL_mesa.so.0.0.0', '4x /usr/lib64/libGLdispatch.so.0.0.0', '8x /usr/lib64/libLLVM.so.23.1', '4x /usr/lib64/libvulkan.so.1.4.363', '4x /usr/lib64/libvulkan_aurora.so', '3x /usr/lib64/libvulkan_lvp.so', '4x /usr/lib64/libxcb-dri3.so.0.1.0']
+diag-empty-A-hw: stderr_tail=
+diag-empty-B-sw: pid=708929 home=/tmp/muse-4a6a7e216974/goshcap-m3wigxft env_extra={'VK_ICD_FILENAMES': '/usr/share/vulkan/icd.d/lvp_icd.aarch64.json', 'LIBGL_ALWAYS_SOFTWARE': '1', 'GALLIUM_DRIVER': 'llvmpipe'} alive_poll=None
+diag-empty-B-sw: alive=True rc=-15 drivers=['1x /tmp/muse-4a6a7e216974/goshcap-m3wigxft/.cache/mesa_shader_cache/index', '4x /usr/lib64/libEGL.so.1.1.0', '4x /usr/lib64/libEGL_mesa.so.0.0.0', '4x /usr/lib64/libGLdispatch.so.0.0.0', '8x /usr/lib64/libLLVM.so.23.1', '4x /usr/lib64/libvulkan.so.1.4.363', '3x /usr/lib64/libvulkan_lvp.so', '4x /usr/lib64/libxcb-dri3.so.0.1.0']
+diag-empty-B-sw: stderr_tail=MESA-EGL: warning: egl: failed to create dri2 screen
+
+prod-C-gl: pid=709086 home=/tmp/muse-4a6a7e216974/goshcap-f6r9pmsd env_extra={'WGPU_BACKEND': 'gl'} alive_poll=None
+prod-C-gl: alive=True rc=-15 drivers=['75x /dev/dri/renderD128', '2x /tmp/muse-4a6a7e216974/goshcap-f6r9pmsd/.cache/mesa_shader_cache/index', '4x /usr/lib64/libEGL.so.1.1.0', '4x /usr/lib64/libEGL_mesa.so.0.0.0', '4x /usr/lib64/libGLdispatch.so.0.0.0', '8x /usr/lib64/libLLVM.so.23.1', '4x /usr/lib64/libvulkan.so.1.4.363', '4x /usr/lib64/libvulkan_aurora.so', '3x /usr/lib64/libvulkan_lvp.so', '4x /usr/lib64/libxcb-dri3.so.0.1.0']
+prod-C-gl: stderr_tail= 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0, 3, 1, 115, 0, 5, 0, 0, 0, 72, 101, 108, 108, 111, 0, 0, 0, 6, 1, 115, 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0])
+[2026-12-28T01:45:14Z INFO  zbus::connection::handshake::common] read_commands; n_commands=1
+[2026-12-28T01:45:14Z INFO  zbus::proxy] {}; task_name="org.a11y.Status proxy caching"
+
+prod-D-vulkan: pid=709210 home=/tmp/muse-4a6a7e216974/goshcap-jahf05nk env_extra={'WGPU_BACKEND': 'vulkan'} alive_poll=None
+prod-D-vulkan: alive=True rc=-15 drivers=['72x /dev/dri/renderD128', '2x /tmp/muse-4a6a7e216974/goshcap-jahf05nk/.cache/mesa_shader_cache/index', '4x /usr/lib64/libEGL.so.1.1.0', '4x /usr/lib64/libEGL_mesa.so.0.0.0', '4x /usr/lib64/libGLdispatch.so.0.0.0', '8x /usr/lib64/libLLVM.so.23.1', '4x /usr/lib64/libvulkan.so.1.4.363', '4x /usr/lib64/libvulkan_aurora.so', '3x /usr/lib64/libvulkan_lvp.so', '4x /usr/lib64/libxcb-dri3.so.0.1.0']
+prod-D-vulkan: stderr_tail= 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0, 3, 1, 115, 0, 5, 0, 0, 0, 72, 101, 108, 108, 111, 0, 0, 0, 6, 1, 115, 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0])
+[2026-12-28T01:45:24Z INFO  zbus::connection::handshake::common] read_commands; n_commands=1
+[2026-12-28T01:45:24Z INFO  zbus::proxy] {}; task_name="org.a11y.Status proxy caching"
+

@@ -1,0 +1,4 @@
+
+---STDERR---
+
+rc=-15 alive_at_10s=True pid=708802 env={}

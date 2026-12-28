@@ -1,0 +1,237 @@
+{
+  "binary": "/home/gosh/github/Gosh-Github-Backup-Manager/target/release/gosh-github-backup-manager",
+  "mode": "startup-default",
+  "arena2": false,
+  "threshold_kib": 102400,
+  "poll_interval_s_nominal": 0.01,
+  "runs": [
+    {
+      "label": "startup-default",
+      "arena2": false,
+      "pid": 776168,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-3bv0nr_a",
+      "threshold_ms": 40.98,
+      "polls": 5,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 176832,
+          "VmHWM": 176832,
+          "VmPeak": 1328688,
+          "Threads": 30
+        },
+        "smaps_rollup_kib": {
+          "aaab39fd0000-ffffc29ec000 ---p 00000000 00": 0,
+          "Rss": 126768,
+          "Pss": 107668,
+          "Pss_Dirty": 57170,
+          "Pss_Anon": 56848,
+          "Pss_File": 50497,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22064,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 57152,
+          "Referenced": 126768,
+          "Anonymous": 56848,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    },
+    {
+      "label": "startup-default",
+      "arena2": false,
+      "pid": 776206,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-mowg479m",
+      "threshold_ms": 51.83,
+      "polls": 6,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 176880,
+          "VmHWM": 176880,
+          "VmPeak": 1328848,
+          "Threads": 30
+        },
+        "smaps_rollup_kib": {
+          "aaab92c00000-ffffdb564000 ---p 00000000 00": 0,
+          "Rss": 126816,
+          "Pss": 107748,
+          "Pss_Dirty": 57250,
+          "Pss_Anon": 56928,
+          "Pss_File": 50497,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22032,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 57232,
+          "Referenced": 126816,
+          "Anonymous": 56928,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    },
+    {
+      "label": "startup-default",
+      "arena2": false,
+      "pid": 776330,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-1vxcv67z",
+      "threshold_ms": 54.66,
+      "polls": 6,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 176656,
+          "VmHWM": 176656,
+          "VmPeak": 1328736,
+          "Threads": 30
+        },
+        "smaps_rollup_kib": {
+          "aaab89900000-fffff851c000 ---p 00000000 00": 0,
+          "Rss": 126592,
+          "Pss": 107524,
+          "Pss_Dirty": 57026,
+          "Pss_Anon": 56704,
+          "Pss_File": 50497,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22032,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 57008,
+          "Referenced": 126592,
+          "Anonymous": 56704,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    },
+    {
+      "label": "startup-default",
+      "arena2": false,
+      "pid": 776412,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-y2hn0n39",
+      "threshold_ms": 41.45,
+      "polls": 5,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 176960,
+          "VmHWM": 176960,
+          "VmPeak": 1263376,
+          "Threads": 28
+        },
+        "smaps_rollup_kib": {
+          "aaaaed080000-fffff5db8000 ---p 00000000 00": 0,
+          "Rss": 126896,
+          "Pss": 107796,
+          "Pss_Dirty": 57298,
+          "Pss_Anon": 56976,
+          "Pss_File": 50497,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22064,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 57280,
+          "Referenced": 126896,
+          "Anonymous": 56976,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    },
+    {
+      "label": "startup-default",
+      "arena2": false,
+      "pid": 776447,
+      "home": "/tmp/muse-4a6a7e216974/gosh-startup-home-tjsxzzpk",
+      "threshold_ms": 61.6,
+      "polls": 7,
+      "exceeded": true,
+      "settle_1s": {
+        "status": {
+          "VmRSS": 179088,
+          "VmHWM": 179088,
+          "VmPeak": 1317520,
+          "Threads": 31
+        },
+        "smaps_rollup_kib": {
+          "aaaae79c0000-ffffc1088000 ---p 00000000 00": 0,
+          "Rss": 129024,
+          "Pss": 109955,
+          "Pss_Dirty": 59458,
+          "Pss_Anon": 59136,
+          "Pss_File": 50496,
+          "Pss_Shmem": 322,
+          "Shared_Clean": 22032,
+          "Shared_Dirty": 64,
+          "Private_Clean": 47488,
+          "Private_Dirty": 59440,
+          "Referenced": 129024,
+          "Anonymous": 59136,
+          "KSM": 0,
+          "LazyFree": 0,
+          "AnonHugePages": 0,
+          "ShmemPmdMapped": 0,
+          "FilePmdMapped": 0,
+          "Shared_Hugetlb": 0,
+          "Private_Hugetlb": 0,
+          "Swap": 0,
+          "SwapPss": 0,
+          "Locked": 0
+        }
+      },
+      "alive": true
+    }
+  ],
+  "summary": {
+    "n": 5,
+    "median_ms": 51.83,
+    "min_ms": 40.98,
+    "max_ms": 61.6,
+    "values_ms": [
+      40.98,
+      51.83,
+      54.66,
+      41.45,
+      61.6
+    ]
+  }
+}

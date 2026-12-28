@@ -1,0 +1,10 @@
+71x /dev/dri/renderD128
+2x /tmp/muse-4a6a7e216974/goshcap-nrgn872u/.cache/mesa_shader_cache/index
+4x /usr/lib64/libEGL.so.1.1.0
+4x /usr/lib64/libEGL_mesa.so.0.0.0
+4x /usr/lib64/libGLdispatch.so.0.0.0
+8x /usr/lib64/libLLVM.so.23.1
+4x /usr/lib64/libvulkan.so.1.4.363
+4x /usr/lib64/libvulkan_aurora.so
+3x /usr/lib64/libvulkan_lvp.so
+4x /usr/lib64/libxcb-dri3.so.0.1.0

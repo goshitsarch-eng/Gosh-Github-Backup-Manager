@@ -1,0 +1,19 @@
+| t | VmRSS MiB med (min–max) | VmHWM MiB | smaps Rss MiB | PSS MiB | PrivClean+PrivDirty MiB* | Threads |
+| 5s | 168.3 (162.9–170.2) | 171.5 (166.9–173.6) | 125.6 (120.6–128.2) | 106.1 (101.0–108.6) | 103.0 (97.7–105.3) | 32 (28–37) |
+| 10s | 168.2 (162.9–170.1) | 171.5 (166.9–173.6) | 125.6 (120.6–128.2) | 106.1 (101.1–108.6) | 103.0 (98.0–105.3) | 32 (28–37) |
+| 30s | 167.1 (145.8–168.9) | 171.5 (166.9–173.6) | 125.5 (120.6–127.0) | 105.7 (93.5–106.2) | 102.5 (77.5–103.0) | 32 (28–37) |
+| 60s | 167.1 (145.6–168.5) | 171.5 (166.9–173.6) | 125.3 (120.4–126.6) | 105.6 (93.2–106.2) | 102.3 (77.2–103.0) | 32 (28–37) |
+
+Per-run 60s detail (kB):
+run1 VmRSS 171104 VmHWM 176992 VmSize 1249456 Rss 128192 Pss 108216 PrivClean 47040 PrivDirty 57936 SharedClean 23152 Anon 57632 Swap 0 gap 42912
+run2 VmRSS 149072 VmHWM 175568 VmSize 1217104 Rss 128272 Pss 108121 PrivClean 46384 PrivDirty 58368 SharedClean 23456 Anon 58064 Swap 3488 gap 20800
+run3 VmRSS 171856 VmHWM 177760 VmSize 1482208 Rss 128944 Pss 108792 PrivClean 46384 PrivDirty 59040 SharedClean 23456 Anon 58736 Swap 0 gap 42912
+run4 VmRSS 166656 VmHWM 170912 VmSize 1448128 Rss 123264 Pss 103145 PrivClean 46512 PrivDirty 53264 SharedClean 23424 Anon 52960 Swap 0 gap 43392
+run5 VmRSS 172560 VmHWM 174656 VmSize 1348848 Rss 129648 Pss 95446 PrivClean 18064 PrivDirty 61024 SharedClean 50496 Anon 60720 Swap 0 gap 42912
+
+Idle CPU % per interval (5-10s,10-30s,30-60s):
+run1 [0.0, 0.0, 0.033] ticks@5s ut+st= 9 ticks@60s= 10
+run2 [0.2, 0.0, 0.0] ticks@5s ut+st= 15 ticks@60s= 16
+run3 [0.0, 0.0, 0.0] ticks@5s ut+st= 20 ticks@60s= 20
+run4 [0.0, 0.0, 0.0] ticks@5s ut+st= 19 ticks@60s= 19
+run5 [0.0, 0.0, 0.0] ticks@5s ut+st= 20 ticks@60s= 20

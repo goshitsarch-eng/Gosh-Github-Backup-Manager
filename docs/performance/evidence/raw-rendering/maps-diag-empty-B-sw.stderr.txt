@@ -1,0 +1,5 @@
+
+---STDERR---
+MESA-EGL: warning: egl: failed to create dri2 screen
+
+rc=-15 alive_at_10s=True pid=708929 env={'VK_ICD_FILENAMES': '/usr/share/vulkan/icd.d/lvp_icd.aarch64.json', 'LIBGL_ALWAYS_SOFTWARE': '1', 'GALLIUM_DRIVER': 'llvmpipe'}
