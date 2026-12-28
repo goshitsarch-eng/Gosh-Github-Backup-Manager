@@ -109,7 +109,7 @@ Blocked.
 | F53 | Non-object `settings` is treated as empty (then defaulted); missing file = fresh profile | `store.gd` | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
 | F54 | Settings screen: theme picker (system/light/dark, applies + persists immediately), Notifications toggle, default-folder display + Browse, signed-in-as, Clear backup history (confirm; files on disk untouched), Disconnect | `main.gd` `_settings`; `src/pages/settings.rs` | `gosh-app` pages/settings | e2e (theme retained ×3, clear history) | Verified | |
 | F55 | Theme `system` follows the OS light/dark appearance; explicit light/dark override it; Godot palette values are the visual reference (see design tokens) | `main.gd` `colors` | `gosh-app` theme tokens | visual (both themes) | Verified | |
-| F56 | `autoBackup` settings data round-trips unchanged; no scheduler exists (documented original limitation) | `store.gd`; README | `gosh-core` profile | unit | Tested | gosh-core unit tests (31 passing)|
+| F56 | `autoBackup` settings data round-trips unchanged; GPUI adds a working in-app scheduler (post-migration feature, beyond original) | `store.gd`; README | `gosh-core` profile + `gosh-app` scheduler | unit + interaction | Tested | `auto_backup_due_logic`, interaction test `backup_preset_preview_verify_and_auto_settings` |
 | F57 | Notifications toggle persists. **Intentional completion**: original never notified; GPUI build sends a best-effort OS notification when a backup finishes if enabled | `main.gd` `_settings` (inert) | `gosh-services` notify | manual | Implemented | |
 
 ## Application shell
@@ -159,3 +159,47 @@ from the GPUI build is parity, not omission.
   reproduced.
 - F26 precision: the empty-result text comes from the iced
   original; the Godot build shows a blank tree.
+
+## Final fix pass (2026-12-27)
+
+No statuses were raised in this pass; the entries below record
+freshly executed evidence and defect fixes on the then-current
+tree. The full workspace suite was executed on the host:
+80 tests passing (43 gosh-core, 21 gosh-services unit, 8
+gosh-services e2e, 8 gosh-app GPUI interaction), with
+`cargo fmt --check`, `cargo clippy --workspace --all-targets --
+-D warnings`, and a release build all green — this supersedes the
+earlier "source-inspected only, not executed on this host" notes
+for the close-out security fixes.
+
+- Security/robustness fixes with new executed tests: redacted
+  `Debug` for `Profile` (token can no longer appear in a stray
+  `{:?}`), 32 MiB cap on HTTP response bodies (F09), IPv6-loopback
+  endpoint overrides now honoured, git hook/fsmonitor pinning and
+  a cancellable git runner so Stop kills a hung clone instead of
+  waiting for it (F38/F63), token removed from local git probes,
+  fsync of the finished ZIP and of profile/ZIP parent directories,
+  prior-archive skipping narrowed to the destination root so
+  repository content named `*-backup-*.zip` is archived again,
+  verify details strip URL userinfo, restore rejects unsafe
+  repository folder names.
+- UI fixes: failures render in a dedicated danger colour (page
+  feedback via a new error flag on every message site, Failed
+  progress rows, non-OK verify rows) instead of the success
+  accent; grid-view checkbox and name are keyboard-operable
+  (tab stop + Enter/Space, matching the table); each `TextInput`
+  now renders with a unique element id and reversed IME ranges
+  are clamped instead of panicking (new GPUI test); the confirm
+  dialog traps Tab between Cancel/OK (F62); dropdown options
+  accept ArrowUp/ArrowDown; auth-method tabs are disabled while a
+  login is in flight so a stray click cannot silently abort it
+  (F01/F03); server-supplied links open only when `https://`
+  (F03/F08).
+- Still not proven (unchanged): native dark-theme captures,
+  minimum window size under the captured X11 WM, the
+  close-during-backup dialog (both capture attempts are black
+  frames), folder-picker portal, browser open, packaged
+  install/upgrade/uninstall, Windows/macOS runtime, real
+  GPU/DPI/multi-monitor, and a real GitHub account pass.
+  Several screenshot baselines predate the current layouts and
+  need recapture before they can support Verified claims.

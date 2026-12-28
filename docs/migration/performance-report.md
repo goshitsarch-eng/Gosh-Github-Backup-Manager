@@ -67,3 +67,12 @@ hardware.
    virtualized list is designed for this but only 101 fixture
    repositories were exercised here.
 3. High-DPI (125–200 %) frame cost on real displays.
+
+## Close-out re-measure (2026-12-27)
+
+Prebuilt release binary on this Linux host (no Rust toolchain here,
+so not rebuilt after the close-out source edits): size 32,780,992
+bytes (31 MiB); three bounded 4 s launches under `/usr/bin/time`,
+maximum RSS 164,368 / 163,168 / 168,080 KB (~160-164 MiB), process
+still running at each bound (GUI stayed up). Idle-CPU and
+first-frame timing were not re-measured in close-out.

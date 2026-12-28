@@ -14,11 +14,17 @@ Godot application (and previously by the iced version):
   `backup_history` (array). Keys inside `settings`,
   `defaultBackupOptions` and history entries keep the original
   camelCase spelling (`defaultBackupLocation`, `repoCount`, …).
-- Unknown fields written by either version are preserved
-  round-trip (flattened maps), so upgrading and downgrading between
-  the Godot and Rust builds does not drop settings. `autoBackup`
-  (present in the schema, never acted on by any shipped UI) is
-  preserved verbatim.
+- Unknown fields are preserved round-trip at the levels backed by
+  flattened maps: the document root, `settings`,
+  `defaultBackupOptions`, and object-valued history entries. That
+  covers well-formed Godot profiles, so upgrading and downgrading
+  between the Godot and Rust builds does not drop settings.
+  Inside the modeled sub-structures the Rust types win: unknown
+  keys inside `filterPresets`/`backupPresets` entries are dropped
+  (nameless filter presets are dropped entirely), `repoColumns`
+  is filtered to known columns, non-object history entries become
+  `{}`, and `autoBackup`'s known fields are type-coerced on load
+  rather than preserved byte-for-byte.
 
 Compatibility tests: `gosh-core` profile serialization tests pin the
 Godot shape (camelCase keys, defaults, partial documents), and
@@ -60,17 +66,25 @@ not part of this migration.
   the Godot `backup.gd` update path) only after verifying the
   folder is a checkout of the expected repository and bareness;
   unrelated user folders are never deleted.
-- ZIP archives cover the whole destination folder with the
-  original exclusion rule (`.git` excluded for full clones, kept
-  for mirrors) and are written to a temporary file first.
+- ZIP archives cover the whole destination folder and are
+  written to a temporary file first. Only the user's exclude
+  patterns apply (defaults: `node_modules`, `.DS_Store`,
+  `Thumbs.db`) — `.git` directories are therefore included for
+  full clones unless the user adds a `.git` pattern, exactly as
+  in the Godot build. Prior `<owner>-backup-<date>.zip` files at
+  the destination root are skipped so archives never nest.
 
 ## Upgrade / downgrade procedure
 
 1. Quit the running version.
 2. Install the new build. The profile and backups are picked up
    in place; no migration step runs and none is needed.
-3. To roll back, reinstall the previous build. Because the format
-   is shared, settings, history and the token remain valid.
+3. To roll back to the Godot build, reinstall it. Because the
+   format is shared, settings, history and the token remain valid.
+   Rolling back to the retired iced build is weaker: its loader
+   silently replaces the whole profile with defaults on any type
+   mismatch, so a Godot-shaped profile can be lost by an
+   iced downgrade + save. Back up the profile file first.
 
 ## Tested scenarios
 

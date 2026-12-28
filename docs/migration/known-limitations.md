@@ -11,7 +11,7 @@ same in the Godot original and were preserved for parity.
    installed or launched there. Packaged install/upgrade/uninstall
    was not tested on any platform.
 2. **No native-input GUI pass.** Clicks, typing, dropdowns and
-   dialogs are exercised through GPUI's test platform (7
+   dialogs are exercised through GPUI's test platform (8
    interaction tests), and every page is screenshot-proven, but
    native desktop input, the folder-picker portal and
    close-during-backup have not been driven end-to-end on a real
@@ -39,14 +39,14 @@ same in the Godot original and were preserved for parity.
 - `settings.notifications` ("Notifications" checkbox) was inert in
   both originals; it now sends a best-effort OS notification when
   a backup finishes (F57 — an intentional completion, Linux
-  `notify-send` only; Windows/macOS are currently no-ops).
+  `notify-send` on Linux and `osascript` on macOS; Windows is currently a no-op, so the Notifications toggle has no effect there).
 
 ## Inherited limitations kept for compatibility
 
 - The token is stored in the plaintext JSON profile (file `0600`
   on Unix) *(inherited)*. OS-keychain storage would break
   downgrade compatibility; it is future work.
-- `settings.autoBackup` round-trips but no scheduler exists
+- `settings.autoBackup` is implemented by a 60 s in-app scheduler (`check_auto_backup`); it only runs while the app is open (supersedes the earlier 'no scheduler' note), and a due backup that fails validation re-fires each minute
   *(inherited — the flag never had behavior in any version)*.
 - Backups require the system `git` CLI (≥2.31 for
   `--config-env`) *(inherited design)*.
@@ -63,10 +63,25 @@ same in the Godot original and were preserved for parity.
   unverified.
 - The endpoint override env vars (`GOSH_GITHUB_API_ROOT`,
   `GOSH_GITHUB_DEVICE_ROOT`) exist for the test fixture and
-  GitHub Enterprise; a token is sent to whatever root is
-  configured, so they should only be set deliberately.
+  GitHub Enterprise. Only `https://` roots and loopback
+  `http://` roots are honoured (anything else falls back to
+  github.com), but any honoured root receives the token, so they
+  should only be set deliberately.
 - Text fields are single-line only, as in the original (all
   original inputs were single-line).
+- Remaining UI gaps from the final review, deliberately not
+  papered over: dropdowns do not dismiss on click-outside and an
+  open menu can overlap controls beneath it (Escape/toggle/pick
+  close it); the repository detail drawer does not move or trap
+  keyboard focus; repo lists have no arrow-key navigation (Tab
+  walks each row); failure details are a single truncated line
+  in the progress/verify tables; the fixed-column tables clip
+  (no horizontal scroll) if a window manager allows the window
+  below the 800x600 minimum; several screenshot baselines
+  predate the current layouts and two evidence pairs are
+  byte-identical duplicates, so they cannot support Verified
+  claims until recaptured. Auto-backup time still commits only
+  on Enter, as its label states.
 - Hand-edited profiles with mis-typed values under known keys
   (e.g. a numeric `theme`) are normalized to defaults on first
   save; unknown keys and all well-typed values round-trip

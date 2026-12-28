@@ -22,10 +22,59 @@ acceptance verdict below. Baseline tag
 
 ## Open risks / blockers
 
-- Dev host (Fedora 45 remix, aarch64) has no compiler and no sudo;
-  builds happen in a toolbox/container and in CI. GUI runs use the
-  host Wayland session.
+- Dev host (Fedora 45 remix, aarch64) originally had no compiler
+  and no sudo; builds happened in a toolbox/container and in CI.
+  As of the final fix pass the host also has a user-local pinned
+  Rust 1.101.0 toolchain (rustup + Zig `cc` + an RPM-extracted
+  `-devel` sysroot), enough for the full gate suite; CI remains
+  the reference. GUI runs use the host Wayland session.
 - GPUI 0.3.0 is pre-1.0; APIs are verified against the vendored crate
   source at build time, never from memory.
 - Context7 MCP was registered for future sessions (user sign-in
   pending); this session uses gpui.rs + vendored sources.
+
+## Close-out (2026-12-27)
+
+Independent audit + Lead Implementer pass: fixed the three High
+security findings (git transport + clone-URL allowlists, endpoint
+override restriction, OAuth Debug redaction + token-input clearing),
+the stale-palette and ZIP-nesting defects, and the update/verify
+remote-normalization mismatch; added 6 tests (73 total in source).
+At that point the host had no Rust toolchain, so the new/changed
+Rust code was uncompiled here — superseded by the final fix pass
+below, which executed the full suite locally. Verdict remains
+INCOMPLETE: Windows/macOS runtime, real GPU/DPI/multi-monitor,
+real GitHub account, folder-picker portal, and close-during-backup
+dialog are still unproven. Changes left uncommitted for human review.
+
+## Final fix pass (2026-12-27)
+
+Installed the pinned Rust 1.101.0 toolchain on the host (Zig `cc`
+as linker/C compiler, distribution `-devel` RPMs extracted to a
+user-local sysroot for GPUI's system libraries — no system
+packages changed) and executed every gate on the final tree:
+`cargo fmt --check` clean, `cargo clippy --workspace
+--all-targets -- -D warnings` clean, `cargo test --workspace`
+80/80 passing (43 core + 21 services unit + 8 e2e + 8 GPUI),
+`cargo build --release` produced a 32,829,200-byte binary. The
+tree passed 73/73 before any fix-pass edit, closing the reviews'
+critical uncompiled-code gate.
+
+Review findings fixed (details in `feature-parity-matrix.md`,
+"Final fix pass"): grid-view keyboard operability, danger colour
+for errors/failed rows, confirm-dialog Tab trap, unique text-input
+element ids + IME range clamp, auth tabs locked during login,
+dropdown arrow keys, https-only external links; `Profile` Debug
+redaction, HTTP body cap, IPv6-loopback override fix, git
+hooks/fsmonitor pinning, cancellable git child (Stop now kills a
+hung clone), token-free local git probes, ZIP/profile fsync
+hardening, root-only prior-archive skipping, restore folder-name
+validation, verify-remote redaction; corrected
+`data-compatibility.md` (.git/unknown-key claims) and
+`future-goshui-integration.md` (builder locations). Seven tests
+added. Not fixed, honestly remaining: dropdown click-outside and
+hit-test overlap, detail-drawer focus management, stale/duplicate
+screenshot baselines (user evidence files preserved untouched),
+table overflow below minimum size, and every native-runtime
+blocker in `known-limitations.md`. Verdict stays INCOMPLETE.
+All changes left uncommitted for human review.
