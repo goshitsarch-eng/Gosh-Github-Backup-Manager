@@ -30,7 +30,7 @@ zero accessibility semantics, and a layer of packaging/CI rot
 deb/rpm as written, a Windows-red test suite).
 
 All confirmed P1/P2 items are fixed with regression tests; the
-final state is **98 tests green** in both debug and optimized
+final state is **99 tests green** in both debug and optimized
 profiles, `fmt`/`clippy -D warnings` clean, release build
 succeeding, idle resource use unchanged (0.0 % CPU, flat memory
 across 20 s × 5 launches), and every pre-existing feature intact.
@@ -67,7 +67,7 @@ O(n) render-path dropdown sources.
 
 ## Testing summary
 
-- Tests: **85 → 98** (+13 net), all passing debug and
+- Tests: **85 → 99** (+14 net), all passing debug and
   `--profile release-test`; `cargo test --release` click-test
   limitation root-caused to GPUI and given a proper profile.
 - New tests are listed in `TEST-RESULTS.md`; each defect-class
@@ -85,14 +85,20 @@ O(n) render-path dropdown sources.
 
 ## Repository status
 
-- Baseline: `9c95ced` → Final: `120de1a` (+ this docs commit)
-- Commits created: 10 (+ this one), all on `main`, pushed to
-  `origin/main` (`goshitsarch-eng/Gosh-Github-Backup-Manager`),
+- Baseline: `9c95ced` → Final code commit: `fbf4ae3` (this
+  report's status update lands in a trailing docs commit).
+- Commits created: 11 (+ trailing docs), all on `main`, pushed
+  to `origin/main` (`goshitsarch-eng/Gosh-Github-Backup-Manager`),
   no force-push, working tree clean.
-- CI: run `52221198316` — RESULT PENDING AT WRITE TIME (updated
-  in the mission chat report; the previous run's only failure
-  was the pre-existing Windows `ext_transport_is_blocked` test,
-  fixed in `120de1a`).
+- CI: run `52222040823` on `fbf4ae3` — **all 7 jobs green**
+  (Linux x86_64 + arm64 fmt/clippy/test/release, Windows x86_64
+  build+test, Windows ARM64 cross-check, macOS Apple Silicon
+  build+test + Intel check, cargo audit + deny, security
+  audit). Two earlier audit-push runs failed and were fixed in
+  the open: `52221198316` (Windows test-scheduler abort from
+  the first coverage-thread design + macOS APFS fixture), and
+  the pre-existing Windows `ext_transport_is_blocked` failure
+  already red at the baseline.
 - Dependabot (newly configured) opened PRs #6–#8 (actions bumps,
   getrandom 0.4): left open for normal review — intentionally
   not merged inside this mission. GitHub reports 15 Dependabot

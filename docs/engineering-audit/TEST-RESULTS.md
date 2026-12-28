@@ -12,7 +12,7 @@ $ cargo fmt --all -- --check
 $ cargo clippy --workspace --all-targets --locked -- -D warnings
     Finished `dev` profile (no warnings)
 $ cargo test --workspace --locked
-test result: ok. 10 passed   (gosh-app interaction)
+test result: ok. 11 passed   (gosh-app interaction)
 test result: ok. 51 passed   (gosh-core)
 test result: ok. 25 passed   (gosh-services unit)
 test result: ok.  8 passed   (migration_e2e)
@@ -26,11 +26,11 @@ $ cargo doc --workspace --no-deps
     Generated (no warnings)
 ```
 
-Total: **98 tests** (baseline 85; +13 net: core +7, services +4,
-app +2). Zero failures, zero ignored. `cargo audit`/`cargo deny`
+Total: **99 tests** (baseline 85; +14 net: core +7, services +4,
+app +3). Zero failures, zero ignored. `cargo audit`/`cargo deny`
 are not installed locally; they run as the CI `audit-licenses`
-job (existing `RUSTSEC-2026-0194` ignore documented in
-`.cargo/audit.toml`).
+job — green in run `52222040823` (existing `RUSTSEC-2026-0194`
+ignore documented in `.cargo/audit.toml`).
 
 ## Regression tests added by this audit
 
@@ -47,8 +47,9 @@ job (existing `RUSTSEC-2026-0194` ignore documented in
 - `archive::non_utf8_filenames_are_archived_not_fatal`
 - `backup::normalize_remote_unifies_update_and_verify` (extended)
 - e2e: pre-cancelled `fetch_account`; restore origin assertion
-- `app::keyboard_activation_toggles_once` (new), 
-  `app::auto_backup_preserves_user_selection` (new)
+- `app::keyboard_activation_toggles_once`,
+  `app::auto_backup_preserves_user_selection`,
+  `app::coverage_scan_applies_asynchronously` (all new)
 
 Each defect-class test was first run against the unfixed code:
 two hard panics (filter/format overflows), one wrong-behavior
