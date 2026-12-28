@@ -325,12 +325,12 @@ fn rejected_pat_and_pagination() {
     let fixture = start_fixture();
 
     let bad = GitHubClient::with_roots("invalid-fixture", &fixture.root, &fixture.root);
-    let error = fetch_account(&bad).unwrap_err();
+    let error = fetch_account(&bad, &std::sync::atomic::AtomicBool::new(false)).unwrap_err();
     assert!(error.contains("401"), "expected 401 feedback, got: {error}");
     assert!(error.contains("Bad credentials"));
 
     let client = GitHubClient::with_roots(TOKEN, &fixture.root, &fixture.root);
-    let account = fetch_account(&client).unwrap();
+    let account = fetch_account(&client, &std::sync::atomic::AtomicBool::new(false)).unwrap();
     assert_eq!(account.user.login, "fixture");
     assert_eq!(account.repos.len(), 101, "two pages: 100 + 1");
     assert!(account.warnings.is_empty(), "{:?}", account.warnings);
@@ -356,7 +356,20 @@ fn oauth_device_flow_pending_then_token() {
 
     // The issued token then loads the account (Godot: _oauth -> login).
     let authed = GitHubClient::with_roots(TOKEN, &fixture.root, &fixture.root);
-    assert_eq!(fetch_account(&authed).unwrap().user.login, "fixture");
+    assert_eq!(
+        fetch_account(&authed, &std::sync::atomic::AtomicBool::new(false))
+            .unwrap()
+            .user
+            .login,
+        "fixture"
+    );
+
+    // A pre-cancelled load stops before any request is made.
+    let cancelled = std::sync::atomic::AtomicBool::new(true);
+    assert_eq!(
+        fetch_account(&authed, &cancelled).unwrap_err(),
+        "Cancelled."
+    );
 }
 
 #[test]

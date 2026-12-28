@@ -1512,7 +1512,7 @@ impl AppView {
             }
             if self.snapshot.running {
                 if self.backup_cancel_requested() {
-                    detail = "Stopping after active clones finish…".to_string();
+                    detail = "Stopping active clones…".to_string();
                 }
                 let elapsed = if self.snapshot.started_millis > 0 {
                     ((now_unix_millis() - self.snapshot.started_millis) / 1000).max(0)
@@ -1919,7 +1919,7 @@ impl AppView {
             )
             .child(self.label(last_run_text, 14.0, p.muted))
             .child(self.label(
-                "Uses your default folder and the Backup page options; runs for every repository.",
+                "Uses your default folder and default backup options; runs for every repository.",
                 13.5,
                 p.muted,
             ));

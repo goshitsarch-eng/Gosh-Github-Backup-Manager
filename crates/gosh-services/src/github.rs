@@ -7,6 +7,7 @@ use crate::ServiceResult;
 use crate::http::GitHubClient;
 use gosh_core::types::{GitHubEvent, GitHubOrg, GitHubRepo, GitHubUser};
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccountSection {
@@ -62,8 +63,15 @@ fn parse_array<T: serde::de::DeserializeOwned>(value: &Value) -> Option<Vec<T>> 
 
 /// Loads the whole account. `Err` carries the user-facing text for a
 /// failed identity request; section failures are reported inside the
-/// returned `Account`.
-pub fn fetch_account(client: &GitHubClient) -> ServiceResult<Account> {
+/// returned `Account`. `cancel` is polled between requests (each
+/// individual request is bounded by the 30 s HTTP timeout) so a
+/// superseded login does not keep paging through a large account
+/// on a detached worker thread.
+pub fn fetch_account(client: &GitHubClient, cancel: &AtomicBool) -> ServiceResult<Account> {
+    let cancelled = || cancel.load(Ordering::Relaxed);
+    if cancelled() {
+        return Err("Cancelled.".to_string());
+    }
     let api = &client.api_root;
     let user_value = client.request_json(&format!("{api}/user"), None)?;
     let has_login = user_value
@@ -90,6 +98,9 @@ pub fn fetch_account(client: &GitHubClient) -> ServiceResult<Account> {
     let mut repos: Vec<GitHubRepo> = Vec::new();
     let mut page = 1u32;
     loop {
+        if cancelled() {
+            return Err("Cancelled.".to_string());
+        }
         if page > MAX_REPO_PAGES {
             account.unavailable.push(AccountSection::Repos);
             account
@@ -127,6 +138,9 @@ pub fn fetch_account(client: &GitHubClient) -> ServiceResult<Account> {
         }
     }
 
+    if cancelled() {
+        return Err("Cancelled.".to_string());
+    }
     let login_encoded = percent_encode(&account.user.login);
     for (section, path) in [
         (AccountSection::Orgs, "/user/orgs?per_page=100".to_string()),

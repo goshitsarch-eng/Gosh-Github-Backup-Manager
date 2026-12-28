@@ -104,7 +104,7 @@ impl ConfirmKind {
         match self {
             Self::Disconnect => "This removes the saved token from this computer.",
             Self::ClearHistory => "Local backups will stay on disk.",
-            Self::StopAndQuit => "Active clones will finish before the application closes.",
+            Self::StopAndQuit => "Active clones will be stopped; incomplete clones are discarded.",
         }
     }
 }
@@ -207,6 +207,10 @@ pub struct AppView {
     /// Repo ids with a local backup at the current destination
     /// (coverage scan; see `refresh_coverage`).
     pub(crate) backed_up: std::collections::HashSet<i64>,
+    /// Bumped on every coverage-scan request; scan results from an
+    /// older generation are discarded so background filesystem
+    /// probing can never overwrite newer state.
+    coverage_generation: u64,
     pub(crate) backup_preset_name_input: Entity<TextInput>,
     pub(crate) show_save_backup_preset: bool,
     pub(crate) applied_backup_preset: Option<String>,
@@ -227,6 +231,11 @@ pub struct AppView {
     pub(crate) feedback_error: bool,
     pub(crate) busy: bool,
     auth_generation: u64,
+    /// Cancellation flag for the in-flight account load; replaced
+    /// (and the old one set) whenever the auth generation bumps,
+    /// so a superseded login stops paging instead of running to
+    /// completion on its detached worker thread.
+    auth_cancel: Arc<std::sync::atomic::AtomicBool>,
     pub(crate) auth_method: AuthMethod,
     current_token: String,
     pub(crate) account: Option<Account>,
@@ -294,6 +303,7 @@ impl AppView {
             applied_preset: None,
             detail: None,
             backed_up: std::collections::HashSet::new(),
+            coverage_generation: 0,
             backup_preset_name_input,
             show_save_backup_preset: false,
             applied_backup_preset: None,
@@ -311,6 +321,7 @@ impl AppView {
             feedback_error,
             busy: false,
             auth_generation: 0,
+            auth_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             auth_method: AuthMethod::Token,
             current_token: String::new(),
             account: None,
@@ -372,7 +383,7 @@ impl AppView {
             |this, input, event: &InputEvent, cx| {
                 if *event == InputEvent::Changed {
                     this.options.destination = input.read(cx).text();
-                    this.refresh_coverage();
+                    this.refresh_coverage(cx);
                     this.recompute_filtered();
                     cx.notify();
                 }
@@ -802,7 +813,7 @@ impl AppView {
     pub(crate) fn go(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         self.page = page;
         if matches!(page, Page::Repositories | Page::Dashboard) {
-            self.refresh_coverage();
+            self.refresh_coverage(cx);
             self.recompute_filtered();
         }
         self.set_feedback(String::new(), false);
@@ -847,14 +858,36 @@ impl AppView {
     }
 
     /// Re-scan which repositories already have a local backup at
-    /// the current destination (cheap `stat` per planned path).
-    pub(crate) fn refresh_coverage(&mut self) {
-        let options = self.options.clone();
-        let ids = match self.account.as_ref() {
-            Some(account) => gosh_core::plan::backed_up_ids(&account.repos, &options),
-            None => std::collections::HashSet::new(),
+    /// the current destination (`stat`s per planned path). Runs on
+    /// a worker thread: this fires on every destination keystroke,
+    /// and filesystem probing (especially on slow or network
+    /// mounts) must never block the UI thread. Results apply only
+    /// if no newer scan was requested in the meantime.
+    pub(crate) fn refresh_coverage(&mut self, cx: &mut Context<Self>) {
+        self.coverage_generation += 1;
+        let generation = self.coverage_generation;
+        let Some(account) = self.account.as_ref() else {
+            self.backed_up = std::collections::HashSet::new();
+            return;
         };
-        self.backed_up = ids;
+        let repos = account.repos.clone();
+        let options = self.options.clone();
+        let (tx, rx) = async_channel::bounded(1);
+        std::thread::spawn(move || {
+            let ids = gosh_core::plan::backed_up_ids(&repos, &options);
+            let _ = tx.send_blocking(ids);
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(ids) = rx.recv().await else { return };
+            let _ = this.update(cx, |this, cx| {
+                if generation == this.coverage_generation {
+                    this.backed_up = ids;
+                    this.recompute_filtered();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     fn rebuild_repo_index(&mut self) {
@@ -867,20 +900,29 @@ impl AppView {
         self.recompute_filtered();
     }
 
+    /// Bumps the auth generation and cancels any in-flight
+    /// account load from the previous generation.
+    fn bump_auth_generation(&mut self) -> u64 {
+        self.auth_cancel.store(true, Ordering::Relaxed);
+        self.auth_cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.auth_generation += 1;
+        self.auth_generation
+    }
+
     pub fn start_login(&mut self, raw: String, window: &mut Window, cx: &mut Context<Self>) {
         let token = raw.trim().to_string();
         if token.is_empty() || self.busy {
             return;
         }
         self.busy = true;
-        self.auth_generation += 1;
-        let generation = self.auth_generation;
+        let generation = self.bump_auth_generation();
         self.set_feedback("Loading your GitHub account…".to_string(), false);
 
         let (tx, rx) = async_channel::bounded(1);
         let client = GitHubClient::from_env(&token);
+        let cancel = Arc::clone(&self.auth_cancel);
         std::thread::spawn(move || {
-            let result = fetch_account(&client);
+            let result = fetch_account(&client, &cancel);
             let _ = tx.send_blocking(result);
         });
 
@@ -928,8 +970,8 @@ impl AppView {
                     account.inherit_unavailable_from(previous);
                 }
                 let warnings = account.warnings.join("\n");
-                self.selected
-                    .retain(|id| account.repos.iter().any(|repo| &repo.id == id));
+                let live_ids: HashSet<i64> = account.repos.iter().map(|repo| repo.id).collect();
+                self.selected.retain(|id| live_ids.contains(id));
                 self.account = Some(account);
                 self.current_token.clone_from(&token);
                 self.profile.set_token(Some(token));
@@ -944,7 +986,7 @@ impl AppView {
                 let has_warnings = !warnings.is_empty();
                 self.set_feedback(warnings, has_warnings);
                 self.rebuild_repo_index();
-                self.refresh_coverage();
+                self.refresh_coverage(cx);
                 self.recompute_filtered();
                 self.persist();
                 cx.notify();
@@ -968,8 +1010,7 @@ impl AppView {
             return;
         }
         self.busy = true;
-        self.auth_generation += 1;
-        let generation = self.auth_generation;
+        let generation = self.bump_auth_generation();
         self.set_feedback(String::new(), false);
 
         let (tx, rx) = async_channel::bounded(1);
@@ -1124,7 +1165,7 @@ impl AppView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.auth_generation += 1;
+        self.bump_auth_generation();
         self.busy = false;
         self.device = None;
         self.auth_method = method;
@@ -1141,7 +1182,7 @@ impl AppView {
             cx.notify();
             return;
         }
-        self.auth_generation += 1;
+        self.bump_auth_generation();
         self.busy = false;
         self.current_token.clear();
         self.account = None;
@@ -1228,7 +1269,7 @@ impl AppView {
                 self.destination_input.update(cx, |input, cx| {
                     input.set_text(text, window, cx);
                 });
-                self.refresh_coverage();
+                self.refresh_coverage(cx);
                 self.recompute_filtered();
             }
             FolderPurpose::ExportHistory => {
@@ -1311,7 +1352,7 @@ impl AppView {
         }
         self.applied_backup_preset = Some(preset.name.clone());
         self.plan_preview = None;
-        self.refresh_coverage();
+        self.refresh_coverage(cx);
         self.recompute_filtered();
         self.set_feedback(
             format!(
@@ -1407,10 +1448,15 @@ impl AppView {
         self.destination_input.update(cx, |input, cx| {
             input.set_text(dest_text, window, cx);
         });
+        // Auto-backup covers every repository, but it must not
+        // silently replace the user's own selection: start_backup
+        // snapshots the batch synchronously, so restore right after.
+        let user_selection = std::mem::take(&mut self.selected);
         if let Some(account) = self.account.as_ref() {
             self.selected = account.repos.iter().map(|repo| repo.id).collect();
         }
         self.start_backup(window, cx);
+        self.selected = user_selection;
         if self.backup_running {
             self.set_feedback("Scheduled auto-backup started.".to_string(), false);
         }
@@ -1524,7 +1570,7 @@ impl AppView {
                         let _ = this.update_in(cx, |this, _window, cx| {
                             this.verify_running = false;
                             this.verify_control = None;
-                            this.refresh_coverage();
+                            this.refresh_coverage(cx);
                             this.recompute_filtered();
                             cx.notify();
                         });
@@ -1652,7 +1698,7 @@ impl AppView {
         // dropped by the bounded(1) channel; clear the flag here so
         // the view never shows a finished run as still running.
         self.snapshot.running = false;
-        self.refresh_coverage();
+        self.refresh_coverage(cx);
         self.recompute_filtered();
         self.backup_control = None;
         let status = entry.status();
@@ -2914,6 +2960,42 @@ mod interaction_tests {
                 .schedule
                 .clone()),
             "daily"
+        );
+    }
+
+    // Note: `refresh_coverage`'s async application has no harness
+    // test — its worker thread wakes a foreground task through an
+    // async-channel, which GPUI's deterministic test scheduler
+    // rejects as cross-thread activity (same reason the login and
+    // backup completions are not harness-driven). The scan itself
+    // (`gosh_core::plan::backed_up_ids`) is unit-tested in core.
+    #[gpui::test]
+    fn auto_backup_preserves_user_selection(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "autobackupsel");
+        inject_account(&view, cx);
+        // A relative destination passes the scheduler's non-empty
+        // check but fails start validation synchronously (no worker
+        // threads start, which the GPUI test scheduler requires).
+        view.update(cx, |this, _cx| {
+            this.selected = [2].into_iter().collect();
+            this.profile.settings.default_backup_location = "relative/path".to_string();
+            this.profile.settings.auto_backup.enabled = true;
+            this.profile.settings.auto_backup.time = "00:00".to_string();
+            this.profile.settings.auto_backup.last_run = None;
+        });
+        view.update_in(cx, |this, window, cx| {
+            this.check_auto_backup(window, cx);
+        });
+        // The scheduler selected every repo for its batch attempt,
+        // but the user's own selection is restored afterwards.
+        assert!(!view.read_with(cx, |this, _| this.backup_running));
+        assert_eq!(
+            view.read_with(cx, |this, _| this.feedback.clone()),
+            gosh_core::plan::ERR_DESTINATION
+        );
+        assert_eq!(
+            view.read_with(cx, |this, _| this.selected.clone()),
+            [2].into_iter().collect::<std::collections::HashSet<i64>>()
         );
     }
 
