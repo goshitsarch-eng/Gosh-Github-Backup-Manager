@@ -8,7 +8,7 @@
 
 use gpui::{FontWeight, Hsla, Pixels, WindowAppearance, px, rgb};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Palette {
     pub ground: Hsla,
     pub panel: Hsla,
@@ -47,9 +47,8 @@ impl Palette {
     }
 }
 
-/// Whether an OS appearance should be treated as dark. Unknown or
-/// non-WindowAppearance platforms fall back to dark, just like the
-/// Godot `DisplayServer.is_dark_mode_supported()` check.
+/// Whether an OS appearance should be treated as dark: only the
+/// explicitly dark appearances (including vibrant-dark) count.
 pub fn appearance_is_dark(appearance: WindowAppearance) -> bool {
     matches!(
         appearance,

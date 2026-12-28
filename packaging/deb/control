@@ -1,10 +1,12 @@
 Source: gosh-github-backup-manager
 Section: devel
 Priority: optional
-Maintainer: Gosh-Its-Arch <gosh@example.com>
+Maintainer: Gosh-Its-Arch <goshitsarch-eng@users.noreply.github.com>
 Build-Depends: debhelper (>= 12),
                cargo,
                rustc,
+               gcc,
+               perl,
                pkg-config,
                libfontconfig1-dev,
                libwayland-dev,
@@ -13,15 +15,19 @@ Build-Depends: debhelper (>= 12),
                libxcb1-dev,
                libvulkan-dev,
                libegl1-mesa-dev,
-               libx11-dev)
+               libx11-dev
 Standards-Version: 4.6.0
-Homepage: https://github.com/Gosh-Its-Arch/Github-Backup-Manager
+Homepage: https://github.com/goshitsarch-eng/Gosh-Github-Backup-Manager
 
 Package: gosh-github-backup-manager
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
-         git
+         git (>= 1:2.31),
+         libwayland-client0,
+         libfontconfig1,
+         libxkbcommon0,
+         libxcb1
 Description: A cross-platform app to backup your GitHub repositories
  Gosh Github Backup Manager is a native desktop application built with Rust
  and GPUI that helps you backup your GitHub repositories to your local machine.

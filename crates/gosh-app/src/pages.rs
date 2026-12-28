@@ -20,6 +20,8 @@ fn page_column() -> gpui::Div {
 }
 
 fn heading(view: &AppView, text: &'static str) -> gpui::Div {
+    // No Heading role: GPUI exposes roles only on interactive
+    // (stateful) elements, and headings are plain text divs.
     div()
         .text_size(px(36.0))
         .font_weight(theme::FONT_WEIGHT_HEADING)
@@ -702,6 +704,9 @@ impl AppView {
                                     .child(
                                         div()
                                             .id(("repo-check", index))
+                                            .role(gpui::Role::CheckBox)
+                                            .aria_label(repo.full_name.clone())
+                                            .aria_toggled(gpui::Toggled::from(checked))
                                             .debug_selector(move || format!("repo-check-{index}"))
                                             .size(px(20.0))
                                             .flex()
@@ -1067,6 +1072,9 @@ impl AppView {
                                         .child(
                                             div()
                                                 .id(("repo-grid-check", index))
+                                                .role(gpui::Role::CheckBox)
+                                                .aria_label(repo.full_name.clone())
+                                                .aria_toggled(gpui::Toggled::from(checked))
                                                 .debug_selector(move || {
                                                     format!("repo-grid-check-{index}")
                                                 })

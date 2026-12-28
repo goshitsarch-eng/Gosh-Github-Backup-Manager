@@ -58,7 +58,13 @@ impl GitHubClient {
         // tree would otherwise panic the first real login).
         static PROVIDER: std::sync::Once = std::sync::Once::new();
         PROVIDER.call_once(|| {
-            let _ = rustls::crypto::ring::default_provider().install_default();
+            // ring is this workspace's deliberate provider choice
+            // (see the workspace manifest); rustls deprecates it
+            // only to steer new users to post-quantum-capable
+            // aws-lc-rs, which would be a second toolchain here.
+            #[allow(deprecated)]
+            let provider = rustls::crypto::ring::default_provider();
+            let _ = provider.install_default();
         });
         Self {
             agent: build_agent(),

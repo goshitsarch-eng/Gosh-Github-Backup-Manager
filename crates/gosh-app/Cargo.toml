@@ -26,6 +26,9 @@ gpui = { version = "0.3.0", features = ["test-support"] }
 [lints]
 workspace = true
 
-[target.'cfg(windows)'.build-dependencies]
-# Embeds assets/icon.ico and version metadata into the .exe (build.rs).
+# Unconditional (not cfg(windows)): build.rs compiles for the HOST,
+# so a target-gated dependency makes the crate name unavailable
+# exactly on cross-builds. build.rs checks CARGO_CFG_TARGET_OS at
+# runtime and only invokes it for Windows targets.
+[build-dependencies]
 winresource = "0.1"

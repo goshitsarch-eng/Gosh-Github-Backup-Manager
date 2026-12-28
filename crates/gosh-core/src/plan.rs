@@ -47,10 +47,13 @@ fn planned_path(
     let key = path.to_string_lossy().to_lowercase();
     // Hardening (not a parity change for real GitHub data,
     // whose logins/names cannot contain these): never let an
-    // API-supplied owner/name escape the destination folder.
-    let unsafe_component = [&repo.owner.login, &repo.name]
-        .iter()
-        .any(|c| c.is_empty() || c.contains('/') || c.contains('\\') || *c == ".." || *c == ".");
+    // API-supplied owner/name escape the destination folder. Only
+    // components actually pushed are checked — in flat layout the
+    // owner is not part of the path, so an empty/odd owner must
+    // not pre-fail an otherwise valid repository.
+    let bad =
+        |c: &str| c.is_empty() || c.contains('/') || c.contains('\\') || c == ".." || c == ".";
+    let unsafe_component = bad(&repo.name) || (options.split_by_owner() && bad(&repo.owner.login));
     let pre_failed = if unsafe_component {
         Some(ERR_INVALID_NAME.to_string())
     } else if seen.insert(key) {
@@ -242,7 +245,10 @@ mod tests {
             zip_filename("a/b\\../c", "2026-01-01"),
             "a-b-..-c-backup-2026-01-01.zip"
         );
-        assert_eq!(zip_filename("", "2026-01-01"), "backup-backup-2026-01-01.zip");
+        assert_eq!(
+            zip_filename("", "2026-01-01"),
+            "backup-backup-2026-01-01.zip"
+        );
         assert_eq!(final_status(true, 3, false, false), "cancelled");
         assert_eq!(final_status(false, 0, true, false), "failed");
         assert_eq!(final_status(false, 2, true, false), "partial");
@@ -273,6 +279,26 @@ mod tests {
         };
         let planned = plan(&[repo], &BackupOptions::default());
         assert_eq!(planned[0].pre_failed.as_deref(), Some(ERR_INVALID_NAME));
+    }
+
+    #[test]
+    fn flat_layout_does_not_prefail_on_owner() {
+        // With split_by=none the owner never enters the path, so an
+        // odd owner must not block a valid repository name.
+        let repo = GitHubRepo {
+            name: "fine".to_string(),
+            owner: crate::types::GitHubOwner {
+                login: String::new(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let flat = BackupOptions {
+            split_by: "none".into(),
+            ..Default::default()
+        };
+        let planned = plan(&[repo], &flat);
+        assert_eq!(planned[0].pre_failed, None);
     }
 
     #[test]

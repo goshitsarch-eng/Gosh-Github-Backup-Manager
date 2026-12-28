@@ -22,6 +22,7 @@ if [ "${1:-}" = "universal" ]; then
         "target/x86_64-apple-darwin/release/$BIN_NAME"
 elif [ $# -ge 1 ] && [ -n "$1" ]; then
     cargo build --release --locked -p gosh-app --target "$1"
+    mkdir -p target/release
     cp "target/$1/release/$BIN_NAME" "target/release/$BIN_NAME"
 else
     cargo build --release --locked -p gosh-app

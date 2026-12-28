@@ -38,13 +38,13 @@ echo "Building Flatpak..."
 flatpak-builder --force-clean --user --install-deps-from=flathub \
     --repo=repo \
     build-dir \
-    com.goshitsarcheng.gosh-github-backup-manager.yaml
+    com.goshitsarch-eng.gosh-github-backup-manager.yaml
 
 # Create the bundle
 echo "Creating Flatpak bundle..."
 flatpak build-bundle repo \
     "$PACKAGING_DIR/gosh-github-backup-manager.flatpak" \
-    com.goshitsarcheng.gosh-github-backup-manager
+    com.goshitsarch-eng.gosh-github-backup-manager
 
 # Cleanup
 rm -rf "$SCRIPT_DIR/bin"
@@ -54,4 +54,4 @@ echo "Build complete!"
 echo "Flatpak bundle: $PACKAGING_DIR/gosh-github-backup-manager.flatpak"
 echo ""
 echo "To install locally: flatpak install --user $PACKAGING_DIR/gosh-github-backup-manager.flatpak"
-echo "To run: flatpak run com.goshitsarcheng.gosh-github-backup-manager"
+echo "To run: flatpak run com.goshitsarch-eng.gosh-github-backup-manager"

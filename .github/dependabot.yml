@@ -1,0 +1,16 @@
+# Weekly dependency PRs so the exact-revision git patches and the
+# 700-crate tree do not silently age. Cargo updates propose lockfile
+# bumps only (manifest ranges stay as declared); CI on the PR runs
+# the full gate suite before anything merges.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

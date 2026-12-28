@@ -6,7 +6,12 @@ exclude = ["legacy/iced"]
 [workspace.package]
 version = "2.1.0"
 edition = "2024"
-license = "AGPL-3.0"
+# SPDX: the deprecated "AGPL-3.0" identifier did not say whether
+# later versions apply. No "or later" grant exists in this repo, so
+# the expression is -only.
+license = "AGPL-3.0-only"
+# The pinned, actually-tested toolchain (rust-toolchain.toml).
+rust-version = "1.101.0"
 authors = ["Gosh-Its-Arch"]
 
 [workspace.dependencies]

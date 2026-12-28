@@ -8,7 +8,18 @@
 //! names, clone URL) default to empty rather than crashing; behaviour
 //! for such degenerate rows matches the Godot app (empty strings).
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+
+/// Like `#[serde(default)]`, but also accepts an explicit `null`
+/// (serde's default handling covers missing fields only, and
+/// GitHub/Enterprise payloads do emit nulls for nested objects).
+fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GitHubUser {
@@ -109,11 +120,11 @@ pub struct GitHubRepo {
     pub created_at: String,
     #[serde(default)]
     pub updated_at: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub topics: Vec<String>,
     #[serde(default)]
     pub license: Option<GitHubLicense>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub owner: GitHubOwner,
 }
 
@@ -128,8 +139,6 @@ pub struct GitHubLicense {
 }
 
 impl GitHubRepo {
-    /// Language bucket used by filtering ("Unknown" when the API
-    /// reports none), matching the original.
     /// Short license label: SPDX id when known, else the API name.
     pub fn license_label(&self) -> Option<String> {
         let license = self.license.as_ref()?;
@@ -140,6 +149,8 @@ impl GitHubRepo {
         }
     }
 
+    /// Language bucket used by filtering ("Unknown" when the API
+    /// reports none), matching the original.
     pub fn language_bucket(&self) -> &str {
         if self.language.as_deref().unwrap_or("").is_empty() {
             "Unknown"
@@ -192,9 +203,9 @@ pub struct GitHubEvent {
     pub id: String,
     #[serde(default, rename = "type")]
     pub event_type: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub actor: GitHubEventActor,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub repo: GitHubEventRepo,
     #[serde(default)]
     pub payload: serde_json::Value,
@@ -236,6 +247,19 @@ mod tests {
         assert_eq!(repo.clone_url, "");
         assert_eq!(repo.language_bucket(), "GDScript");
         assert_eq!(repo.display_size(), "1024 B");
+    }
+
+    #[test]
+    fn explicit_nulls_do_not_fail_whole_payload() {
+        let repo: GitHubRepo = serde_json::from_str(
+            r#"{"id":1,"name":"x","owner":null,"topics":null,"license":null}"#,
+        )
+        .unwrap();
+        assert_eq!(repo.owner.login, "");
+        assert!(repo.topics.is_empty());
+        let event: GitHubEvent = serde_json::from_str(r#"{"actor":null,"repo":null}"#).unwrap();
+        assert_eq!(event.actor.login, "");
+        assert_eq!(event.repo.name, "");
     }
 
     #[test]

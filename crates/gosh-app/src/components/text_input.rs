@@ -106,7 +106,13 @@ impl TextInput {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.content = value.into();
+        let value: SharedString = value.into();
+        if self.content == value {
+            // Callers re-apply settings values on navigation;
+            // identical text must not reset the caret or emit.
+            return;
+        }
+        self.content = value;
         let end = self.content.len();
         self.selected_range = end..end;
         self.selection_reversed = false;
@@ -439,6 +445,24 @@ impl TextInput {
     }
 }
 
+/// Single-line fields hold tokens, paths and short names; cap the
+/// content so a huge paste cannot make every keystroke rebuild
+/// (and reshape) an unbounded string.
+const MAX_CONTENT_BYTES: usize = 8192;
+
+fn truncate_to_cap<'a>(content: &str, range: &Range<usize>, new_text: &'a str) -> &'a str {
+    let kept = content.len() - (range.end - range.start);
+    let budget = MAX_CONTENT_BYTES.saturating_sub(kept);
+    if new_text.len() <= budget {
+        return new_text;
+    }
+    let mut end = budget;
+    while end > 0 && !new_text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &new_text[..end]
+}
+
 impl EntityInputHandler for TextInput {
     fn text_for_range(
         &mut self,
@@ -448,6 +472,16 @@ impl EntityInputHandler for TextInput {
         _cx: &mut Context<Self>,
     ) -> Option<String> {
         let range = self.range_from_utf16(&range_utf16);
+        if self.secret {
+            // Never hand the plaintext secret to the platform IME /
+            // accessibility layer (copy/cut are already blocked for
+            // secret inputs); report the bullet display text with
+            // ranges in bullet units (one UTF-16 unit per bullet).
+            let bullets = self.content[range.clone()].graphemes(true).count();
+            let start = self.display_offset(range.start) / "•".len();
+            actual_range.replace(start..start + bullets);
+            return Some("•".repeat(bullets));
+        }
         actual_range.replace(self.range_to_utf16(&range));
         Some(self.content[range].to_string())
     }
@@ -516,6 +550,7 @@ impl EntityInputHandler for TextInput {
             .map(|range_utf16| self.range_from_utf16(range_utf16))
             .or(self.marked_range.clone())
             .unwrap_or(self.selected_range.clone());
+        let new_text = truncate_to_cap(&self.content, &range, new_text);
         self.content =
             (self.content[0..range.start].to_owned() + new_text + &self.content[range.end..])
                 .into();
@@ -543,6 +578,7 @@ impl EntityInputHandler for TextInput {
             .map(|range_utf16| self.range_from_utf16(range_utf16))
             .or(self.marked_range.clone())
             .unwrap_or(self.selected_range.clone());
+        let new_text = truncate_to_cap(&self.content, &range, new_text);
         self.content =
             (self.content[0..range.start].to_owned() + new_text + &self.content[range.end..])
                 .into();
@@ -826,6 +862,10 @@ impl Render for TextInput {
         let focused = self.focus_handle.is_focused(window);
         div()
             .id(gpui::ElementId::Name(self.element_id.clone().into()))
+            .role(gpui::Role::TextInput)
+            .aria_label(self.placeholder.clone())
+            .aria_placeholder(self.placeholder.clone())
+            .when(!self.secret, |el| el.aria_value(self.content.clone()))
             .key_context("GoshTextInput")
             .track_focus(&self.focus_handle)
             .cursor(if self.enabled {

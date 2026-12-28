@@ -189,31 +189,20 @@ pub fn fetch_account(client: &GitHubClient, cancel: &AtomicBool) -> ServiceResul
         }
     }
     let login_encoded = percent_encode(&account.user.login);
-    for (section, path) in [(
-        AccountSection::Events,
-        format!("/users/{login_encoded}/events?per_page=20"),
-    )] {
+    {
+        let section = AccountSection::Events;
         let name = section_name(section);
+        let path = format!("/users/{login_encoded}/events?per_page=20");
         match client.request_json(&format!("{api}{path}"), None) {
-            Ok(value) => {
-                let parsed = match section {
-                    AccountSection::Orgs => parse_array::<GitHubOrg>(&value).map(|orgs| {
-                        account.orgs = orgs;
-                    }),
-                    AccountSection::Events => parse_array::<GitHubEvent>(&value).map(|events| {
-                        account.events = events;
-                    }),
-                    // Repos are loaded by the paginated loop above;
-                    // this loop only visits Orgs/Events.
-                    AccountSection::Repos => None,
-                };
-                if parsed.is_none() {
+            Ok(value) => match parse_array::<GitHubEvent>(&value) {
+                Some(events) => account.events = events,
+                None => {
                     account.unavailable.push(section);
                     account
                         .warnings
                         .push(format!("{name}: Unexpected response."));
                 }
-            }
+            },
             Err(error) => {
                 account.unavailable.push(section);
                 account.warnings.push(format!("{name}: {error}"));

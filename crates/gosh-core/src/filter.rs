@@ -154,15 +154,30 @@ fn parse_pushed(value: &str, now_unix: i64, terms: &mut SearchTerms) -> bool {
         None
     };
     let Some(instant) = instant else { return false };
-    match op {
-        // pushed:<30d reads "age less than 30 days" (after cutoff);
-        // pushed:>2025-01-01 reads "pushed after that date". For the
-        // Nd form the operator flips meaning, so normalize here:
-        // both "<Nd" and ">=date" set the lower bound.
-        "<" | "<=" if rest.ends_with('d') => terms.pushed_after_unix = Some(instant),
-        ">" | ">=" if rest.ends_with('d') => terms.pushed_before_unix = Some(instant),
-        "<" | "<=" => terms.pushed_before_unix = Some(instant),
-        _ => terms.pushed_after_unix = Some(instant),
+    // pushed:<30d reads "age less than 30 days" (after cutoff);
+    // pushed:>2025-01-01 reads "pushed after that date". For the
+    // Nd form the operator flips meaning, so normalize here:
+    // both "<Nd" and ">=date" set the lower bound. Strict forms
+    // offset by one second (one day for date forms, whose instant
+    // is the day's start) so `>` and `>=` stay distinguishable.
+    // Repeated bounds intersect instead of overwriting.
+    let is_days = rest.ends_with('d');
+    let set_after = |terms: &mut SearchTerms, value: i64| {
+        terms.pushed_after_unix = Some(terms.pushed_after_unix.map_or(value, |old| old.max(value)));
+    };
+    let set_before = |terms: &mut SearchTerms, value: i64| {
+        terms.pushed_before_unix =
+            Some(terms.pushed_before_unix.map_or(value, |old| old.min(value)));
+    };
+    match (op, is_days) {
+        ("<", true) => set_after(terms, instant.saturating_add(1)),
+        ("<=", true) => set_after(terms, instant),
+        (">", true) => set_before(terms, instant.saturating_sub(1)),
+        (">=", true) => set_before(terms, instant),
+        ("<", false) => set_before(terms, instant.saturating_sub(1)),
+        ("<=", false) => set_before(terms, instant.saturating_add(86_399)),
+        (">", false) => set_after(terms, instant.saturating_add(86_400)),
+        _ => set_after(terms, instant),
     }
     true
 }
@@ -214,18 +229,30 @@ pub fn parse_search(input: &str, now_unix: i64) -> SearchTerms {
                 }
                 _ => false,
             },
+            // Repeated bounds intersect (tightest wins) rather
+            // than the last one silently replacing earlier ones.
             "stars" => match parse_comparison(value) {
                 Some((min, max)) => {
-                    terms.min_stars = min;
-                    terms.max_stars = max;
+                    if let Some(min) = min {
+                        terms.min_stars = Some(terms.min_stars.map_or(min, |old| old.max(min)));
+                    }
+                    if let Some(max) = max {
+                        terms.max_stars = Some(terms.max_stars.map_or(max, |old| old.min(max)));
+                    }
                     true
                 }
                 None => false,
             },
             "size" => match parse_comparison(value) {
                 Some((min, max)) => {
-                    terms.min_size_kib = min;
-                    terms.max_size_kib = max;
+                    if let Some(min) = min {
+                        terms.min_size_kib =
+                            Some(terms.min_size_kib.map_or(min, |old| old.max(min)));
+                    }
+                    if let Some(max) = max {
+                        terms.max_size_kib =
+                            Some(terms.max_size_kib.map_or(max, |old| old.min(max)));
+                    }
                     true
                 }
                 None => false,
@@ -249,6 +276,9 @@ pub fn parse_search(input: &str, now_unix: i64) -> SearchTerms {
 }
 
 impl SearchTerms {
+    /// Matches every term except `backed_up`, which needs the
+    /// caller's coverage set and is applied by [`filter_repos`].
+    /// Direct callers must check `backed_up` themselves.
     pub fn matches(&self, repo: &GitHubRepo) -> bool {
         if let Some(language) = &self.language {
             let bucket = repo.language_bucket();
@@ -410,17 +440,30 @@ pub fn filter_repos<'a>(
         })
         .collect();
 
-    out.sort_by(|a, b| {
-        let ord = match query.sort {
-            // ISO 8601 strings sort lexicographically in chronological
-            // order, exactly as both originals compare them.
-            SortKey::Updated => a.updated_at.cmp(&b.updated_at),
-            SortKey::Name => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-            SortKey::Stars => a.stargazers_count.cmp(&b.stargazers_count),
-            SortKey::Size => a.size.cmp(&b.size),
-        };
-        if query.descending { ord.reverse() } else { ord }
-    });
+    if query.sort == SortKey::Name {
+        // Lowercasing inside the comparator allocates twice per
+        // comparison; cache the keys instead. `Reverse` keeps the
+        // sort stable, so equal names retain input order in both
+        // directions exactly as the comparator form did.
+        if query.descending {
+            out.sort_by_cached_key(|r| std::cmp::Reverse(r.name.to_lowercase()));
+        } else {
+            out.sort_by_cached_key(|r| r.name.to_lowercase());
+        }
+    } else {
+        out.sort_by(|a, b| {
+            let ord = match query.sort {
+                // ISO 8601 strings sort lexicographically in
+                // chronological order, exactly as both originals
+                // compare them.
+                SortKey::Updated => a.updated_at.cmp(&b.updated_at),
+                SortKey::Name => a.name.cmp(&b.name), // handled above
+                SortKey::Stars => a.stargazers_count.cmp(&b.stargazers_count),
+                SortKey::Size => a.size.cmp(&b.size),
+            };
+            if query.descending { ord.reverse() } else { ord }
+        });
+    }
     out
 }
 
@@ -591,7 +634,8 @@ mod tests {
         assert_eq!(terms.fork, Some(false));
         assert_eq!(terms.min_stars, Some(6));
         assert_eq!(terms.max_size_kib, Some(2048));
-        assert_eq!(terms.pushed_after_unix, Some(now - 30 * 86_400));
+        // `pushed:<30d` is strict: strictly after the cutoff second.
+        assert_eq!(terms.pushed_after_unix, Some(now - 30 * 86_400 + 1));
 
         // Unknown keys and unparseable values fall back to free text.
         let terms = parse_search("foo:bar stars:banana plain", now);
@@ -645,6 +689,31 @@ mod tests {
     }
 
     #[test]
+    fn pushed_strictness_and_bound_intersection() {
+        let now = 1_767_225_600; // 2026-01-01T00:00:00Z
+        let day = crate::format::parse_iso_unix("2025-06-15T00:00:00Z");
+        // Date forms: > means the following day, <= includes the day.
+        assert_eq!(
+            parse_search("pushed:>2025-06-15", now).pushed_after_unix,
+            day.map(|d| d + 86_400)
+        );
+        assert_eq!(
+            parse_search("pushed:<=2025-06-15", now).pushed_before_unix,
+            day.map(|d| d + 86_399)
+        );
+        assert_eq!(
+            parse_search("pushed:<2025-06-15", now).pushed_before_unix,
+            day.map(|d| d - 1)
+        );
+        // Repeated bounds intersect.
+        let terms = parse_search("stars:>5 stars:>10 stars:<100 stars:<50", now);
+        assert_eq!(terms.min_stars, Some(11));
+        assert_eq!(terms.max_stars, Some(49));
+        let terms = parse_search("pushed:>2025-01-01 pushed:>2025-06-15", now);
+        assert_eq!(terms.pushed_after_unix, day.map(|d| d + 86_400));
+    }
+
+    #[test]
     fn extreme_search_bounds_saturate_instead_of_overflowing() {
         // Typed search text must never panic (debug) or wrap (release).
         let terms = parse_search("stars:>9223372036854775807", 0);
@@ -656,9 +725,17 @@ mod tests {
         // A huge relative window saturates to the far past/future
         // (days * 86_400 saturates at i64::MAX).
         let terms = parse_search("pushed:<106751991167301d", 1_700_000_000);
-        assert_eq!(terms.pushed_after_unix, Some(1_700_000_000i64 - i64::MAX));
+        assert_eq!(
+            terms.pushed_after_unix,
+            Some(1_700_000_000i64 - i64::MAX + 1),
+            "strict `<Nd` adds one second to the saturated cutoff"
+        );
         let terms = parse_search("pushed:>-106751991167301d", 1_700_000_000);
-        assert_eq!(terms.pushed_before_unix, Some(i64::MAX));
+        assert_eq!(
+            terms.pushed_before_unix,
+            Some(i64::MAX - 1),
+            "strict `>Nd` subtracts one second from the saturated cutoff"
+        );
     }
 
     #[test]

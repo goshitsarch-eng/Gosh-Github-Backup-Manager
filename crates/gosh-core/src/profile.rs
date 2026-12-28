@@ -179,7 +179,10 @@ impl StoredOptions {
     }
 
     /// Applies the original defaults (store.gd `OPTIONS`) and clamps:
-    /// compression 0–9, concurrency 1–8.
+    /// compression 0–9, concurrency 1–8. Note the stored
+    /// `destination` field (present in history snapshots) is NOT
+    /// used: callers pass the destination explicitly, history
+    /// replay included.
     pub fn resolve(&self, destination: &str) -> BackupOptions {
         BackupOptions {
             destination: destination.to_string(),
@@ -352,6 +355,9 @@ pub struct FilterPreset {
     /// "Updated" | "Name" | "Stars" | "Size" (SortKey label).
     pub sort: String,
     pub descending: bool,
+    /// Unknown keys, preserved for downgrade safety like everywhere
+    /// else in the profile format.
+    pub extra: Map<String, Value>,
 }
 
 impl FilterPreset {
@@ -369,19 +375,34 @@ impl FilterPreset {
             visibility: as_str(map.get("visibility")).unwrap_or_else(|| "All".to_string()),
             sort: as_str(map.get("sort")).unwrap_or_else(|| "Updated".to_string()),
             descending: as_bool(map.get("descending")).unwrap_or(true),
+            extra: take_extra(
+                map,
+                &[
+                    "name",
+                    "search",
+                    "owner",
+                    "language",
+                    "visibility",
+                    "sort",
+                    "descending",
+                ],
+            ),
         })
     }
 
     fn to_value(&self) -> Value {
-        json!({
-            "name": self.name,
-            "search": self.search,
-            "owner": self.owner,
-            "language": self.language,
-            "visibility": self.visibility,
-            "sort": self.sort,
-            "descending": self.descending,
-        })
+        let mut map = Map::new();
+        map.insert("name".into(), json!(self.name));
+        map.insert("search".into(), json!(self.search));
+        map.insert("owner".into(), json!(self.owner));
+        map.insert("language".into(), json!(self.language));
+        map.insert("visibility".into(), json!(self.visibility));
+        map.insert("sort".into(), json!(self.sort));
+        map.insert("descending".into(), json!(self.descending));
+        for (k, v) in &self.extra {
+            map.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+        Value::Object(map)
     }
 }
 
@@ -392,6 +413,8 @@ pub struct BackupPreset {
     pub name: String,
     pub options: StoredOptions,
     pub repos: Vec<String>,
+    /// Unknown keys, preserved for downgrade safety.
+    pub extra: Map<String, Value>,
 }
 
 impl BackupPreset {
@@ -417,15 +440,19 @@ impl BackupPreset {
                         .collect()
                 })
                 .unwrap_or_default(),
+            extra: take_extra(map, &["name", "options", "repos"]),
         })
     }
 
     fn to_value(&self) -> Value {
-        json!({
-            "name": self.name,
-            "options": self.options.to_value(),
-            "repos": self.repos,
-        })
+        let mut map = Map::new();
+        map.insert("name".into(), json!(self.name));
+        map.insert("options".into(), self.options.to_value());
+        map.insert("repos".into(), json!(self.repos));
+        for (k, v) in &self.extra {
+            map.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+        Value::Object(map)
     }
 }
 
@@ -1040,6 +1067,7 @@ mod tests {
             visibility: "Private".to_string(),
             sort: "Stars".to_string(),
             descending: false,
+            extra: Map::new(),
         });
         let json = profile.to_json();
         let back = Profile::parse(&json).unwrap();
@@ -1062,6 +1090,7 @@ mod tests {
             name: "Weekly mirror".to_string(),
             options: StoredOptions::default(),
             repos: vec!["o/a".to_string(), "o/b".to_string()],
+            extra: Map::new(),
         });
         let back = Profile::parse(&profile.to_json()).unwrap();
         assert_eq!(back.settings.repo_view_mode, "grid");
@@ -1071,6 +1100,18 @@ mod tests {
         );
         assert_eq!(back.settings.backup_presets.len(), 1);
         assert_eq!(back.settings.backup_presets[0].repos.len(), 2);
+    }
+
+    #[test]
+    fn preset_unknown_keys_survive_round_trip() {
+        let text = r#"{"settings":{"filterPresets":[{"name":"x","futureKey":7}],"backupPresets":[{"name":"y","futureKey":true}]}}"#;
+        let profile = Profile::parse(text).unwrap();
+        let saved: Value = serde_json::from_str(&profile.to_json()).unwrap();
+        assert_eq!(saved["settings"]["filterPresets"][0]["futureKey"], json!(7));
+        assert_eq!(
+            saved["settings"]["backupPresets"][0]["futureKey"],
+            json!(true)
+        );
     }
 
     #[test]

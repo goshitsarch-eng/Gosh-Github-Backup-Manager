@@ -198,6 +198,10 @@ enum VerifyEvent {
 
 pub struct AppView {
     pub(crate) root_focus: FocusHandle,
+    /// Focus to return to when the modal dialog or detail drawer
+    /// closes (whatever was focused when it opened).
+    return_focus: Option<FocusHandle>,
+    detail_close_focus: FocusHandle,
     dialog_cancel_focus: FocusHandle,
     dialog_confirm_focus: FocusHandle,
     pub(crate) preset_name_input: Entity<TextInput>,
@@ -300,6 +304,8 @@ impl AppView {
         let saved_token = profile.token().unwrap_or_default().to_string();
         let mut this = Self {
             root_focus: cx.focus_handle(),
+            return_focus: None,
+            detail_close_focus: cx.focus_handle(),
             dialog_cancel_focus: cx.focus_handle(),
             dialog_confirm_focus: cx.focus_handle(),
             preset_name_input,
@@ -473,7 +479,13 @@ impl AppView {
     }
 
     pub(crate) fn refresh_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.palette = palette_for(&self.profile, window);
+        let palette = palette_for(&self.profile, window);
+        if palette == self.palette {
+            // Appearance re-notifications fire for many reasons;
+            // don't push a no-op palette into every input.
+            return;
+        }
+        self.palette = palette;
         for input in [
             self.token_input.clone(),
             self.search_input.clone(),
@@ -564,10 +576,14 @@ impl AppView {
             visibility: self.query.visibility.label().to_string(),
             sort: self.query.sort.label().to_string(),
             descending: self.query.descending,
+            extra: Default::default(),
         };
         let presets = &mut self.profile.settings.filter_presets;
         if let Some(existing) = presets.iter_mut().find(|p| p.name == name) {
+            // Keep unknown keys a newer version may have written.
+            let extra = existing.extra.clone();
             *existing = preset;
+            existing.extra = extra;
         } else {
             presets.push(preset);
         }
@@ -599,7 +615,17 @@ impl AppView {
         cx.notify();
     }
 
-    fn show_repo_detail(&mut self, id: i64, cx: &mut Context<Self>) {
+    /// Returns keyboard focus to whatever had it before the
+    /// dialog/drawer opened (falling back to the window root).
+    fn restore_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let handle = self
+            .return_focus
+            .take()
+            .unwrap_or_else(|| self.root_focus.clone());
+        window.focus(&handle, cx);
+    }
+
+    fn show_repo_detail(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
         let Some(account) = self.account.as_ref() else {
             return;
         };
@@ -619,6 +645,11 @@ impl AppView {
             local_path,
             local_exists,
         });
+        // Move focus into the drawer (its Close button) and
+        // remember where to return it on close.
+        self.return_focus = window.focused(cx);
+        let handle = self.detail_close_focus.clone();
+        window.focus(&handle, cx);
         cx.notify();
     }
 
@@ -773,14 +804,17 @@ impl AppView {
                 UiAction::RestoreRepo,
             ));
         }
-        actions = actions.child(self.button(
-            cx,
-            "detail-close",
-            "Close",
-            ButtonKind::Normal,
-            false,
-            UiAction::CloseRepoDetail,
-        ));
+        actions = actions.child(
+            self.button(
+                cx,
+                "detail-close",
+                "Close",
+                ButtonKind::Normal,
+                false,
+                UiAction::CloseRepoDetail,
+            )
+            .track_focus(&self.detail_close_focus),
+        );
         panel = panel.child(actions);
 
         Some(
@@ -1058,21 +1092,26 @@ impl AppView {
 
     fn spawn_oauth_ticker(&mut self, generation: u64, window: &mut Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |this, cx| {
+            // The countdown label has one-second granularity; only
+            // invalidate when the displayed second actually flips
+            // instead of re-rendering the whole app twice a second.
+            let mut last_label = String::new();
             loop {
                 cx.background_executor()
                     .timer(Duration::from_millis(500))
                     .await;
-                let keep_going = this
-                    .update_in(cx, |this, _window, cx| {
-                        let current = this.auth_still_current(generation);
-                        if current {
-                            cx.notify();
+                let label = this.update_in(cx, |this, _window, _cx| {
+                    this.auth_still_current(generation)
+                        .then(|| this.device_expiry_label())
+                });
+                match label {
+                    Ok(Some(label)) => {
+                        if label != last_label {
+                            last_label = label;
+                            let _ = this.update_in(cx, |_this, _window, cx| cx.notify());
                         }
-                        current
-                    })
-                    .unwrap_or(false);
-                if !keep_going {
-                    break;
+                    }
+                    _ => break,
                 }
             }
         })
@@ -1398,6 +1437,7 @@ impl AppView {
             name: name.to_string(),
             options: self.options.to_stored(),
             repos,
+            extra: Default::default(),
         };
         let count = preset.repos.len();
         if let Some(existing) = self
@@ -1407,7 +1447,9 @@ impl AppView {
             .iter_mut()
             .find(|preset| preset.name == name)
         {
+            let extra = existing.extra.clone();
             *existing = preset;
+            existing.extra = extra;
         } else {
             self.profile.settings.backup_presets.push(preset);
         }
@@ -1878,18 +1920,27 @@ impl AppView {
             }
             UiAction::AskConfirm(kind) => {
                 self.confirm = Some(kind);
+                self.return_focus = window.focused(cx);
                 let handle = self.dialog_cancel_focus.clone();
                 window.focus(&handle, cx);
                 cx.notify();
             }
             UiAction::CancelDialog => {
                 self.confirm = None;
+                self.restore_focus(window, cx);
                 cx.notify();
             }
             UiAction::ConfirmDialog => {
                 let Some(kind) = self.confirm.take() else {
                     return;
                 };
+                // Confirming usually navigates or quits; only the
+                // in-place outcomes restore the invoker's focus.
+                if matches!(kind, ConfirmKind::ClearHistory) {
+                    self.restore_focus(window, cx);
+                } else {
+                    self.return_focus = None;
+                }
                 match kind {
                     ConfirmKind::Disconnect => self.logout(window, cx),
                     ConfirmKind::ClearHistory => {
@@ -2112,9 +2163,10 @@ impl AppView {
             }
             UiAction::SavePreset => self.save_preset(cx),
             UiAction::DeletePreset => self.delete_preset(cx),
-            UiAction::ShowRepoDetail(id) => self.show_repo_detail(id, cx),
+            UiAction::ShowRepoDetail(id) => self.show_repo_detail(id, window, cx),
             UiAction::CloseRepoDetail => {
                 self.detail = None;
+                self.restore_focus(window, cx);
                 cx.notify();
             }
             UiAction::CopyText(text) => {
@@ -2217,8 +2269,11 @@ impl AppView {
             gpui::ElementId::NamedInteger(name, n) => Some(format!("{name}-{n}")),
             _ => None,
         };
+        let label: SharedString = label.into();
         let mut el = div()
             .id(id)
+            .role(gpui::Role::Button)
+            .aria_label(label.clone())
             .h(theme::CONTROL_HEIGHT)
             .px(theme::CONTROL_PADDING)
             .flex()
@@ -2227,7 +2282,7 @@ impl AppView {
             .rounded(theme::CONTROL_RADIUS)
             .border_1()
             .text_size(px(15.0))
-            .child(label.into());
+            .child(label);
         if let Some(selector) = selector {
             el = el.debug_selector(move || selector.clone());
         }
@@ -2305,6 +2360,9 @@ impl AppView {
         };
         div()
             .id(id)
+            .role(gpui::Role::CheckBox)
+            .aria_label(label)
+            .aria_toggled(gpui::Toggled::from(checked))
             .when_some(selector, |el, selector| {
                 el.debug_selector(move || selector.clone())
             })
@@ -2358,14 +2416,17 @@ impl AppView {
         // also fires for clicks on the options themselves and would
         // close the menu before the pick registers. Escape, the
         // toggle button, and picking an option close it.
-        root = root.child(self.button(
-            cx,
-            id_prefix,
-            format!("{current}  ▾"),
-            ButtonKind::Normal,
-            false,
-            UiAction::ToggleDropdown(kind),
-        ));
+        root = root.child(
+            self.button(
+                cx,
+                id_prefix,
+                format!("{current}  ▾"),
+                ButtonKind::Normal,
+                false,
+                UiAction::ToggleDropdown(kind),
+            )
+            .aria_expanded(open),
+        );
         if open {
             let mut menu = div()
                 .id(("dropdown-menu", kind as usize))
@@ -2390,6 +2451,8 @@ impl AppView {
                 menu = menu.child(
                     div()
                         .id((id_prefix, index))
+                        .role(gpui::Role::MenuItem)
+                        .aria_selected(selected)
                         .debug_selector(move || format!("{id_prefix}-option-{index}"))
                         .h(px(32.0))
                         .px_2()
@@ -2496,15 +2559,17 @@ impl AppView {
     fn on_root_key_down(
         &mut self,
         event: &gpui::KeyDownEvent,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if event.keystroke.key == "escape" {
             if self.confirm.is_some() {
                 self.confirm = None;
+                self.restore_focus(window, cx);
                 cx.notify();
             } else if self.detail.is_some() {
                 self.detail = None;
+                self.restore_focus(window, cx);
                 cx.notify();
             } else if self.open_dropdown.is_some() {
                 self.open_dropdown = None;
