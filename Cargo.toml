@@ -25,7 +25,7 @@ async-channel = "2"
 # OS CSPRNG for temp/staging names on every platform (already in the
 # tree via ring; named directly so services do not fall back to a
 # predictable time/pid PRNG off-Unix).
-getrandom = "0.2"
+getrandom = "0.4"
 log = "0.4"
 unicode-segmentation = "1"
 # rustls with the ring provider (ureq's default aws-lc-rs needs CMake;
