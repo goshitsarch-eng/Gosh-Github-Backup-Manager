@@ -900,10 +900,13 @@ impl AppView {
 
     /// Re-scan which repositories already have a local backup at
     /// the current destination (`stat`s per planned path). Runs on
-    /// a worker thread: this fires on every destination keystroke,
-    /// and filesystem probing (especially on slow or network
-    /// mounts) must never block the UI thread. Results apply only
-    /// if no newer scan was requested in the meantime.
+    /// GPUI's background executor: this fires on every destination
+    /// keystroke, and filesystem probing (especially on slow or
+    /// network mounts) must never block the UI thread. (A raw
+    /// std::thread + channel works in production but wakes
+    /// foreground tasks cross-thread, which GPUI's test scheduler
+    /// aborts on — the executor is the portable path.) Results
+    /// apply only if no newer scan was requested in the meantime.
     pub(crate) fn refresh_coverage(&mut self, cx: &mut Context<Self>) {
         self.coverage_generation += 1;
         let generation = self.coverage_generation;
@@ -917,13 +920,10 @@ impl AppView {
         }
         let repos = account.repos.clone();
         let options = self.options.clone();
-        let (tx, rx) = async_channel::bounded(1);
-        std::thread::spawn(move || {
-            let ids = gosh_core::plan::backed_up_ids(&repos, &options);
-            let _ = tx.send_blocking(ids);
-        });
+        let scan =
+            cx.background_spawn(async move { gosh_core::plan::backed_up_ids(&repos, &options) });
         cx.spawn(async move |this, cx| {
-            let Ok(ids) = rx.recv().await else { return };
+            let ids = scan.await;
             let _ = this.update(cx, |this, cx| {
                 if generation == this.coverage_generation {
                     this.backed_up = ids;
@@ -3123,12 +3123,26 @@ mod interaction_tests {
         assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 1);
     }
 
-    // Note: `refresh_coverage`'s async application has no harness
-    // test — its worker thread wakes a foreground task through an
-    // async-channel, which GPUI's deterministic test scheduler
-    // rejects as cross-thread activity (same reason the login and
-    // backup completions are not harness-driven). The scan itself
-    // (`gosh_core::plan::backed_up_ids`) is unit-tested in core.
+    #[gpui::test]
+    fn coverage_scan_applies_asynchronously(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "coverage");
+        inject_account(&view, cx);
+        // Back up "alpha" (id 1, owner demo) on disk only.
+        let root =
+            std::env::temp_dir().join(format!("gosh-app-test-coverage-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(std::fs::create_dir_all(root.join("demo/alpha/.git")).is_ok());
+        view.update(cx, |this, cx| {
+            this.options.destination = root.to_string_lossy().into_owned();
+            this.refresh_coverage(cx);
+        });
+        // The scan runs on GPUI's background executor, so the test
+        // scheduler can drive it deterministically to completion.
+        cx.run_until_parked();
+        assert!(view.read_with(cx, |this, _| this.backed_up.contains(&1)));
+        assert_eq!(view.read_with(cx, |this, _| this.backed_up.len()), 1);
+        let _ = std::fs::remove_dir_all(&root);
+    }
     #[gpui::test]
     fn auto_backup_preserves_user_selection(cx: &mut TestAppContext) {
         let (view, cx) = open(cx, "autobackupsel");

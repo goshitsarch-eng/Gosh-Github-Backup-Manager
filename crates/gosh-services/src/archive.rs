@@ -367,7 +367,9 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
-    #[cfg(unix)]
+    // Linux allows arbitrary byte filenames; APFS requires valid
+    // UTF-8, so the fixture cannot be created on macOS.
+    #[cfg(target_os = "linux")]
     #[test]
     fn non_utf8_filenames_are_archived_not_fatal() {
         use std::os::unix::ffi::OsStringExt;
