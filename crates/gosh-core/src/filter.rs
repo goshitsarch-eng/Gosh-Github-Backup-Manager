@@ -118,11 +118,15 @@ fn parse_comparison(value: &str) -> Option<(Option<i64>, Option<i64>)> {
     if let Some(n) = value.strip_prefix(">=") {
         n.parse().ok().map(|n| (Some(n), None))
     } else if let Some(n) = value.strip_prefix('>') {
-        n.parse::<i64>().ok().map(|n| (Some(n + 1), None))
+        n.parse::<i64>()
+            .ok()
+            .map(|n| (Some(n.saturating_add(1)), None))
     } else if let Some(n) = value.strip_prefix("<=") {
         n.parse().ok().map(|n| (None, Some(n)))
     } else if let Some(n) = value.strip_prefix('<') {
-        n.parse::<i64>().ok().map(|n| (None, Some(n - 1)))
+        n.parse::<i64>()
+            .ok()
+            .map(|n| (None, Some(n.saturating_sub(1))))
     } else {
         value.parse().ok().map(|n| (Some(n), Some(n)))
     }
@@ -141,7 +145,9 @@ fn parse_pushed(value: &str, now_unix: i64, terms: &mut SearchTerms) -> bool {
         (">=", value)
     };
     let instant = if let Some(days) = rest.strip_suffix('d') {
-        days.parse::<i64>().ok().map(|d| now_unix - d * 86_400)
+        days.parse::<i64>()
+            .ok()
+            .map(|d| now_unix.saturating_sub(d.saturating_mul(86_400)))
     } else if rest.len() == 10 && rest.as_bytes().get(4) == Some(&b'-') {
         parse_iso_unix(&format!("{rest}T00:00:00Z"))
     } else {
@@ -420,23 +426,24 @@ pub fn filter_repos<'a>(
 
 /// Distinct owner logins, sorted (the UI prepends "All").
 pub fn owners(repos: &[GitHubRepo]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for repo in repos {
-        if !out.contains(&repo.owner.login) {
-            out.push(repo.owner.login.clone());
-        }
-    }
-    out.sort();
-    out
+    distinct_sorted(repos.iter().map(|repo| repo.owner.login.as_str()))
 }
 
 /// Distinct language buckets, sorted (the UI prepends "All").
 pub fn languages(repos: &[GitHubRepo]) -> Vec<String> {
+    distinct_sorted(repos.iter().map(GitHubRepo::language_bucket))
+}
+
+/// Distinct values sorted. Borrows first so the common duplicate
+/// case never allocates; only first occurrences are cloned.
+/// (Called from render, so it runs on every frame of the
+/// Repositories page.)
+fn distinct_sorted<'a>(values: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
     let mut out: Vec<String> = Vec::new();
-    for repo in repos {
-        let bucket = repo.language_bucket().to_string();
-        if !out.contains(&bucket) {
-            out.push(bucket);
+    for value in values {
+        if seen.insert(value) {
+            out.push(value.to_string());
         }
     }
     out.sort();
@@ -449,7 +456,7 @@ pub fn pushed_within(repo: &GitHubRepo, window_secs: i64, now_unix: i64) -> bool
     repo.pushed_at
         .as_deref()
         .and_then(parse_iso_unix)
-        .is_some_and(|pushed| pushed >= now_unix - window_secs)
+        .is_some_and(|pushed| pushed >= now_unix.saturating_sub(window_secs))
 }
 
 #[cfg(test)]
@@ -635,6 +642,23 @@ mod tests {
         assert_eq!(filter_repos(&repos, &q, now, None).len(), 1);
         q.search = "alice missing".to_string();
         assert!(filter_repos(&repos, &q, now, None).is_empty());
+    }
+
+    #[test]
+    fn extreme_search_bounds_saturate_instead_of_overflowing() {
+        // Typed search text must never panic (debug) or wrap (release).
+        let terms = parse_search("stars:>9223372036854775807", 0);
+        assert_eq!(terms.min_stars, Some(i64::MAX));
+        let terms = parse_search("stars:<-9223372036854775808", 0);
+        assert_eq!(terms.max_stars, Some(i64::MIN));
+        let terms = parse_search("size:>9223372036854775807", 0);
+        assert_eq!(terms.min_size_kib, Some(i64::MAX));
+        // A huge relative window saturates to the far past/future
+        // (days * 86_400 saturates at i64::MAX).
+        let terms = parse_search("pushed:<106751991167301d", 1_700_000_000);
+        assert_eq!(terms.pushed_after_unix, Some(1_700_000_000i64 - i64::MAX));
+        let terms = parse_search("pushed:>-106751991167301d", 1_700_000_000);
+        assert_eq!(terms.pushed_before_unix, Some(i64::MAX));
     }
 
     #[test]

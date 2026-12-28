@@ -115,9 +115,24 @@ pub fn validate_start(options: &BackupOptions, batch_len: usize) -> Result<(), &
 }
 
 /// `<owner>-backup-<YYYY-MM-DD>.zip`, the archive name both originals
-/// use (owner of the first repository in the batch, UTC date).
+/// use (owner of the first repository in the batch, UTC date). The
+/// owner is API-supplied, so keep the result a single safe filename
+/// component: anything outside GitHub's login alphabet
+/// (`[A-Za-z0-9-]`, plus `.`/`_` seen on some Enterprise installs)
+/// becomes `-`. Real GitHub logins are unaffected.
 pub fn zip_filename(owner_login: &str, utc_date: &str) -> String {
-    format!("{owner_login}-backup-{utc_date}.zip")
+    let owner: String = owner_login
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let owner = if owner.is_empty() { "backup" } else { &owner };
+    format!("{owner}-backup-{utc_date}.zip")
 }
 
 /// Overall history status from the run outcome, as in `backup.gd`.
@@ -221,6 +236,13 @@ mod tests {
             zip_filename("fixture", "2026-01-01"),
             "fixture-backup-2026-01-01.zip"
         );
+        // API-supplied owners cannot smuggle path separators (or a
+        // leading dot-dot) into the archive filename.
+        assert_eq!(
+            zip_filename("a/b\\../c", "2026-01-01"),
+            "a-b-..-c-backup-2026-01-01.zip"
+        );
+        assert_eq!(zip_filename("", "2026-01-01"), "backup-backup-2026-01-01.zip");
         assert_eq!(final_status(true, 3, false, false), "cancelled");
         assert_eq!(final_status(false, 0, true, false), "failed");
         assert_eq!(final_status(false, 2, true, false), "partial");

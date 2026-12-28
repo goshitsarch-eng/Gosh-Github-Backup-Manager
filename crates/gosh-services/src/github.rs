@@ -51,10 +51,12 @@ fn section_name(section: AccountSection) -> &'static str {
 }
 
 fn parse_array<T: serde::de::DeserializeOwned>(value: &Value) -> Option<Vec<T>> {
+    // Deserialize from a reference: cloning each item first would
+    // deep-copy every repository object on every page.
     value
         .as_array()?
         .iter()
-        .map(|item| serde_json::from_value(item.clone()).ok())
+        .map(|item| T::deserialize(item).ok())
         .collect()
 }
 

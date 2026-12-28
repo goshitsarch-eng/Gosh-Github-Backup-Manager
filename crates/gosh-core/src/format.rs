@@ -10,7 +10,9 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 pub fn humanize_size(size: u64) -> String {
     let mut magnitude = 0u32;
     let mut div: u64 = 1;
-    while size > div * 1024 && magnitude < 6 {
+    // Magnitude check first: at magnitude 6, div * 1024 would
+    // overflow u64 (div is already 1024^6).
+    while magnitude < 6 && size > div * 1024 {
         div *= 1024;
         magnitude += 1;
     }
@@ -105,10 +107,25 @@ fn parse_naive_unix(text: &str) -> Option<i64> {
     let year: i64 = date_parts.next()?.parse().ok()?;
     let month: u32 = date_parts.next()?.parse().ok()?;
     let day: u32 = date_parts.next()?.parse().ok()?;
-    if date_parts.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+    if date_parts.next().is_some() || !(1..=12).contains(&month) {
         return None;
     }
-    let mut secs = days_from_civil(year, month, day) * 86_400;
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days_in_month = match month {
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    if !(1..=days_in_month).contains(&day) {
+        return None;
+    }
+    let mut secs = days_from_civil(year, month, day).checked_mul(86_400)?;
     if let Some(time) = time {
         // Strip a trailing 'Z' (RFC 3339 parse above normally takes
         // those, this is only for second-less forms).
@@ -120,10 +137,14 @@ fn parse_naive_unix(text: &str) -> Option<i64> {
             Some(s) => s.parse().ok()?,
             None => 0,
         };
-        if parts.next().is_some() || !(0..24).contains(&hour) || minute >= 60 || second > 60 {
+        if parts.next().is_some()
+            || !(0..24).contains(&hour)
+            || !(0..60).contains(&minute)
+            || !(0..=60).contains(&second)
+        {
             return None;
         }
-        secs += hour * 3600 + minute * 60 + second;
+        secs = secs.checked_add(hour * 3600 + minute * 60 + second)?;
     }
     Some(secs)
 }
@@ -192,6 +213,22 @@ mod tests {
         assert_eq!(parse_iso_unix(""), None);
         // GitHub form
         assert!(parse_iso_unix("2026-01-01T12:34:56Z").is_some());
+    }
+
+    #[test]
+    fn extreme_and_invalid_dates_are_rejected_not_wrapped() {
+        // Years far outside i64-seconds range must not overflow.
+        assert_eq!(parse_iso_unix("999999999999-01-01"), None);
+        assert_eq!(parse_iso_unix("-999999999999-01-01"), None);
+        // Negative time components are not valid clock times.
+        assert_eq!(parse_iso_unix("2026-01-01T10:-5:00"), None);
+        assert_eq!(parse_iso_unix("2026-01-01T10:00:-1"), None);
+        // Day-of-month is validated (2026 is not a leap year).
+        assert_eq!(parse_iso_unix("2026-02-29"), None);
+        assert_eq!(parse_iso_unix("2026-04-31"), None);
+        assert!(parse_iso_unix("2024-02-29").is_some(), "leap day is valid");
+        // Largest sizes still format without overflowing the divisor.
+        assert_eq!(humanize_size(u64::MAX), "16.00 EiB");
     }
 
     #[test]

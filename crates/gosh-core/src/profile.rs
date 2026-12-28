@@ -321,13 +321,17 @@ impl AutoBackup {
             .as_deref()
             .and_then(crate::format::parse_iso_unix)
             .unwrap_or(0);
-        if now_unix - last < self.interval_seconds() {
+        if now_unix.saturating_sub(last) < self.interval_seconds() {
             return false;
         }
+        // Hand-edited times outside 00:00-23:59 fall back to the
+        // 03:00 default rather than never/always firing.
         let wanted = self
             .time
             .split_once(':')
-            .and_then(|(h, m)| Some(h.parse::<i64>().ok()? * 3600 + m.parse::<i64>().ok()? * 60))
+            .and_then(|(h, m)| Some((h.parse::<i64>().ok()?, m.parse::<i64>().ok()?)))
+            .filter(|(h, m)| (0..24).contains(h) && (0..60).contains(m))
+            .map(|(h, m)| h * 3600 + m * 60)
             .unwrap_or(3 * 3600);
         now_unix.rem_euclid(86_400) >= wanted
     }
@@ -674,10 +678,22 @@ impl HistoryEntry {
 /// CSV export of backup history (one row per entry).
 pub fn history_csv(entries: &[HistoryEntry]) -> String {
     fn esc(field: &str) -> String {
-        if field.contains([',', '"', '\n']) {
-            format!("\"{}\"", field.replace('"', "\"\""))
+        // Neutralize spreadsheet formulas: a field a spreadsheet
+        // would evaluate (leading =, +, -, @, tab or CR) gets a
+        // leading apostrophe so it stays text.
+        let formula_like = field
+            .chars()
+            .next()
+            .is_some_and(|c| matches!(c, '=' | '+' | '-' | '@' | '\t' | '\r'));
+        let field = if formula_like {
+            format!("'{field}")
         } else {
             field.to_string()
+        };
+        if field.contains([',', '"', '\n', '\r']) {
+            format!("\"{}\"", field.replace('"', "\"\""))
+        } else {
+            field
         }
     }
     let mut out = String::from(
@@ -1073,6 +1089,25 @@ mod tests {
     }
 
     #[test]
+    fn auto_backup_extreme_values_do_not_overflow() {
+        let mut auto = AutoBackup {
+            enabled: true,
+            ..AutoBackup::default()
+        };
+        // A hand-edited far-past lastRun must not overflow now-last.
+        auto.last_run = Some("-4713-01-01T00:00:00Z".to_string());
+        let now = crate::format::parse_iso_unix("2026-01-08T04:00:00Z").unwrap();
+        assert!(auto.is_due(now));
+        // An invalid stored time falls back to the 03:00 default
+        // instead of never/always firing.
+        auto.last_run = None;
+        auto.time = "25:99".to_string();
+        assert!(auto.is_due(now), "04:00 is past the 03:00 fallback");
+        let early = crate::format::parse_iso_unix("2026-01-08T01:00:00Z").unwrap();
+        assert!(!auto.is_due(early), "01:00 is before the 03:00 fallback");
+    }
+
+    #[test]
     fn history_csv_escapes_fields() {
         let entry = HistoryEntry::new(
             "run,1".to_string(),
@@ -1090,6 +1125,23 @@ mod tests {
         assert!(csv.contains("\"run,1\""));
         assert!(csv.contains("\"/tmp/some,where\""));
         assert!(csv.contains(",o/a\n") || csv.trim_end().ends_with("o/a"));
+
+        // CR-bearing fields are quoted, and formula-leading fields
+        // are defanged so a spreadsheet cannot evaluate them.
+        let entry = HistoryEntry::new(
+            "=cmd".to_string(),
+            "2026-01-01T00:00:00Z".to_string(),
+            1,
+            0,
+            1,
+            "/tmp/a\rb".to_string(),
+            "complete",
+            vec![],
+            &StoredOptions::default(),
+        );
+        let csv = history_csv(&[entry]);
+        assert!(csv.contains("'=cmd"), "{csv}");
+        assert!(csv.contains("\"/tmp/a\rb\""), "{csv}");
     }
 
     #[test]

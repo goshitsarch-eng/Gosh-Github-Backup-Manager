@@ -1,8 +1,11 @@
 //! Pure domain layer: profile format, GitHub data types, repository
 //! filtering/sorting/selection rules and backup planning.
 //!
-//! Everything in this crate is deterministic and testable without a
-//! window, a network, or a filesystem.
+//! Everything here is deterministic and testable without a window
+//! or a network. The single exception is backup-path probing in
+//! [`plan`] (`is_backup_dir`/`backed_up_ids`), which stats planned
+//! destination folders; callers should keep it off the UI thread
+//! for large accounts.
 
 pub mod base64;
 pub mod filter;
