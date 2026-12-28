@@ -27,7 +27,7 @@ installed or launched on its target platform yet.
 
 | Platform | Status | Evidence |
 |---|---|---|
-| Linux arm64 | Runtime verified (software rendering); tarball packaged-verified | Built and run in the Fedora 45 container on the aarch64 host; headless-sway screenshots of every page (`evidence/gpui-*.png`); 67 tests pass. The actual CI-built tarball (`GoshGitHubBackupManager-2.1.0-linux-arm64.tar.gz`, run `52172446094`) was downloaded, extracted outside the build tree, and its binary launches, auto-logs in against the loopback fixture and renders the dashboard (`docs/evidence/packaged-linux-arm64-dashboard.png`). Rendering used llvmpipe, not a physical GPU; deb/rpm/flatpak builds still untested. |
+| Linux arm64 | Runtime verified (software rendering); CI tarball launch-verified only (no install/upgrade/uninstall test) | Built and run in the Fedora 45 container on the aarch64 host; headless-sway screenshots of every page (`evidence/gpui-*.png`); 67 tests pass. The actual CI-built tarball (`GoshGitHubBackupManager-2.1.0-linux-arm64.tar.gz`, run `52172446094`) was downloaded, extracted outside the build tree, and its binary launches, auto-logs in against the loopback fixture and renders the dashboard (`docs/evidence/packaged-linux-arm64-dashboard.png`). Rendering used llvmpipe, not a physical GPU; deb/rpm/flatpak builds still untested. |
 | Linux x86-64 | Compilation verified (native CI build+test) | Cross-check of `gosh-core` + `gosh-services` locally, plus CI job `lint-test-linux (x86_64)` green on `main` (fmt, clippy, full test suite, release build, tarball artifact; run `52170701894`). GUI runtime on x86-64 unverified. |
 | Windows x86-64 | Compilation verified (MSVC CI build+test) | Full workspace incl. GPUI app passes `cargo check --target x86_64-pc-windows-gnu` locally, and the MSVC CI job on `main` is green (clippy, full test suite, portable ZIP artifact; run `52170701894`). The ZIP has not been launched on Windows; runtime unverified. |
 | Windows ARM64 | Compilation verified (CI cross-check) | `cargo check --target aarch64-pc-windows-msvc` green in CI on `main` (run `52170701894`); runtime needs ARM64 hardware. |
@@ -44,7 +44,9 @@ on that platform.
 
 - Wayland and X11 backends both compiled in (`gpui_platform`
   features `wayland`, `x11`). Runtime verified on Wayland (sway);
-  X11 not exercised.
+  X11 exercised via user captures (`evidence/x11-*.png`, see
+  testing-report.md) with below-minimum-size and close-dialog
+  behavior still unproven.
 - Folder picking uses GPUI's portal/dialog integration; URLs use
   GPUI's `open_url`, and opening a backup folder uses GPUI's
   `open_with_system`.
