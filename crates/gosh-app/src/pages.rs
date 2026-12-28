@@ -715,7 +715,7 @@ impl AppView {
                                         div()
                                             .id(("repo-check", index))
                                             .role(gpui::Role::CheckBox)
-                                            .aria_label(repo_display_name(repo))
+                                            .aria_label(repo_display_name(&repo))
                                             .aria_toggled(gpui::Toggled::from(checked))
                                             .debug_selector(move || format!("repo-check-{index}"))
                                             .size(px(20.0))
@@ -1083,7 +1083,7 @@ impl AppView {
                                             div()
                                                 .id(("repo-grid-check", index))
                                                 .role(gpui::Role::CheckBox)
-                                                .aria_label(repo_display_name(repo))
+                                                .aria_label(repo_display_name(&repo))
                                                 .aria_toggled(gpui::Toggled::from(checked))
                                                 .debug_selector(move || {
                                                     format!("repo-grid-check-{index}")
