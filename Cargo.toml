@@ -39,6 +39,15 @@ expect_used = "warn"
 lto = "thin"
 strip = true
 
+# Release-mode test profile (`cargo test --profile release-test`):
+# GPUI records debug-selector bounds (used by the interaction tests
+# to click elements) only with debug assertions enabled, so plain
+# `cargo test --release` cannot find any element. The shipped
+# [profile.release] binary is unaffected.
+[profile.release-test]
+inherits = "release"
+debug-assertions = true
+
 # Recommended by the GPUI 0.3.0 README for Linux applications. Cargo
 # ignores [patch] tables inside dependencies, so they live here.
 [patch.crates-io]
