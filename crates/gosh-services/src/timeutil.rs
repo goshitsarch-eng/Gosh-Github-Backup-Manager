@@ -56,17 +56,14 @@ pub fn random_hex(bytes: usize) -> String {
 }
 
 fn fill_random(buf: &mut [u8]) {
-    #[cfg(unix)]
-    {
-        use std::io::Read;
-        if let Ok(mut file) = std::fs::File::open("/dev/urandom")
-            && file.read_exact(buf).is_ok()
-        {
-            return;
-        }
+    // OS CSPRNG on every platform (getrandom: getrandom(2)/
+    // BCryptGenRandom/SecRandomCopyBytes under the hood).
+    if getrandom::getrandom(buf).is_ok() {
+        return;
     }
-    // Fallback (and other OSs): hash time + pid + counter. Only used
-    // for unique temp names, never for credentials.
+    // Last-resort fallback if the OS source is unavailable: hash
+    // time + pid + counter. Only used for unique temp names, never
+    // for credentials.
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let mut state = SystemTime::now()
         .duration_since(UNIX_EPOCH)

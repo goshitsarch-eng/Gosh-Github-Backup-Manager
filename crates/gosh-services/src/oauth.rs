@@ -76,14 +76,21 @@ pub fn request_device_code(client: &GitHubClient) -> ServiceResult<DeviceCode> {
         get_str("device_code"),
         get_u64("expires_in"),
     ) {
-        (Some(user_code), Some(device_code), Some(expires_in)) => Ok(DeviceCode {
-            user_code,
-            device_code,
-            verification_uri: get_str("verification_uri")
-                .unwrap_or_else(|| "https://github.com/login/device".to_string()),
-            expires_in,
-            interval: get_u64("interval").unwrap_or(5).max(1),
-        }),
+        // Clamp server-supplied timings to sane ranges: an
+        // unbounded interval would never poll, a zero expiry is
+        // already dead, and empty codes cannot authorize anything.
+        (Some(user_code), Some(device_code), Some(expires_in))
+            if !user_code.is_empty() && !device_code.is_empty() && expires_in > 0 =>
+        {
+            Ok(DeviceCode {
+                user_code,
+                device_code,
+                verification_uri: get_str("verification_uri")
+                    .unwrap_or_else(|| "https://github.com/login/device".to_string()),
+                expires_in: expires_in.min(3600),
+                interval: get_u64("interval").unwrap_or(5).clamp(1, 60),
+            })
+        }
         _ => Err("Device authorization failed.".to_string()),
     }
 }
@@ -101,7 +108,11 @@ pub fn poll_for_token(client: &GitHubClient, device_code: &str) -> ServiceResult
     if !value.is_object() {
         return Err("Unexpected response during device sign-in.".to_string());
     }
-    if let Some(token) = value.get("access_token").and_then(Value::as_str) {
+    if let Some(token) = value
+        .get("access_token")
+        .and_then(Value::as_str)
+        .filter(|token| !token.is_empty())
+    {
         return Ok(PollOutcome::Token(token.to_string()));
     }
     match value.get("error").and_then(Value::as_str) {
@@ -111,6 +122,8 @@ pub fn poll_for_token(client: &GitHubClient, device_code: &str) -> ServiceResult
             .get("error_description")
             .and_then(Value::as_str)
             .unwrap_or("Device authorization ended.")
-            .to_string()),
+            .chars()
+            .take(350)
+            .collect()),
     }
 }

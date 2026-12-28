@@ -219,8 +219,12 @@ pub struct AppView {
     pub(crate) verify_running: bool,
     pub(crate) verify_control: Option<gosh_services::backup::BackupControl>,
     pub(crate) auto_time_input: Entity<TextInput>,
-    /// (local backup path, repository name) awaiting a restore folder.
-    pub(crate) pending_restore: Option<(PathBuf, String)>,
+    /// (local backup path, repository name, clone URL) awaiting a
+    /// restore folder.
+    pub(crate) pending_restore: Option<(PathBuf, String, String)>,
+    pub(crate) restore_running: bool,
+    quit_after_verify: bool,
+    quit_after_restore: bool,
     pub(crate) store: ProfileStore,
     pub(crate) profile: Profile,
     pub(crate) palette: Palette,
@@ -313,6 +317,9 @@ impl AppView {
             verify_control: None,
             auto_time_input,
             pending_restore: None,
+            restore_running: false,
+            quit_after_verify: false,
+            quit_after_restore: false,
             store,
             profile,
             palette,
@@ -1285,24 +1292,31 @@ impl AppView {
                 }
             }
             FolderPurpose::RestoreInto => {
-                let Some((local, name)) = self.pending_restore.take() else {
+                let Some((local, name, clone_url)) = self.pending_restore.take() else {
                     return;
                 };
                 let target = path.join(&name);
                 self.set_feedback(format!("Restoring {name}…"), false);
+                self.restore_running = true;
                 cx.notify();
                 let (tx, rx) = async_channel::bounded::<Result<PathBuf, String>>(1);
                 std::thread::spawn(move || {
-                    let result = gosh_services::backup::restore_backup(&local, &target);
+                    let result =
+                        gosh_services::backup::restore_backup(&local, &target, Some(&clone_url));
                     let _ = tx.send_blocking(result);
                 });
                 cx.spawn_in(window, async move |this, cx| {
                     if let Ok(result) = rx.recv().await {
                         let _ = this.update_in(cx, |this, _window, cx| {
+                            this.restore_running = false;
                             match result {
                                 Ok(path) => this
                                     .set_feedback(format!("Restored to {}", path.display()), false),
                                 Err(error) => this.set_feedback(error, true),
+                            }
+                            if this.quit_after_restore {
+                                cx.quit();
+                                return;
                             }
                             cx.notify();
                         });
@@ -1572,6 +1586,10 @@ impl AppView {
                             this.verify_control = None;
                             this.refresh_coverage(cx);
                             this.recompute_filtered();
+                            if this.quit_after_verify {
+                                cx.quit();
+                                return;
+                            }
                             cx.notify();
                         });
                     }
@@ -1583,6 +1601,10 @@ impl AppView {
                     this.verify_running = false;
                     this.verify_control = None;
                     this.set_feedback("Verification stopped unexpectedly.".to_string(), true);
+                    if this.quit_after_verify {
+                        cx.quit();
+                        return;
+                    }
                     cx.notify();
                 }
             });
@@ -1685,6 +1707,12 @@ impl AppView {
                     this.backup_running = false;
                     this.backup_control = None;
                     this.set_feedback("Backup stopped unexpectedly.".to_string(), true);
+                    // A pending Stop-and-quit must still quit even
+                    // when the engine died without finishing.
+                    if this.quit_after_backup {
+                        cx.quit();
+                        return;
+                    }
                     cx.notify();
                 }
             });
@@ -1720,16 +1748,34 @@ impl AppView {
     }
 
     /// Window-close interception (Godot `_close_requested`). Returns
-    /// false to keep the window open while a backup runs.
+    /// false to keep the window open while work that owns child
+    /// processes (backup clones, verify fsck, restore clone) runs,
+    /// so quitting cannot orphan them mid-operation.
     pub fn should_close(&mut self, cx: &mut Context<Self>) -> bool {
-        if !self.backup_running {
-            return true;
+        if self.backup_running {
+            if !self.quit_after_backup {
+                self.confirm = Some(ConfirmKind::StopAndQuit);
+                cx.notify();
+            }
+            return false;
         }
-        if !self.quit_after_backup {
-            self.confirm = Some(ConfirmKind::StopAndQuit);
+        if self.verify_running {
+            // No dialog: verification is read-only and cancels
+            // quickly (fsck is killed via the cancel flag).
+            if let Some(control) = &self.verify_control {
+                control.cancel.store(true, Ordering::Relaxed);
+            }
+            self.quit_after_verify = true;
             cx.notify();
+            return false;
         }
-        false
+        if self.restore_running {
+            self.quit_after_restore = true;
+            self.set_feedback("Finishing restore before quitting…".to_string(), false);
+            cx.notify();
+            return false;
+        }
+        true
     }
 
     pub(crate) fn backup_cancel_requested(&self) -> bool {
@@ -2041,8 +2087,11 @@ impl AppView {
                 if let Some(detail) = &self.detail
                     && detail.local_exists
                 {
-                    self.pending_restore =
-                        Some((detail.local_path.clone(), detail.repo.name.clone()));
+                    self.pending_restore = Some((
+                        detail.local_path.clone(),
+                        detail.repo.name.clone(),
+                        detail.repo.clone_url.clone(),
+                    ));
                     self.browse_for(FolderPurpose::RestoreInto, window, cx);
                 }
             }

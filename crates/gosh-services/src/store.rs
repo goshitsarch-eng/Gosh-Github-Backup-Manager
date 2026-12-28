@@ -6,12 +6,35 @@ use crate::ServiceResult;
 use crate::timeutil::random_hex;
 use gosh_core::profile::{CORRUPT_MESSAGE, PROFILE_DIR_NAME, PROFILE_FILENAME, Profile};
 use std::fs;
-use std::io::Write;
-use std::path::PathBuf;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+/// A profile is settings + at most 50 small history entries; refuse
+/// to read an unbounded file into memory (a replaced/grown profile
+/// path must not exhaust RAM at startup).
+const MAX_PROFILE_BYTES: u64 = 16 * 1024 * 1024;
+
+fn read_capped(path: &Path) -> std::io::Result<String> {
+    let mut text = String::new();
+    fs::File::open(path)?
+        .take(MAX_PROFILE_BYTES + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > MAX_PROFILE_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "profile file exceeds size limit",
+        ));
+    }
+    Ok(text)
+}
 
 pub struct ProfileStore {
     path: PathBuf,
     problem: Option<String>,
+    /// Whether this instance has loaded (or found absent) the
+    /// on-disk profile; saving over an existing file this instance
+    /// never read could destroy a corrupt-but-preserved profile.
+    loaded: bool,
 }
 
 impl ProfileStore {
@@ -32,6 +55,7 @@ impl ProfileStore {
         Self {
             path,
             problem: None,
+            loaded: false,
         }
     }
 
@@ -49,7 +73,8 @@ impl ProfileStore {
     /// corrupt one yields a fresh profile plus `problem` set, with the
     /// file left byte-for-byte untouched.
     pub fn load(&mut self) -> Profile {
-        match fs::read_to_string(&self.path) {
+        self.loaded = true;
+        match read_capped(&self.path) {
             Ok(text) => match Profile::parse(&text) {
                 Ok(profile) => {
                     self.problem = None;
@@ -77,6 +102,9 @@ impl ProfileStore {
     pub fn save(&self, profile: &Profile) -> ServiceResult<()> {
         if self.problem.is_some() {
             return Err("File corrupted".to_string());
+        }
+        if !self.loaded && self.path.exists() {
+            return Err("Profile was not loaded by this instance.".to_string());
         }
         if let Some(parent) = self.path.parent() {
             fs::create_dir_all(parent)

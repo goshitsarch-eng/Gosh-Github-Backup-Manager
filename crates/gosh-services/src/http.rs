@@ -47,7 +47,19 @@ impl GitHubClient {
 
     /// Test/fixture constructor: the original test suite reassigns
     /// `hub.api_root`/`hub.device_root` to a loopback server.
+    /// Unlike [`Self::from_env`], roots are trusted unchecked (the
+    /// token is sent to `api_root`), so production code must not
+    /// pass user-controlled roots here.
     pub fn with_roots(token: &str, api_root: &str, device_root: &str) -> Self {
+        // ureq is built with `rustls-no-provider`; HTTPS only works
+        // because feature unification gives rustls a default crypto
+        // provider. Install ring explicitly so that does not depend
+        // on unification (an aws-lc-rs provider appearing in the
+        // tree would otherwise panic the first real login).
+        static PROVIDER: std::sync::Once = std::sync::Once::new();
+        PROVIDER.call_once(|| {
+            let _ = rustls::crypto::ring::default_provider().install_default();
+        });
         Self {
             agent: build_agent(),
             api_root: api_root.trim_end_matches('/').to_string(),
@@ -156,6 +168,15 @@ fn parse_proxy(raw: &str) -> Option<Proxy> {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn client_construction_installs_tls_provider() {
+        let _client = GitHubClient::new("");
+        assert!(
+            rustls::crypto::CryptoProvider::get_default().is_some(),
+            "HTTPS needs an explicitly installed ring provider"
+        );
+    }
 
     #[test]
     fn proxy_parsing_matches_godot() {

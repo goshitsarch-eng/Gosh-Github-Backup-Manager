@@ -45,9 +45,22 @@ fn run(command: &mut Command) {
         .spawn()
     {
         Ok(mut child) => {
-            // Reap in the background to avoid a zombie.
+            // Reap in the background to avoid a zombie, with a
+            // deadline: a notifier wedged on a dead session bus must
+            // not park a thread (and child) forever.
             std::thread::spawn(move || {
-                let _ = child.wait();
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+                loop {
+                    match child.try_wait() {
+                        Ok(Some(_)) | Err(_) => break,
+                        Ok(None) if std::time::Instant::now() >= deadline => {
+                            let _ = child.kill();
+                            let _ = child.wait();
+                            break;
+                        }
+                        Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+                    }
+                }
             });
         }
         Err(e) => log::debug!("Notification not sent: {e}"),

@@ -30,10 +30,50 @@ pub fn run_git(args: &[&str], token: &str) -> GitOutput {
     run_git_cancellable(args, token, None)
 }
 
+/// Like [`run_git_cancellable`], but scopes the auth header to the
+/// host of `clone_url` instead of github.com, so GitHub Enterprise
+/// remotes (see the endpoint overrides in `http`) receive
+/// credentials too. Non-HTTPS URLs keep the github.com scope (the
+/// header then simply never applies).
+pub fn run_git_cancellable_for_url(
+    args: &[&str],
+    token: &str,
+    clone_url: &str,
+    cancel: Option<&AtomicBool>,
+) -> GitOutput {
+    run_git_inner(args, token, https_host(clone_url), cancel)
+}
+
+/// Sanitized `host[:port]` of an `https://` URL, for use inside a
+/// git config key. Anything unusual yields github.com.
+fn https_host(url: &str) -> String {
+    let fallback = || "github.com".to_string();
+    let Some(rest) = url.strip_prefix("https://") else {
+        return fallback();
+    };
+    // Drop any userinfo, then take host[:port] up to the path.
+    let after_userinfo = rest.rsplit('@').next().unwrap_or(rest);
+    let host = after_userinfo.split('/').next().unwrap_or("");
+    let valid = !host.is_empty()
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'));
+    if valid { host.to_string() } else { fallback() }
+}
+
 /// Like [`run_git`], but kills the child as soon as `cancel` is set,
 /// so a hung network clone cannot wedge a backup (or Stop-and-quit)
 /// forever — cancellation is otherwise only honoured between repos.
 pub fn run_git_cancellable(args: &[&str], token: &str, cancel: Option<&AtomicBool>) -> GitOutput {
+    run_git_inner(args, token, "github.com".to_string(), cancel)
+}
+
+fn run_git_inner(
+    args: &[&str],
+    token: &str,
+    auth_host: String,
+    cancel: Option<&AtomicBool>,
+) -> GitOutput {
     if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
         return GitOutput {
             code: -1,
@@ -72,15 +112,40 @@ pub fn run_git_cancellable(args: &[&str], token: &str, cancel: Option<&AtomicBoo
             "core.fsmonitor=false",
         ])
         .env("GIT_TERMINAL_PROMPT", "0")
+        // Inherited GIT_* variables from whoever launched the app
+        // must not redirect the repository or inject configuration
+        // above the pinned `-c` values (GIT_DIR overrides -C;
+        // GIT_CONFIG_COUNT/KEY_n can re-enable transports).
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+        .env_remove("GIT_NAMESPACE")
+        .env_remove("GIT_CONFIG")
+        .env_remove("GIT_CONFIG_COUNT")
+        .env_remove("GIT_CONFIG_PARAMETERS")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     if !secret.is_empty() {
         command
-            .arg("--config-env=http.https://github.com/.extraHeader=GOSH_GIT_AUTH")
+            .arg(format!(
+                "--config-env=http.https://{auth_host}/.extraHeader=GOSH_GIT_AUTH"
+            ))
             .env("GOSH_GIT_AUTH", format!("Authorization: Basic {secret}"));
     }
     command.args(args);
+    // Own process group (Unix) so cancellation can kill the whole
+    // tree: a network-stalled git-remote-https grandchild would
+    // otherwise keep the output pipes open and wedge the reader
+    // join below long after the direct child died.
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
 
     let mut child = match command.spawn() {
         Ok(child) => child,
@@ -109,7 +174,7 @@ pub fn run_git_cancellable(args: &[&str], token: &str, cancel: Option<&AtomicBoo
             Ok(None) => {
                 if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
                     cancelled = true;
-                    let _ = child.kill();
+                    kill_tree(&mut child);
                     break child.wait();
                 }
                 std::thread::sleep(Duration::from_millis(100));
@@ -134,13 +199,38 @@ pub fn run_git_cancellable(args: &[&str], token: &str, cancel: Option<&AtomicBoo
     if cancelled {
         text.push_str("\nCancelled.");
     }
-    text = tail_chars(&text, 4096);
+    // Redact before tailing: cutting first could split a credential
+    // across the boundary and leave a usable fragment behind.
     if !secret.is_empty() {
         text = text
             .replace(&secret, "[redacted]")
             .replace(token, "[redacted]");
     }
+    text = tail_chars(&text, 4096);
     GitOutput { code, text }
+}
+
+/// Kills the child and, on Unix, its whole process group (the
+/// child was spawned with `process_group(0)`, so its pid is the
+/// group id). Falls back to killing just the child.
+fn kill_tree(child: &mut std::process::Child) {
+    #[cfg(unix)]
+    {
+        // No libc dependency: /bin/kill is POSIX. A negative pid
+        // targets the process group.
+        let pgid = format!("-{}", child.id());
+        let killed = Command::new("kill")
+            .args(["-TERM", &pgid])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success());
+        if killed {
+            return;
+        }
+    }
+    let _ = child.kill();
 }
 
 fn spawn_reader<R: Read + Send + 'static>(
@@ -267,6 +357,41 @@ mod tests {
         assert_eq!(hooks.text.trim(), "/dev/null", "got: {}", hooks.text);
         let fsmonitor = run_git(&["config", "--get", "core.fsmonitor"], "");
         assert_eq!(fsmonitor.text.trim(), "false", "got: {}", fsmonitor.text);
+    }
+
+    #[test]
+    fn auth_host_derivation() {
+        assert_eq!(https_host("https://github.com/o/r.git"), "github.com");
+        assert_eq!(
+            https_host("https://ghe.example.com:8443/o/r.git"),
+            "ghe.example.com:8443"
+        );
+        assert_eq!(
+            https_host("https://user:pw@ghe.example.com/o/r"),
+            "ghe.example.com"
+        );
+        // Non-HTTPS and malformed values keep the github.com scope.
+        assert_eq!(https_host("http://ghe.example.com/o/r"), "github.com");
+        assert_eq!(https_host("/tmp/origin"), "github.com");
+        assert_eq!(https_host("https://evil\nhost/o/r"), "github.com");
+        assert_eq!(https_host(""), "github.com");
+    }
+
+    #[test]
+    fn ghe_auth_header_scopes_to_clone_host() {
+        let out = run_git_cancellable_for_url(
+            &[
+                "config",
+                "--get-urlmatch",
+                "http.extraHeader",
+                "https://ghe.example.com/fixture/example",
+            ],
+            "fixture-session",
+            "https://ghe.example.com/fixture/example.git",
+            None,
+        );
+        assert_eq!(out.code, 0, "output: {}", out.text);
+        assert!(out.text.contains("Basic [redacted]"), "got: {}", out.text);
     }
 
     #[test]

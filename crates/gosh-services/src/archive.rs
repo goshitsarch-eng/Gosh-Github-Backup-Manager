@@ -26,6 +26,26 @@ fn cancelled(flag: &AtomicBool) -> bool {
     flag.load(Ordering::Relaxed)
 }
 
+/// Write failure naming the entry that failed, so users can find
+/// the offending file instead of a bare "Failed to write ZIP.".
+fn write_error(rel: &Path) -> String {
+    format!("{ERR_WRITE} ({})", zip_name(rel))
+}
+
+fn file_permissions(path: &Path) -> u32 {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if let Ok(metadata) = fs::metadata(path)
+            && metadata.mode() & 0o111 != 0
+        {
+            return 0o755;
+        }
+    }
+    let _ = path;
+    0o644
+}
+
 /// Joins path components with `/` for use as a ZIP entry name.
 fn zip_name(rel: &Path) -> String {
     rel.components()
@@ -45,6 +65,12 @@ pub fn create_archive(
     cancel: &AtomicBool,
     report: &mut dyn FnMut(String),
 ) -> ServiceResult<()> {
+    // Defence in depth: the archive name must be one plain file
+    // name inside `root`, whatever the caller composed.
+    if filename.is_empty() || filename.contains(['/', '\\']) || filename == ".." || filename == "."
+    {
+        return Err(ERR_OPEN.to_string());
+    }
     let temp = root.join(format!("{filename}.partial-{}", random_hex(8)));
     let result = create_inner(
         root,
@@ -114,8 +140,13 @@ fn create_inner(
                 return Err(ERR_CANCELLED.to_string());
             }
             let entry = entry.map_err(|_| ERR_WRITE.to_string())?;
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let child_rel = rel.join(&name);
+            // Keep the OS filename for filesystem access: rebuilding
+            // the path from a lossy string would name a file that
+            // does not exist for non-UTF-8 names and abort the ZIP.
+            // The lossy form is only for exclude matching/labels.
+            let name_os = entry.file_name();
+            let name = name_os.to_string_lossy().into_owned();
+            let child_rel = rel.join(&name_os);
             let child_path = root.join(&child_rel);
             let file_type = entry.file_type().map_err(|_| ERR_WRITE.to_string())?;
             // Skip prior backup archives at the destination root
@@ -125,10 +156,14 @@ fn create_inner(
             // archived even if their name contains "-backup-".
             let is_prior_zip =
                 rel.as_os_str().is_empty() && name.ends_with(".zip") && name.contains("-backup-");
+            // Never archive another run's in-progress staging file
+            // (it would be copied while still growing).
+            let is_staging = rel.as_os_str().is_empty() && name.contains(".partial-");
             let skip = file_type.is_symlink()
                 || child_path == *temp
                 || zip_name(&child_rel) == filename
                 || is_prior_zip
+                || is_staging
                 || is_excluded(&name, exclude_patterns);
             if !skip {
                 if file_type.is_dir() {
@@ -162,21 +197,33 @@ fn create_inner(
             total,
             zip_name(rel)
         ));
-        zip.start_file(zip_name(rel), file_options)
-            .map_err(|_| ERR_WRITE.to_string())?;
-        let mut source = fs::File::open(root.join(rel)).map_err(|_| ERR_WRITE.to_string())?;
+        // Preserve the owner-executable bit so restored scripts
+        // and hooks stay runnable; other modes keep the defaults.
+        let options = file_options.unix_permissions(file_permissions(&root.join(rel)));
+        zip.start_file(zip_name(rel), options)
+            .map_err(|_| write_error(rel))?;
+        let mut source = fs::File::open(root.join(rel)).map_err(|_| write_error(rel))?;
+        // Copy at most the length seen at open time, so a file
+        // being appended to concurrently cannot grow the archive
+        // entry without bound.
+        let mut remaining = source.metadata().map(|m| m.len()).unwrap_or(u64::MAX);
         loop {
             if cancelled(cancel) {
                 return Err(ERR_CANCELLED.to_string());
             }
+            if remaining == 0 {
+                break;
+            }
+            let want = usize::try_from(remaining.min(buffer.len() as u64)).unwrap_or(buffer.len());
             let read = source
-                .read(&mut buffer)
-                .map_err(|_| ERR_WRITE.to_string())?;
+                .read(&mut buffer[..want])
+                .map_err(|_| write_error(rel))?;
             if read == 0 {
                 break;
             }
+            remaining -= read as u64;
             zip.write_all(&buffer[..read])
-                .map_err(|_| ERR_WRITE.to_string())?;
+                .map_err(|_| write_error(rel))?;
         }
     }
 
@@ -315,6 +362,34 @@ mod tests {
         let names = zip_names(&root.join("fixture-backup-2026-01-01.zip"));
         assert!(
             names.contains(&"fixture/example/inner-backup-2020-01-01.zip".to_string()),
+            "{names:?}"
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn non_utf8_filenames_are_archived_not_fatal() {
+        use std::os::unix::ffi::OsStringExt;
+        let root = test_root("nonutf8");
+        let odd = std::ffi::OsString::from_vec(vec![0x66, 0x80, 0x2e, 0x74, 0x78, 0x74]);
+        fs::write(root.join("fixture/example").join(&odd), "odd\n").unwrap();
+        let cancel = AtomicBool::new(false);
+        let mut sink = |_| {};
+        create_archive(
+            &root,
+            "fixture-backup-2026-01-01.zip",
+            6,
+            &[".git".to_string()],
+            &cancel,
+            &mut sink,
+        )
+        .unwrap();
+        let names = zip_names(&root.join("fixture-backup-2026-01-01.zip"));
+        assert!(
+            names
+                .iter()
+                .any(|n| n.starts_with("fixture/example/f") && n.ends_with(".txt")),
             "{names:?}"
         );
         let _ = fs::remove_dir_all(&root);

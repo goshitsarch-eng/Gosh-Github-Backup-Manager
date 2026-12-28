@@ -113,6 +113,17 @@ pub fn fetch_account(client: &GitHubClient, cancel: &AtomicBool) -> ServiceResul
         );
         match client.request_json(&url, None) {
             Ok(value) => match parse_array::<GitHubRepo>(&value) {
+                // A page larger than requested cannot come from
+                // GitHub (per_page=100); accepting it would let a
+                // hostile endpoint multiply memory far beyond the
+                // per-response body cap (millions of `{}` items).
+                Some(batch) if batch.len() > 100 => {
+                    account.unavailable.push(AccountSection::Repos);
+                    account
+                        .warnings
+                        .push("Repositories: Unexpected response.".to_string());
+                    break;
+                }
                 Some(batch) => {
                     let short_page = batch.len() < 100;
                     repos.extend(batch);
@@ -141,14 +152,47 @@ pub fn fetch_account(client: &GitHubClient, cancel: &AtomicBool) -> ServiceResul
     if cancelled() {
         return Err("Cancelled.".to_string());
     }
+    // Organizations paginate like repositories (a user can belong
+    // to more than 100); capped well past any real membership.
+    {
+        const MAX_ORG_PAGES: u32 = 20;
+        let mut orgs: Vec<GitHubOrg> = Vec::new();
+        let mut page = 1u32;
+        let orgs_result: Result<(), String> = loop {
+            if cancelled() {
+                return Err("Cancelled.".to_string());
+            }
+            if page > MAX_ORG_PAGES {
+                break Err("Too many pages.".to_string());
+            }
+            match client.request_json(&format!("{api}/user/orgs?per_page=100&page={page}"), None) {
+                Ok(value) => match parse_array::<GitHubOrg>(&value) {
+                    Some(batch) if batch.len() <= 100 => {
+                        let short = batch.len() < 100;
+                        orgs.extend(batch);
+                        if short {
+                            break Ok(());
+                        }
+                        page += 1;
+                    }
+                    _ => break Err("Unexpected response.".to_string()),
+                },
+                Err(error) => break Err(error),
+            }
+        };
+        match orgs_result {
+            Ok(()) => account.orgs = orgs,
+            Err(error) => {
+                account.unavailable.push(AccountSection::Orgs);
+                account.warnings.push(format!("orgs: {error}"));
+            }
+        }
+    }
     let login_encoded = percent_encode(&account.user.login);
-    for (section, path) in [
-        (AccountSection::Orgs, "/user/orgs?per_page=100".to_string()),
-        (
-            AccountSection::Events,
-            format!("/users/{login_encoded}/events?per_page=20"),
-        ),
-    ] {
+    for (section, path) in [(
+        AccountSection::Events,
+        format!("/users/{login_encoded}/events?per_page=20"),
+    )] {
         let name = section_name(section);
         match client.request_json(&format!("{api}{path}"), None) {
             Ok(value) => {

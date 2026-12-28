@@ -665,12 +665,30 @@ fn verify_and_restore_round_trip() {
     let rows = verify_backups(&planned_missing, &BackupControl::default(), |_| {});
     assert_eq!(rows[0].status, VerifyStatus::Missing);
 
-    // Restore clones the backup into a fresh working copy.
-    let restored = restore_backup(&planned[0].path, &root.join("restored/example")).unwrap();
+    // Restore clones the backup into a fresh working copy whose
+    // origin points at the real remote, not back at the backup.
+    let restored = restore_backup(
+        &planned[0].path,
+        &root.join("restored/example"),
+        Some("https://github.com/fixture/example.git"),
+    )
+    .unwrap();
     assert!(restored.join(".git").exists());
     assert!(restored.join("example.txt").exists());
+    let origin = gosh_services::git::run_git(
+        &[
+            "-C",
+            &restored.to_string_lossy(),
+            "remote",
+            "get-url",
+            "origin",
+        ],
+        "",
+    );
+    assert_eq!(origin.code, 0, "origin probe: {}", origin.text);
+    assert_eq!(origin.text.trim(), "https://github.com/fixture/example.git");
     // Second restore to the same target refuses to clobber.
-    assert!(restore_backup(&planned[0].path, &restored).is_err());
+    assert!(restore_backup(&planned[0].path, &restored, None).is_err());
 
     let _ = std::fs::remove_dir_all(&root);
 }
