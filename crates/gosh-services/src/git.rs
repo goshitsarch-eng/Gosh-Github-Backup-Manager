@@ -333,9 +333,26 @@ mod tests {
 
     #[test]
     fn ext_transport_is_blocked() {
-        let out = run_git(&["clone", "--", "ext::sh -c id", "/tmp/gosh-ext-never"], "");
+        // Unique target under the OS temp dir (a fixed `/tmp/...`
+        // path is Unix-shaped and may pre-exist on Windows runners,
+        // where it resolves to `\tmp\...` on the current drive).
+        let target = std::env::temp_dir().join(format!(
+            "gosh-ext-never-{}-{}",
+            std::process::id(),
+            crate::timeutil::random_hex(6)
+        ));
+        let target_arg = target.to_string_lossy().into_owned();
+        let out = run_git(&["clone", "--", "ext::sh -c id", &target_arg], "");
         assert_ne!(out.code, 0, "ext:: transport must be refused: {}", out.text);
-        assert!(!std::path::Path::new("/tmp/gosh-ext-never").exists());
+        // The refusal must come from the protocol allowlist, not
+        // from the ext command running and failing later.
+        assert!(
+            out.text.contains("transport 'ext' not allowed"),
+            "expected allowlist refusal, got: {}",
+            out.text
+        );
+        assert!(!target.join(".git").exists(), "no clone may be created");
+        let _ = std::fs::remove_dir_all(&target);
     }
 
     #[test]
