@@ -681,11 +681,12 @@ impl AppView {
                         );
                         let mut rows = Vec::with_capacity(range.len());
                         for index in range {
-                            let Some(repo) = this.repo_at_filtered(index) else { continue };
+                            let Some(repo) = this.repo_at_filtered(index) else {
+                                continue;
+                            };
                             let repo = repo.clone();
                             let checked = this.selected.contains(&repo.id);
                             let click_id = repo.id;
-                            let key_id = repo.id;
                             rows.push(
                                 div()
                                     .id(index)
@@ -713,23 +714,25 @@ impl AppView {
                                             .text_color(p.ground)
                                             .text_size(px(14.0))
                                             .cursor_pointer()
+                                            .focusable()
                                             .tab_stop(true)
-                                            .focus_visible(move |style| style.border_2().border_color(p.accent))
-                                            .on_click(cx.listener(move |this, _event, window, cx| {
-                                                this.dispatch(UiAction::ToggleRepo(click_id), window, cx);
-                                            }))
-                                            .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
-                                                if event.keystroke.key == "enter" || event.keystroke.key == "space" {
-                                                    this.dispatch(UiAction::ToggleRepo(key_id), window, cx);
-                                                    cx.stop_propagation();
-                                                }
-                                            }))
+                                            .focus_visible(move |style| {
+                                                style.border_2().border_color(p.accent)
+                                            })
+                                            .on_click(cx.listener(
+                                                move |this, _event, window, cx| {
+                                                    this.dispatch(
+                                                        UiAction::ToggleRepo(click_id),
+                                                        window,
+                                                        cx,
+                                                    );
+                                                },
+                                            ))
                                             .child(if checked { "✓" } else { "" }),
                                     )
                                     .child(div().w(px(8.0)))
                                     .child({
                                         let detail_id = repo.id;
-                                        let key_detail_id = repo.id;
                                         let mut name_cell = div()
                                             .id(("repo-name", index))
                                             .debug_selector(move || format!("repo-name-{index}"))
@@ -737,37 +740,31 @@ impl AppView {
                                             .truncate()
                                             .text_color(p.ink)
                                             .cursor_pointer()
+                                            .focusable()
                                             .tab_stop(true)
                                             .focus_visible(move |style| {
                                                 style.border_2().border_color(p.accent)
                                             })
-                                            .on_click(cx.listener(move |this, _event, window, cx| {
-                                                this.dispatch(
-                                                    UiAction::ShowRepoDetail(detail_id),
-                                                    window,
-                                                    cx,
-                                                );
-                                            }))
-                                            .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
-                                                if event.keystroke.key == "enter" || event.keystroke.key == "space" {
+                                            .on_click(cx.listener(
+                                                move |this, _event, window, cx| {
                                                     this.dispatch(
-                                                        UiAction::ShowRepoDetail(key_detail_id),
+                                                        UiAction::ShowRepoDetail(detail_id),
                                                         window,
                                                         cx,
                                                     );
-                                                    cx.stop_propagation();
-                                                }
-                                            }))
+                                                },
+                                            ))
                                             .child(repo.full_name.clone());
-                                        if let Some(description) = repo
-                                            .description
-                                            .clone()
-                                            .filter(|d| !d.is_empty())
+                                        if let Some(description) =
+                                            repo.description.clone().filter(|d| !d.is_empty())
                                         {
                                             name_cell = name_cell.tooltip(move |_window, cx| {
                                                 let description = description.clone();
                                                 cx.new(|_| {
-                                                    crate::components::TooltipText::new(description, p)
+                                                    crate::components::TooltipText::new(
+                                                        description,
+                                                        p,
+                                                    )
                                                 })
                                                 .into()
                                             });
@@ -1038,9 +1035,7 @@ impl AppView {
                         let checked = this.selected.contains(&repo.id);
                         let backed = this.backed_up.contains(&repo.id);
                         let toggle_id = repo.id;
-                        let key_toggle_id = repo.id;
                         let detail_id = repo.id;
-                        let key_detail_id = repo.id;
                         let meta = format!(
                             "{} · ★ {} · {} · {}",
                             repo.language
@@ -1090,6 +1085,7 @@ impl AppView {
                                                 .text_color(p.ground)
                                                 .text_size(px(14.0))
                                                 .cursor_pointer()
+                                                .focusable()
                                                 .tab_stop(true)
                                                 .focus_visible(move |style| {
                                                     style.border_2().border_color(p.accent)
@@ -1103,25 +1099,6 @@ impl AppView {
                                                         );
                                                     },
                                                 ))
-                                                .on_key_down(cx.listener(
-                                                    move |this,
-                                                          event: &gpui::KeyDownEvent,
-                                                          window,
-                                                          cx| {
-                                                        if event.keystroke.key == "enter"
-                                                            || event.keystroke.key == "space"
-                                                        {
-                                                            this.dispatch(
-                                                                UiAction::ToggleRepo(
-                                                                    key_toggle_id,
-                                                                ),
-                                                                window,
-                                                                cx,
-                                                            );
-                                                            cx.stop_propagation();
-                                                        }
-                                                    },
-                                                ))
                                                 .child(if checked { "✓" } else { "" }),
                                         )
                                         .child(
@@ -1131,6 +1108,7 @@ impl AppView {
                                                 .truncate()
                                                 .text_color(p.accent)
                                                 .cursor_pointer()
+                                                .focusable()
                                                 .tab_stop(true)
                                                 .focus_visible(move |style| {
                                                     style.border_2().border_color(p.accent)
@@ -1142,25 +1120,6 @@ impl AppView {
                                                             window,
                                                             cx,
                                                         );
-                                                    },
-                                                ))
-                                                .on_key_down(cx.listener(
-                                                    move |this,
-                                                          event: &gpui::KeyDownEvent,
-                                                          window,
-                                                          cx| {
-                                                        if event.keystroke.key == "enter"
-                                                            || event.keystroke.key == "space"
-                                                        {
-                                                            this.dispatch(
-                                                                UiAction::ShowRepoDetail(
-                                                                    key_detail_id,
-                                                                ),
-                                                                window,
-                                                                cx,
-                                                            );
-                                                            cx.stop_propagation();
-                                                        }
                                                     },
                                                 ))
                                                 .child(repo.full_name.clone()),

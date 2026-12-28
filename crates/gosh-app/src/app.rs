@@ -2159,8 +2159,7 @@ impl AppView {
         action: UiAction,
     ) -> Stateful<gpui::Div> {
         let p = self.palette;
-        let click_action = action.clone();
-        let key_action = action;
+        let click_action = action;
         let id: gpui::ElementId = id.into();
         // Lets GPUI interaction tests find buttons by their string id
         // (recorded only in debug/test frames; a no-op in release).
@@ -2190,7 +2189,11 @@ impl AppView {
         if disabled {
             el.opacity(0.5)
         } else {
-            el.tab_stop(true)
+            // GPUI: tab_stop alone does not make an element
+            // focusable; focusable() is what creates the focus
+            // handle Tab navigation and keyboard clicks rely on.
+            el.focusable()
+                .tab_stop(true)
                 .cursor_pointer()
                 .hover(move |style| {
                     style.bg(if kind == ButtonKind::Primary {
@@ -2200,17 +2203,12 @@ impl AppView {
                     })
                 })
                 .focus_visible(move |style| style.border_2().border_color(p.accent))
+                // No manual Enter/Space handling: GPUI synthesizes a
+                // click on key-up for focused clickable elements, so
+                // dispatching on key-down as well would fire twice.
                 .on_click(cx.listener(move |this, _event, window, cx| {
                     this.dispatch(click_action.clone(), window, cx);
                 }))
-                .on_key_down(
-                    cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
-                        if event.keystroke.key == "enter" || event.keystroke.key == "space" {
-                            this.dispatch(key_action.clone(), window, cx);
-                            cx.stop_propagation();
-                        }
-                    }),
-                )
         }
     }
 
@@ -2248,8 +2246,7 @@ impl AppView {
         action: UiAction,
     ) -> Stateful<gpui::Div> {
         let p = self.palette;
-        let click_action = action.clone();
-        let key_action = action;
+        let click_action = action;
         let id: gpui::ElementId = id.into();
         // Same test-addressability as buttons (see `button`).
         let selector = match &id {
@@ -2268,19 +2265,12 @@ impl AppView {
             .gap_2()
             .h(theme::CONTROL_HEIGHT)
             .cursor_pointer()
+            .focusable()
             .tab_stop(true)
             .focus_visible(move |style| style.border_2().border_color(p.accent))
             .on_click(cx.listener(move |this, _event, window, cx| {
                 this.dispatch(click_action.clone(), window, cx);
             }))
-            .on_key_down(
-                cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
-                    if event.keystroke.key == "enter" || event.keystroke.key == "space" {
-                        this.dispatch(key_action.clone(), window, cx);
-                        cx.stop_propagation();
-                    }
-                }),
-            )
             .child(
                 div()
                     .size(px(20.0))
@@ -2348,7 +2338,6 @@ impl AppView {
             for (index, value) in options.into_iter().enumerate() {
                 let selected = value == current;
                 let pick_value = value.clone();
-                let key_value = value.clone();
                 menu = menu.child(
                     div()
                         .id((id_prefix, index))
@@ -2359,6 +2348,7 @@ impl AppView {
                         .items_center()
                         .rounded(px(6.0))
                         .cursor_pointer()
+                        .focusable()
                         .tab_stop(true)
                         .bg(if selected { p.edge } else { p.panel })
                         .text_color(p.ink)
@@ -2369,16 +2359,8 @@ impl AppView {
                             this.dispatch(UiAction::Pick(kind, pick_value.clone()), window, cx);
                         }))
                         .on_key_down(cx.listener(
-                            move |this, event: &gpui::KeyDownEvent, window, cx| {
+                            move |_this, event: &gpui::KeyDownEvent, window, cx| {
                                 match event.keystroke.key.as_str() {
-                                    "enter" | "space" => {
-                                        this.dispatch(
-                                            UiAction::Pick(kind, key_value.clone()),
-                                            window,
-                                            cx,
-                                        );
-                                        cx.stop_propagation();
-                                    }
                                     // Options are sequential tab stops, so
                                     // focus_next/prev moves within the menu.
                                     "down" => {
@@ -2961,6 +2943,66 @@ mod interaction_tests {
                 .clone()),
             "daily"
         );
+    }
+
+    #[gpui::test]
+    fn keyboard_activation_toggles_once(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, "keyactivate");
+        inject_account(&view, cx);
+        click(cx, "nav-repositories");
+        // Hover first (focus transfers on mouse-down only to the
+        // hovered element), then click: selects and focuses it.
+        let center = cx
+            .debug_bounds("repo-check-0")
+            .map(|bounds| bounds.center());
+        assert!(center.is_some(), "repo-check-0 must be rendered");
+        if let Some(center) = center {
+            cx.simulate_mouse_move(center, None, gpui::Modifiers::default());
+        }
+        click(cx, "repo-check-0");
+        assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 1);
+        let probe = view.update_in(cx, |this, window, cx| {
+            let search_focused = this
+                .search_input
+                .read(cx)
+                .focus_handle_ref()
+                .is_focused(window);
+            let root_focused = this.root_focus.is_focused(window);
+            (search_focused, root_focused, window.focused(cx).is_some())
+        });
+        assert!(
+            probe.2 && !probe.0 && !probe.1,
+            "probe search/root/any: {probe:?}"
+        );
+        // Force a redraw so the focused frame (which registers
+        // GPUI's keyboard-click synthesis) is the dispatch target.
+        let _ = cx.debug_bounds("repo-check-0");
+        // One Space press-release must toggle exactly once. GPUI
+        // synthesizes a click on key-up for focused clickable
+        // elements; dispatching manually on key-down as well toggles
+        // twice. (`simulate_keystrokes` sends key-down only, so send
+        // the full platform event pair like GPUI's own tests do.)
+        let press_release = |cx: &mut VisualTestContext, key: &'static str| {
+            let keystroke = gpui::Keystroke {
+                modifiers: gpui::Modifiers::default(),
+                key: key.to_string(),
+                key_char: None,
+            };
+            cx.simulate_event(gpui::KeyDownEvent {
+                keystroke: keystroke.clone(),
+                is_held: false,
+                prefer_character_input: false,
+            });
+            cx.simulate_event(gpui::KeyUpEvent { keystroke });
+        };
+        press_release(cx, "space");
+        assert_eq!(
+            view.read_with(cx, |this, _| this.selected.len()),
+            0,
+            "one Space activation must toggle the checkbox exactly once"
+        );
+        press_release(cx, "enter");
+        assert_eq!(view.read_with(cx, |this, _| this.selected.len()), 1);
     }
 
     // Note: `refresh_coverage`'s async application has no harness
