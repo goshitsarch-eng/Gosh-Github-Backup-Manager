@@ -19,6 +19,16 @@ fn page_column() -> gpui::Div {
     div().flex().flex_col().gap_4().w_full()
 }
 
+/// Accessible name for a repository row control: the API
+/// `full_name`, or owner/name composed when the field is empty.
+fn repo_display_name(repo: &gosh_core::types::GitHubRepo) -> String {
+    if repo.full_name.trim().is_empty() {
+        format!("{}/{}", repo.owner.login, repo.name)
+    } else {
+        repo.full_name.clone()
+    }
+}
+
 fn heading(view: &AppView, text: &'static str) -> gpui::Div {
     // No Heading role: GPUI exposes roles only on interactive
     // (stateful) elements, and headings are plain text divs.
@@ -705,7 +715,7 @@ impl AppView {
                                         div()
                                             .id(("repo-check", index))
                                             .role(gpui::Role::CheckBox)
-                                            .aria_label(repo.full_name.clone())
+                                            .aria_label(repo_display_name(repo))
                                             .aria_toggled(gpui::Toggled::from(checked))
                                             .debug_selector(move || format!("repo-check-{index}"))
                                             .size(px(20.0))
@@ -1073,7 +1083,7 @@ impl AppView {
                                             div()
                                                 .id(("repo-grid-check", index))
                                                 .role(gpui::Role::CheckBox)
-                                                .aria_label(repo.full_name.clone())
+                                                .aria_label(repo_display_name(repo))
                                                 .aria_toggled(gpui::Toggled::from(checked))
                                                 .debug_selector(move || {
                                                     format!("repo-grid-check-{index}")

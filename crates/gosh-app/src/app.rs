@@ -911,6 +911,10 @@ impl AppView {
             self.backed_up = std::collections::HashSet::new();
             return;
         };
+        if account.repos.is_empty() {
+            self.backed_up = std::collections::HashSet::new();
+            return;
+        }
         let repos = account.repos.clone();
         let options = self.options.clone();
         let (tx, rx) = async_channel::bounded(1);
