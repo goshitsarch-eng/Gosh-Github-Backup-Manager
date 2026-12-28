@@ -333,7 +333,7 @@ impl AppView {
             confirm: None,
             icon: Arc::new(Image::from_bytes(
                 ImageFormat::Png,
-                include_bytes!("../../../desktop/icon.png").to_vec(),
+                include_bytes!("../../../assets/128x128@2x.png").to_vec(),
             )),
             _subscriptions: Vec::new(),
         };
@@ -1161,6 +1161,12 @@ impl AppView {
         });
         self.filtered.clear();
         self.repo_index_by_id.clear();
+        // Release per-repo caches retained from the session (assign
+        // fresh containers so the old allocations are freed, not
+        // just cleared): verify rows, coverage set, open detail.
+        self.verify_rows = Vec::new();
+        self.backed_up = std::collections::HashSet::new();
+        self.detail = None;
         self.go(Page::Connect, window, cx);
     }
 
@@ -1486,12 +1492,23 @@ impl AppView {
         self.set_feedback(String::new(), false);
         cx.notify();
 
-        let (tx, rx) = async_channel::unbounded::<VerifyEvent>();
+        // Bounded(1): intermediate Rows are droppable (consumer
+        // replaces `verify_rows` wholesale), so try_send drop-newest
+        // coalescing caps queue retention at one payload; the queued
+        // (older) payload is delivered next and state converges on
+        // the following emits. The terminal Done is
+        // reliable via send_blocking (Err only if receiver dropped).
+        let (tx, rx) = async_channel::bounded::<VerifyEvent>(1);
         std::thread::spawn(move || {
             let tx_rows = tx.clone();
-            let _rows = gosh_services::backup::verify_backups(&planned, &control, move |rows| {
-                let _ = tx_rows.send_blocking(VerifyEvent::Rows(rows));
+            let rows = gosh_services::backup::verify_backups(&planned, &control, move |rows| {
+                let _ = tx_rows.try_send(VerifyEvent::Rows(rows));
             });
+            // Reliable final rows: the last try_send above may have
+            // been dropped when the slot still held a stale payload,
+            // and the Done handler does not refetch rows. Blocking
+            // sends fall out with Err if the receiver is gone.
+            let _ = tx.send_blocking(VerifyEvent::Rows(rows));
             let _ = tx.send_blocking(VerifyEvent::Done);
         });
         cx.spawn_in(window, async move |this, cx| {
@@ -1576,11 +1593,23 @@ impl AppView {
         };
         cx.notify();
 
-        let (tx, rx) = async_channel::unbounded::<BackupEvent>();
+        // Bounded(1): intermediate Snapshots are droppable
+        // (consumer replaces `snapshot` wholesale), so try_send
+        // drop-newest coalescing caps retention at one payload. The
+        // terminal Finished is reliable via send_blocking.
+        let (tx, rx) = async_channel::bounded::<BackupEvent>(1);
         std::thread::spawn(move || {
             let tx_snapshots = tx.clone();
             let entry = run_backup(planned, options, token, control, move |snapshot| {
-                let _ = tx_snapshots.send_blocking(BackupEvent::Snapshot(snapshot));
+                // The engine always sends a last snapshot with
+                // running == false; that one carries final row
+                // statuses and must not be dropped, unlike the
+                // intermediate coalescing snapshots.
+                if snapshot.running {
+                    let _ = tx_snapshots.try_send(BackupEvent::Snapshot(snapshot));
+                } else {
+                    let _ = tx_snapshots.send_blocking(BackupEvent::Snapshot(snapshot));
+                }
             });
             let _ = tx.send_blocking(BackupEvent::Finished(entry));
         });
@@ -1619,6 +1648,10 @@ impl AppView {
 
     fn backup_finished(&mut self, entry: HistoryEntry, cx: &mut Context<Self>) {
         self.backup_running = false;
+        // The final engine snapshot (running=false) may have been
+        // dropped by the bounded(1) channel; clear the flag here so
+        // the view never shows a finished run as still running.
+        self.snapshot.running = false;
         self.refresh_coverage();
         self.recompute_filtered();
         self.backup_control = None;

@@ -495,20 +495,30 @@ fn redact_remote(url: &str) -> String {
 
 /// Checks every planned backup on disk: presence, "is a git
 /// repository", origin remote identity, and `git fsck`
-/// connectivity. Sequential by design (fsck is disk-heavy);
-/// `on_progress` receives the growing result list after each repo.
+/// connectivity. Sequential by design (fsck is disk-heavy).
+/// `on_progress` receives the growing result list in batches of
+/// 64 repos (plus a final emit if rows changed since the last
+/// one): a per-repo clone is O(n^2) traffic for fast batches.
 pub fn verify_backups(
     planned: &[PlannedRepo],
     control: &BackupControl,
     mut on_progress: impl FnMut(Vec<VerifyRow>) + Send,
 ) -> Vec<VerifyRow> {
     let mut rows: Vec<VerifyRow> = Vec::with_capacity(planned.len());
+    let mut since_emit = 0usize;
     for item in planned {
         if control.cancel.load(Ordering::Relaxed) {
             break;
         }
         let row = verify_one(item, &control.cancel);
         rows.push(row);
+        since_emit += 1;
+        if since_emit >= 64 {
+            on_progress(rows.clone());
+            since_emit = 0;
+        }
+    }
+    if since_emit > 0 {
         on_progress(rows.clone());
     }
     rows

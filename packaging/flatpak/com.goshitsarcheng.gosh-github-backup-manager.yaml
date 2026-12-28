@@ -5,6 +5,10 @@ sdk: org.gnome.Sdk
 command: gosh-github-backup-manager
 
 finish-args:
+  # Allocator tuning (measured ~12 MiB lower PSS at idle; see
+  # docs/performance/MEMORY-ROOT-CAUSES.md). glibc only.
+  - --env=MALLOC_ARENA_MAX=2
+
   # Display
   - --socket=wayland
   - --socket=fallback-x11

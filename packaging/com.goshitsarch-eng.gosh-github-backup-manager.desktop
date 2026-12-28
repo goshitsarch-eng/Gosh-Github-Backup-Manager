@@ -2,7 +2,7 @@
 Name=Gosh Github Backup Manager
 GenericName=GitHub Backup Tool
 Comment=A cross-platform app to backup your GitHub repositories
-Exec=gosh-github-backup-manager %u
+Exec=env MALLOC_ARENA_MAX=2 gosh-github-backup-manager %u
 Icon=com.goshitsarch-eng.gosh-github-backup-manager
 Terminal=false
 Type=Application

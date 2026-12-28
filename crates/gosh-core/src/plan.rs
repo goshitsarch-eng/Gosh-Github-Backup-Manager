@@ -31,30 +31,42 @@ pub struct PlannedRepo {
 /// `<destination>/[<owner>/]<name>` ("Group by owner" controls the
 /// middle component). Duplicate destinations (compared
 /// case-insensitively, as in the original) fail the later rows.
+/// Destination path and planning failure for one repo, updating
+/// the duplicate-detection set. Shared by `plan` (which clones the
+/// repo into the result) and `backed_up_ids` (which must not).
+fn planned_path(
+    repo: &GitHubRepo,
+    options: &BackupOptions,
+    seen: &mut HashSet<String>,
+) -> (PathBuf, Option<String>) {
+    let mut path = PathBuf::from(&options.destination);
+    if options.split_by_owner() {
+        path.push(&repo.owner.login);
+    }
+    path.push(&repo.name);
+    let key = path.to_string_lossy().to_lowercase();
+    // Hardening (not a parity change for real GitHub data,
+    // whose logins/names cannot contain these): never let an
+    // API-supplied owner/name escape the destination folder.
+    let unsafe_component = [&repo.owner.login, &repo.name]
+        .iter()
+        .any(|c| c.is_empty() || c.contains('/') || c.contains('\\') || *c == ".." || *c == ".");
+    let pre_failed = if unsafe_component {
+        Some(ERR_INVALID_NAME.to_string())
+    } else if seen.insert(key) {
+        None
+    } else {
+        Some(ERR_DUPLICATE.to_string())
+    };
+    (path, pre_failed)
+}
+
 pub fn plan(batch: &[GitHubRepo], options: &BackupOptions) -> Vec<PlannedRepo> {
     let mut seen: HashSet<String> = HashSet::new();
     batch
         .iter()
         .map(|repo| {
-            let mut path = PathBuf::from(&options.destination);
-            if options.split_by_owner() {
-                path.push(&repo.owner.login);
-            }
-            path.push(&repo.name);
-            let key = path.to_string_lossy().to_lowercase();
-            // Hardening (not a parity change for real GitHub data,
-            // whose logins/names cannot contain these): never let an
-            // API-supplied owner/name escape the destination folder.
-            let unsafe_component = [&repo.owner.login, &repo.name].iter().any(|c| {
-                c.is_empty() || c.contains('/') || c.contains('\\') || *c == ".." || *c == "."
-            });
-            let pre_failed = if unsafe_component {
-                Some(ERR_INVALID_NAME.to_string())
-            } else if seen.insert(key) {
-                None
-            } else {
-                Some(ERR_DUPLICATE.to_string())
-            };
+            let (path, pre_failed) = planned_path(repo, options, &mut seen);
             PlannedRepo {
                 repo: repo.clone(),
                 path,
@@ -78,10 +90,15 @@ pub fn backed_up_ids(
     repos: &[GitHubRepo],
     options: &BackupOptions,
 ) -> std::collections::HashSet<i64> {
-    plan(repos, options)
+    // No `plan()` call: that deep-clones every repo just to stat
+    // its destination (this runs per destination keystroke).
+    let mut seen: HashSet<String> = HashSet::new();
+    repos
         .iter()
-        .filter(|planned| planned.pre_failed.is_none() && is_backup_dir(&planned.path))
-        .map(|planned| planned.repo.id)
+        .filter_map(|repo| {
+            let (path, pre_failed) = planned_path(repo, options, &mut seen);
+            (pre_failed.is_none() && is_backup_dir(&path)).then_some(repo.id)
+        })
         .collect()
 }
 
@@ -263,6 +280,37 @@ mod tests {
         };
         let ids = backed_up_ids(&repos, &options);
         assert!(ids.contains(&1) && ids.contains(&2) && !ids.contains(&3));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn backed_up_ids_excludes_duplicate_destination_even_if_dir_exists() {
+        // Pins preserved `plan()` semantics: a later repo whose
+        // destination duplicates an earlier repo's is pre-failed,
+        // so its id is excluded even though the dir exists on disk.
+        let root = std::env::temp_dir().join(format!("gosh-coverage-dup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let shared = root.join("same");
+        std::fs::create_dir_all(shared.join(".git")).unwrap();
+
+        let make = |id: i64, owner: &str| GitHubRepo {
+            id,
+            name: "same".to_string(),
+            owner: crate::types::GitHubOwner {
+                login: owner.to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let repos = vec![make(1, "alice"), make(2, "bob")];
+        let mut options = BackupOptions {
+            destination: root.to_string_lossy().to_string(),
+            ..BackupOptions::default()
+        };
+        options.split_by = "none".into();
+        let ids = backed_up_ids(&repos, &options);
+        assert!(ids.contains(&1));
+        assert!(!ids.contains(&2), "duplicate destination must be excluded");
         let _ = std::fs::remove_dir_all(&root);
     }
 }
