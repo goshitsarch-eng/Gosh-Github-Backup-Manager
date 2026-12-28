@@ -16,6 +16,9 @@ pub struct Palette {
     pub muted: Hsla,
     pub accent: Hsla,
     pub edge: Hsla,
+    /// Errors and failed rows. Not in the Godot palette (which had
+    /// no error colour); chosen for contrast on both grounds.
+    pub danger: Hsla,
 }
 
 impl Palette {
@@ -27,6 +30,7 @@ impl Palette {
             muted: rgb(0xb1c4c2).into(),
             accent: rgb(0x8fe2cc).into(),
             edge: rgb(0x31454a).into(),
+            danger: rgb(0xff9d8a).into(),
         }
     }
 
@@ -38,6 +42,7 @@ impl Palette {
             muted: rgb(0x50696a).into(),
             accent: rgb(0x076a5c).into(),
             edge: rgb(0xd8e6e2).into(),
+            danger: rgb(0xb3261e).into(),
         }
     }
 }

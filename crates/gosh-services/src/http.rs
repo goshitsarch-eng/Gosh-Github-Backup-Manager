@@ -5,8 +5,15 @@
 
 use crate::ServiceResult;
 use serde_json::Value;
+use std::io::Read;
 use std::time::Duration;
 use ureq::{Agent, Proxy};
+
+/// Hard cap on one API response body. A hostile or compromised
+/// endpoint must not be able to exhaust memory inside the 30 s
+/// timeout window; the largest legitimate response (a page of 100
+/// repositories) is far below this.
+const MAX_BODY_BYTES: u64 = 32 * 1024 * 1024;
 
 pub const DEFAULT_API_ROOT: &str = "https://api.github.com";
 pub const DEFAULT_DEVICE_ROOT: &str = "https://github.com";
@@ -84,10 +91,16 @@ impl GitHubClient {
         })?;
 
         let status = response.status().as_u16();
-        let body = response
+        let mut body = String::new();
+        response
             .body_mut()
-            .read_to_string()
+            .as_reader()
+            .take(MAX_BODY_BYTES + 1)
+            .read_to_string(&mut body)
             .map_err(|_| "Connection to GitHub failed.".to_string())?;
+        if body.len() as u64 > MAX_BODY_BYTES {
+            return Err("GitHub returned an unreadable response.".to_string());
+        }
         let parsed: Option<Value> = serde_json::from_str(&body).ok();
         if !(200..300).contains(&status) {
             let message = parsed
@@ -162,11 +175,31 @@ mod tests {
     }
 }
 
+/// An override root is trusted with the bearer token, so only
+/// `https://` endpoints and loopback `http://` fixtures are honored;
+/// anything else falls back to the github.com default.
+fn root_allowed(value: &str) -> bool {
+    if value.starts_with("https://") {
+        return true;
+    }
+    let Some(rest) = value.strip_prefix("http://") else {
+        return false;
+    };
+    // A bracketed IPv6 host contains ':' itself, so it must be
+    // taken up to the closing bracket instead of split on ':'.
+    let host = if let Some(bracketed) = rest.strip_prefix('[') {
+        bracketed.split(']').next().unwrap_or("")
+    } else {
+        rest.split([':', '/']).next().unwrap_or("")
+    };
+    matches!(host, "127.0.0.1" | "localhost" | "::1")
+}
+
 fn roots_from_lookup(get: impl Fn(&str) -> Option<String>) -> (String, String) {
     let pick = |key: &str, default: &str| {
         get(key)
             .map(|value| value.trim().trim_end_matches('/').to_string())
-            .filter(|value| !value.is_empty())
+            .filter(|value| !value.is_empty() && root_allowed(value))
             .unwrap_or_else(|| default.to_string())
     };
     (
@@ -194,5 +227,24 @@ mod roots_tests {
         });
         assert_eq!(api, "http://127.0.0.1:18080");
         assert_eq!(device, "https://github.com");
+    }
+
+    #[test]
+    fn ipv6_loopback_override_is_honored() {
+        let (api, _) = roots_from_lookup(|key| match key {
+            "GOSH_GITHUB_API_ROOT" => Some("http://[::1]:18080".to_string()),
+            _ => None,
+        });
+        assert_eq!(api, "http://[::1]:18080");
+    }
+
+    #[test]
+    fn plaintext_remote_override_is_refused() {
+        let (api, device) = roots_from_lookup(|key| match key {
+            "GOSH_GITHUB_API_ROOT" => Some("http://evil.invalid".to_string()),
+            _ => Some("https://ghe.example.com".to_string()),
+        });
+        assert_eq!(api, "https://api.github.com");
+        assert_eq!(device, "https://ghe.example.com");
     }
 }

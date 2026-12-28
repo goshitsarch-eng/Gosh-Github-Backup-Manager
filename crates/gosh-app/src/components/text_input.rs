@@ -44,6 +44,10 @@ pub enum InputEvent {
 }
 
 pub struct TextInput {
+    /// Unique element id per instance. GPUI keeps per-element
+    /// state keyed by id, so two inputs sharing one id (search +
+    /// preset name, destination + excludes) would share state.
+    element_id: String,
     focus_handle: FocusHandle,
     content: SharedString,
     placeholder: SharedString,
@@ -68,7 +72,10 @@ impl TextInput {
         secret: bool,
         palette: Palette,
     ) -> Self {
+        static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let id = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Self {
+            element_id: format!("text-input-{id}"),
             focus_handle: cx.focus_handle().tab_stop(true),
             content: SharedString::default(),
             placeholder: placeholder.into(),
@@ -125,6 +132,12 @@ impl TextInput {
 
     pub fn focus_handle_ref(&self) -> FocusHandle {
         self.focus_handle.clone()
+    }
+
+    /// The unique element id this instance renders with.
+    #[cfg(test)]
+    pub fn element_id(&self) -> &str {
+        &self.element_id
     }
 
     fn display_text(&self) -> SharedString {
@@ -401,7 +414,13 @@ impl TextInput {
     }
 
     fn range_from_utf16(&self, range_utf16: &Range<usize>) -> Range<usize> {
-        self.offset_from_utf16(range_utf16.start)..self.offset_from_utf16(range_utf16.end)
+        // Clamp and order the endpoints: an IME may hand back a
+        // reversed or out-of-bounds range, and slicing with
+        // start > end would panic.
+        let start = self.offset_from_utf16(range_utf16.start);
+        let end = self.offset_from_utf16(range_utf16.end);
+        let len = self.content.len();
+        start.min(end).min(len)..start.max(end).min(len)
     }
 
     fn previous_boundary(&self, offset: usize) -> usize {
@@ -806,7 +825,7 @@ impl Render for TextInput {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let focused = self.focus_handle.is_focused(window);
         div()
-            .id("text-input")
+            .id(gpui::ElementId::Name(self.element_id.clone().into()))
             .key_context("GoshTextInput")
             .track_focus(&self.focus_handle)
             .cursor(if self.enabled {

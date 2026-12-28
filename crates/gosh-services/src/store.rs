@@ -105,7 +105,15 @@ impl ProfileStore {
             file.flush()?;
             file.sync_all()?;
             drop(file);
-            fs::rename(&temp, &self.path)
+            fs::rename(&temp, &self.path)?;
+            // Flush the parent directory so the rename itself
+            // survives a crash (best-effort where unsupported).
+            if let Some(parent) = self.path.parent()
+                && let Ok(dir) = fs::File::open(parent)
+            {
+                let _ = dir.sync_all();
+            }
+            Ok(())
         })();
         match write_result {
             Ok(()) => Ok(()),

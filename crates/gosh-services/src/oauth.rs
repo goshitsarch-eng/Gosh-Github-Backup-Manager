@@ -9,7 +9,7 @@ use serde_json::Value;
 pub const GITHUB_CLIENT_ID: &str = "Ov23liGgLL9AjIdQnRFt";
 pub const OAUTH_SCOPE: &str = "repo,read:user,read:org";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DeviceCode {
     pub user_code: String,
     pub device_code: String,
@@ -18,11 +18,35 @@ pub struct DeviceCode {
     pub interval: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+// Manual Debug: device_code is a credential and must never reach logs.
+impl std::fmt::Debug for DeviceCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeviceCode")
+            .field("user_code", &self.user_code)
+            .field("device_code", &"[redacted]")
+            .field("verification_uri", &self.verification_uri)
+            .field("expires_in", &self.expires_in)
+            .field("interval", &self.interval)
+            .finish()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
 pub enum PollOutcome {
     Token(String),
     Pending,
     SlowDown,
+}
+
+// Manual Debug: the token payload must never reach logs.
+impl std::fmt::Debug for PollOutcome {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Token(_) => write!(f, "Token([redacted])"),
+            Self::Pending => write!(f, "Pending"),
+            Self::SlowDown => write!(f, "SlowDown"),
+        }
+    }
 }
 
 pub fn request_device_code(client: &GitHubClient) -> ServiceResult<DeviceCode> {

@@ -73,7 +73,13 @@ fn create_inner(
     cancel: &AtomicBool,
     report: &mut dyn FnMut(String),
 ) -> ServiceResult<()> {
-    let file = fs::File::create(temp).map_err(|_| ERR_OPEN.to_string())?;
+    // create_new: never follow a pre-planted symlink or file at the
+    // (random) temp path.
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temp)
+        .map_err(|_| ERR_OPEN.to_string())?;
     let mut zip = zip::ZipWriter::new(file);
     let method = if compression == 0 {
         CompressionMethod::Stored
@@ -112,9 +118,17 @@ fn create_inner(
             let child_rel = rel.join(&name);
             let child_path = root.join(&child_rel);
             let file_type = entry.file_type().map_err(|_| ERR_WRITE.to_string())?;
+            // Skip prior backup archives at the destination root
+            // (where this app writes them): yesterday's
+            // `<owner>-backup-<date>.zip` must not nest inside
+            // today's. Deeper files are repository content and are
+            // archived even if their name contains "-backup-".
+            let is_prior_zip =
+                rel.as_os_str().is_empty() && name.ends_with(".zip") && name.contains("-backup-");
             let skip = file_type.is_symlink()
                 || child_path == *temp
                 || zip_name(&child_rel) == filename
+                || is_prior_zip
                 || is_excluded(&name, exclude_patterns);
             if !skip {
                 if file_type.is_dir() {
@@ -166,8 +180,17 @@ fn create_inner(
         }
     }
 
-    zip.finish().map_err(|_| ERR_WRITE.to_string())?;
+    let file = zip.finish().map_err(|_| ERR_WRITE.to_string())?;
+    // Flush the archive to disk before the rename publishes it over
+    // any previous ZIP, then flush the directory so the rename
+    // itself survives a crash (best-effort on platforms where a
+    // directory cannot be opened/synced this way).
+    file.sync_all().map_err(|_| ERR_WRITE.to_string())?;
+    drop(file);
     fs::rename(temp, root.join(filename)).map_err(|_| ERR_REPLACE.to_string())?;
+    if let Ok(dir) = fs::File::open(root) {
+        let _ = dir.sync_all();
+    }
     Ok(())
 }
 
@@ -264,6 +287,36 @@ mod tests {
         entry.read_to_string(&mut text).unwrap();
         assert_eq!(text, "original\n");
         assert!(messages.iter().any(|m| m.starts_with("Archiving 1 / ")));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn nested_backup_named_zip_is_archived() {
+        let root = test_root("nested-zip");
+        // Repository content whose name happens to contain
+        // "-backup-" must be archived; only root-level archives
+        // written by this app are skipped.
+        fs::write(
+            root.join("fixture/example/inner-backup-2020-01-01.zip"),
+            "content",
+        )
+        .unwrap();
+        let cancel = AtomicBool::new(false);
+        let mut sink = |_| {};
+        create_archive(
+            &root,
+            "fixture-backup-2026-01-01.zip",
+            6,
+            &[],
+            &cancel,
+            &mut sink,
+        )
+        .unwrap();
+        let names = zip_names(&root.join("fixture-backup-2026-01-01.zip"));
+        assert!(
+            names.contains(&"fixture/example/inner-backup-2020-01-01.zip".to_string()),
+            "{names:?}"
+        );
         let _ = fs::remove_dir_all(&root);
     }
 

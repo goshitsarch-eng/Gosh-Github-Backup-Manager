@@ -139,7 +139,9 @@ impl AppView {
                         } else {
                             ButtonKind::Normal
                         },
-                        false,
+                        // Switching method mid-login would bump the auth
+                        // generation and silently abort the sign-in.
+                        self.busy,
                         UiAction::SetAuthMethod(AuthMethod::Token),
                     )
                     .w_full(),
@@ -156,7 +158,7 @@ impl AppView {
                         } else {
                             ButtonKind::Normal
                         },
-                        false,
+                        self.busy,
                         UiAction::SetAuthMethod(AuthMethod::Device),
                     )
                     .w_full(),
@@ -528,15 +530,16 @@ impl AppView {
         let sort_options: Vec<String> =
             SortKey::ALL.iter().map(|v| v.label().to_string()).collect();
 
-        let filter_group = |view: &Self, label: &'static str, dropdown: gpui::Div| {
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(view.label(label, 13.0, view.palette.muted))
-                .child(dropdown)
-                .into_any_element()
-        };
+        let filter_group =
+            |view: &Self, label: &'static str, dropdown: gpui::Stateful<gpui::Div>| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(view.label(label, 13.0, view.palette.muted))
+                    .child(dropdown)
+                    .into_any_element()
+            };
 
         let filters = div()
             .flex()
@@ -1035,7 +1038,9 @@ impl AppView {
                         let checked = this.selected.contains(&repo.id);
                         let backed = this.backed_up.contains(&repo.id);
                         let toggle_id = repo.id;
+                        let key_toggle_id = repo.id;
                         let detail_id = repo.id;
+                        let key_detail_id = repo.id;
                         let meta = format!(
                             "{} · ★ {} · {} · {}",
                             repo.language
@@ -1085,6 +1090,10 @@ impl AppView {
                                                 .text_color(p.ground)
                                                 .text_size(px(14.0))
                                                 .cursor_pointer()
+                                                .tab_stop(true)
+                                                .focus_visible(move |style| {
+                                                    style.border_2().border_color(p.accent)
+                                                })
                                                 .on_click(cx.listener(
                                                     move |this, _event, window, cx| {
                                                         this.dispatch(
@@ -1092,6 +1101,25 @@ impl AppView {
                                                             window,
                                                             cx,
                                                         );
+                                                    },
+                                                ))
+                                                .on_key_down(cx.listener(
+                                                    move |this,
+                                                          event: &gpui::KeyDownEvent,
+                                                          window,
+                                                          cx| {
+                                                        if event.keystroke.key == "enter"
+                                                            || event.keystroke.key == "space"
+                                                        {
+                                                            this.dispatch(
+                                                                UiAction::ToggleRepo(
+                                                                    key_toggle_id,
+                                                                ),
+                                                                window,
+                                                                cx,
+                                                            );
+                                                            cx.stop_propagation();
+                                                        }
                                                     },
                                                 ))
                                                 .child(if checked { "✓" } else { "" }),
@@ -1103,6 +1131,10 @@ impl AppView {
                                                 .truncate()
                                                 .text_color(p.accent)
                                                 .cursor_pointer()
+                                                .tab_stop(true)
+                                                .focus_visible(move |style| {
+                                                    style.border_2().border_color(p.accent)
+                                                })
                                                 .on_click(cx.listener(
                                                     move |this, _event, window, cx| {
                                                         this.dispatch(
@@ -1110,6 +1142,25 @@ impl AppView {
                                                             window,
                                                             cx,
                                                         );
+                                                    },
+                                                ))
+                                                .on_key_down(cx.listener(
+                                                    move |this,
+                                                          event: &gpui::KeyDownEvent,
+                                                          window,
+                                                          cx| {
+                                                        if event.keystroke.key == "enter"
+                                                            || event.keystroke.key == "space"
+                                                        {
+                                                            this.dispatch(
+                                                                UiAction::ShowRepoDetail(
+                                                                    key_detail_id,
+                                                                ),
+                                                                window,
+                                                                cx,
+                                                            );
+                                                            cx.stop_propagation();
+                                                        }
                                                     },
                                                 ))
                                                 .child(repo.full_name.clone()),
@@ -1521,8 +1572,13 @@ impl AppView {
                             };
                             let status_color = match row.status {
                                 RowStatus::Complete => p.accent,
-                                RowStatus::Failed => p.accent,
+                                RowStatus::Failed => p.danger,
                                 _ => p.muted,
+                            };
+                            let detail_color = if row.status == RowStatus::Failed {
+                                p.danger
+                            } else {
+                                p.muted
                             };
                             rows.push(
                                 div()
@@ -1553,7 +1609,7 @@ impl AppView {
                                         div()
                                             .flex_1()
                                             .truncate()
-                                            .text_color(p.muted)
+                                            .text_color(detail_color)
                                             .child(row.error),
                                     ),
                             );
@@ -1704,14 +1760,14 @@ impl AppView {
                                     .child(
                                         div()
                                             .w(px(150.0))
-                                            .text_color(if ok { p.accent } else { p.muted })
+                                            .text_color(if ok { p.accent } else { p.danger })
                                             .child(row.status.label()),
                                     )
                                     .child(
                                         div()
                                             .flex_1()
                                             .truncate()
-                                            .text_color(p.muted)
+                                            .text_color(if ok { p.muted } else { p.danger })
                                             .child(row.detail),
                                     ),
                             );

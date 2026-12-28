@@ -199,6 +199,7 @@ enum VerifyEvent {
 pub struct AppView {
     pub(crate) root_focus: FocusHandle,
     dialog_cancel_focus: FocusHandle,
+    dialog_confirm_focus: FocusHandle,
     pub(crate) preset_name_input: Entity<TextInput>,
     pub(crate) show_save_preset: bool,
     pub(crate) applied_preset: Option<String>,
@@ -221,6 +222,9 @@ pub struct AppView {
     pub(crate) palette: Palette,
     pub(crate) page: Page,
     pub(crate) feedback: String,
+    /// True when `feedback` reports a failure, so it renders in the
+    /// danger colour instead of looking like a success message.
+    pub(crate) feedback_error: bool,
     pub(crate) busy: bool,
     auth_generation: u64,
     pub(crate) auth_method: AuthMethod,
@@ -259,6 +263,7 @@ impl AppView {
     ) -> Self {
         let profile = store.load();
         let feedback = store.problem().unwrap_or_default().to_string();
+        let feedback_error = !feedback.is_empty();
         let options = profile.settings.starting_options();
         let palette = palette_for(&profile, window);
 
@@ -283,6 +288,7 @@ impl AppView {
         let mut this = Self {
             root_focus: cx.focus_handle(),
             dialog_cancel_focus: cx.focus_handle(),
+            dialog_confirm_focus: cx.focus_handle(),
             preset_name_input,
             show_save_preset: false,
             applied_preset: None,
@@ -302,6 +308,7 @@ impl AppView {
             palette,
             page: Page::Connect,
             feedback,
+            feedback_error,
             busy: false,
             auth_generation: 0,
             auth_method: AuthMethod::Token,
@@ -454,6 +461,9 @@ impl AppView {
             self.search_input.clone(),
             self.destination_input.clone(),
             self.excludes_input.clone(),
+            self.preset_name_input.clone(),
+            self.backup_preset_name_input.clone(),
+            self.auto_time_input.clone(),
         ] {
             input.update(cx, |input, cx| input.set_palette(self.palette, cx));
         }
@@ -519,12 +529,12 @@ impl AppView {
         use gosh_core::profile::FilterPreset;
         let name = self.preset_name_input.read(cx).text().trim().to_string();
         if name.is_empty() {
-            self.feedback = "Enter a name for the preset.".to_string();
+            self.set_feedback("Enter a name for the preset.".to_string(), true);
             cx.notify();
             return;
         }
         if BUILTIN_PRESETS.iter().any(|b| b.name == name) {
-            self.feedback = format!("\"{name}\" is a built-in preset name.");
+            self.set_feedback(format!("\"{name}\" is a built-in preset name."), true);
             cx.notify();
             return;
         }
@@ -547,7 +557,7 @@ impl AppView {
         self.show_save_preset = false;
         self.persist();
         if self.feedback.is_empty() {
-            self.feedback = "Preset saved.".to_string();
+            self.set_feedback("Preset saved.".to_string(), false);
         }
         cx.notify();
     }
@@ -565,7 +575,7 @@ impl AppView {
             self.applied_preset = None;
             self.persist();
             if self.feedback.is_empty() {
-                self.feedback = "Preset deleted.".to_string();
+                self.set_feedback("Preset deleted.".to_string(), false);
             }
         }
         cx.notify();
@@ -772,12 +782,20 @@ impl AppView {
         )
     }
 
+    /// Sets the one-line page feedback. `is_error` marks failures
+    /// so they do not render in the success/accent colour.
+    pub(crate) fn set_feedback(&mut self, message: String, is_error: bool) {
+        self.feedback_error = is_error && !message.is_empty();
+        self.feedback = message;
+    }
+
     pub(crate) fn persist(&mut self) {
         if let Err(error) = self.store.save(&self.profile) {
-            self.feedback = match self.store.problem() {
+            let message = match self.store.problem() {
                 Some(problem) if !problem.is_empty() => problem.to_string(),
                 _ => format!("Could not save preferences: {error}"),
             };
+            self.set_feedback(message, true);
         }
     }
 
@@ -787,7 +805,7 @@ impl AppView {
             self.refresh_coverage();
             self.recompute_filtered();
         }
-        self.feedback = String::new();
+        self.set_feedback(String::new(), false);
         self.open_dropdown = None;
         self.focus_for_page(window, cx);
         cx.notify();
@@ -857,7 +875,7 @@ impl AppView {
         self.busy = true;
         self.auth_generation += 1;
         let generation = self.auth_generation;
-        self.feedback = "Loading your GitHub account…".to_string();
+        self.set_feedback("Loading your GitHub account…".to_string(), false);
 
         let (tx, rx) = async_channel::bounded(1);
         let client = GitHubClient::from_env(&token);
@@ -902,7 +920,7 @@ impl AppView {
                     let handle = self.token_input.read(cx).focus_handle_ref();
                     window.focus(&handle, cx);
                 }
-                self.feedback = error;
+                self.set_feedback(error, true);
                 cx.notify();
             }
             Ok(mut account) => {
@@ -915,11 +933,16 @@ impl AppView {
                 self.account = Some(account);
                 self.current_token.clone_from(&token);
                 self.profile.set_token(Some(token));
+                // Do not keep the typed secret in the input widget.
+                self.token_input.update(cx, |input, cx| {
+                    input.set_text("", window, cx);
+                });
                 self.page = Page::Dashboard;
                 let root = self.root_focus.clone();
                 window.focus(&root, cx);
                 self.device = None;
-                self.feedback = warnings;
+                let has_warnings = !warnings.is_empty();
+                self.set_feedback(warnings, has_warnings);
                 self.rebuild_repo_index();
                 self.refresh_coverage();
                 self.recompute_filtered();
@@ -932,7 +955,7 @@ impl AppView {
     fn auth_failure(&mut self, reason: String, cx: &mut Context<Self>) {
         self.device = None;
         self.busy = false;
-        self.feedback = reason;
+        self.set_feedback(reason, true);
         cx.notify();
     }
 
@@ -947,7 +970,7 @@ impl AppView {
         self.busy = true;
         self.auth_generation += 1;
         let generation = self.auth_generation;
-        self.feedback = String::new();
+        self.set_feedback(String::new(), false);
 
         let (tx, rx) = async_channel::bounded(1);
         let client = GitHubClient::from_env("");
@@ -1114,7 +1137,7 @@ impl AppView {
         if let Err(error) = self.store.save(&self.profile) {
             self.profile.set_token(previous);
             let _ = error;
-            self.feedback = "Could not remove the saved token.".to_string();
+            self.set_feedback("Could not remove the saved token.".to_string(), true);
             cx.notify();
             return;
         }
@@ -1172,7 +1195,7 @@ impl AppView {
                 }
                 Ok(Ok(None)) => {}
                 Ok(Err(error)) => {
-                    this.feedback = error.to_string();
+                    this.set_feedback(error.to_string(), true);
                     cx.notify();
                 }
                 Err(_) => {}
@@ -1205,17 +1228,21 @@ impl AppView {
             FolderPurpose::ExportHistory => {
                 let file = path.join("backup-history.csv");
                 let csv = gosh_core::profile::history_csv(&self.profile.backup_history);
-                self.feedback = match std::fs::write(&file, csv) {
-                    Ok(()) => format!("History exported to {}", file.display()),
-                    Err(error) => format!("Could not export history: {error}"),
-                };
+                match std::fs::write(&file, csv) {
+                    Ok(()) => {
+                        self.set_feedback(format!("History exported to {}", file.display()), false)
+                    }
+                    Err(error) => {
+                        self.set_feedback(format!("Could not export history: {error}"), true)
+                    }
+                }
             }
             FolderPurpose::RestoreInto => {
                 let Some((local, name)) = self.pending_restore.take() else {
                     return;
                 };
                 let target = path.join(&name);
-                self.feedback = format!("Restoring {name}…");
+                self.set_feedback(format!("Restoring {name}…"), false);
                 cx.notify();
                 let (tx, rx) = async_channel::bounded::<Result<PathBuf, String>>(1);
                 std::thread::spawn(move || {
@@ -1225,10 +1252,11 @@ impl AppView {
                 cx.spawn_in(window, async move |this, cx| {
                     if let Ok(result) = rx.recv().await {
                         let _ = this.update_in(cx, |this, _window, cx| {
-                            this.feedback = match result {
-                                Ok(path) => format!("Restored to {}", path.display()),
-                                Err(error) => error,
-                            };
+                            match result {
+                                Ok(path) => this
+                                    .set_feedback(format!("Restored to {}", path.display()), false),
+                                Err(error) => this.set_feedback(error, true),
+                            }
                             cx.notify();
                         });
                     }
@@ -1279,9 +1307,12 @@ impl AppView {
         self.plan_preview = None;
         self.refresh_coverage();
         self.recompute_filtered();
-        self.feedback = format!(
-            "Backup preset \"{}\" applied — {matched} repositories selected.",
-            preset.name
+        self.set_feedback(
+            format!(
+                "Backup preset \"{}\" applied — {matched} repositories selected.",
+                preset.name
+            ),
+            false,
         );
         cx.notify();
     }
@@ -1290,7 +1321,7 @@ impl AppView {
         let name = self.backup_preset_name_input.read(cx).text();
         let name = name.trim();
         if name.is_empty() {
-            self.feedback = "Give the backup preset a name first.".to_string();
+            self.set_feedback("Give the backup preset a name first.".to_string(), true);
             cx.notify();
             return;
         }
@@ -1322,7 +1353,10 @@ impl AppView {
         self.applied_backup_preset = Some(name.to_string());
         self.show_save_backup_preset = false;
         self.persist();
-        self.feedback = format!("Backup preset \"{name}\" saved ({count} repositories).");
+        self.set_feedback(
+            format!("Backup preset \"{name}\" saved ({count} repositories)."),
+            false,
+        );
         cx.notify();
     }
 
@@ -1336,10 +1370,12 @@ impl AppView {
         if valid {
             self.profile.settings.auto_backup.time = text.to_string();
             self.persist();
-            self.feedback = "Auto-backup time saved.".to_string();
+            self.set_feedback("Auto-backup time saved.".to_string(), false);
         } else {
-            self.feedback =
-                "Enter the auto-backup time as HH:MM (UTC), then press Enter.".to_string();
+            self.set_feedback(
+                "Enter the auto-backup time as HH:MM (UTC), then press Enter.".to_string(),
+                true,
+            );
         }
         cx.notify();
     }
@@ -1370,7 +1406,7 @@ impl AppView {
         }
         self.start_backup(window, cx);
         if self.backup_running {
-            self.feedback = "Scheduled auto-backup started.".to_string();
+            self.set_feedback("Scheduled auto-backup started.".to_string(), false);
         }
         cx.notify();
     }
@@ -1391,7 +1427,7 @@ impl AppView {
             .cloned()
             .collect();
         if let Err(error) = validate_start(&self.options, batch.len()) {
-            self.feedback = error.to_string();
+            self.set_feedback(error.to_string(), true);
             cx.notify();
             return;
         }
@@ -1423,7 +1459,7 @@ impl AppView {
             return;
         }
         if self.options.destination.is_empty() {
-            self.feedback = "Choose a backup destination first.".to_string();
+            self.set_feedback("Choose a backup destination first.".to_string(), true);
             cx.notify();
             return;
         }
@@ -1437,7 +1473,7 @@ impl AppView {
             .cloned()
             .collect();
         if repos.is_empty() {
-            self.feedback = "No repositories to verify.".to_string();
+            self.set_feedback("No repositories to verify.".to_string(), true);
             cx.notify();
             return;
         }
@@ -1447,7 +1483,7 @@ impl AppView {
         self.verify_rows.clear();
         self.verify_running = true;
         self.backup_tab = BackupTab::Verify;
-        self.feedback = String::new();
+        self.set_feedback(String::new(), false);
         cx.notify();
 
         let (tx, rx) = async_channel::unbounded::<VerifyEvent>();
@@ -1483,7 +1519,7 @@ impl AppView {
                 if this.verify_running {
                     this.verify_running = false;
                     this.verify_control = None;
-                    this.feedback = "Verification stopped unexpectedly.".to_string();
+                    this.set_feedback("Verification stopped unexpectedly.".to_string(), true);
                     cx.notify();
                 }
             });
@@ -1505,12 +1541,12 @@ impl AppView {
             .cloned()
             .collect();
         if let Err(error) = validate_start(&self.options, batch.len()) {
-            self.feedback = error.to_string();
+            self.set_feedback(error.to_string(), true);
             cx.notify();
             return;
         }
         self.backup_tab = BackupTab::Progress;
-        self.feedback = String::new();
+        self.set_feedback(String::new(), false);
         self.open_dropdown = None;
 
         let planned = plan(&batch, &self.options);
@@ -1573,7 +1609,7 @@ impl AppView {
                 if this.backup_running {
                     this.backup_running = false;
                     this.backup_control = None;
-                    this.feedback = "Backup stopped unexpectedly.".to_string();
+                    this.set_feedback("Backup stopped unexpectedly.".to_string(), true);
                     cx.notify();
                 }
             });
@@ -1659,6 +1695,19 @@ pub fn palette_for(profile: &Profile, window: &Window) -> Palette {
 }
 
 impl AppView {
+    /// Opens a server-supplied URL in the browser. Only `https://`
+    /// is handed to the OS handler — a configured or compromised
+    /// endpoint must not be able to make a click open a `file:` or
+    /// custom-scheme URL.
+    fn open_external(&mut self, url: &str, cx: &mut Context<Self>) {
+        if url.starts_with("https://") {
+            cx.open_url(url);
+        } else {
+            self.set_feedback("That link could not be opened.".to_string(), true);
+            cx.notify();
+        }
+    }
+
     pub(crate) fn dispatch(
         &mut self,
         action: UiAction,
@@ -1680,7 +1729,7 @@ impl AppView {
                 let raw = self.token_input.read(cx).text();
                 self.start_login(raw, window, cx);
             }
-            UiAction::OpenUrl(url) => cx.open_url(&url),
+            UiAction::OpenUrl(url) => self.open_external(&url, cx),
             UiAction::StartOAuth => self.start_oauth(window, cx),
             UiAction::CopyDeviceCode => {
                 if let Some(code) = self.device_code().map(|code| code.user_code.clone()) {
@@ -1692,7 +1741,7 @@ impl AppView {
                     .device_code()
                     .map(|code| code.verification_uri.clone())
                     .unwrap_or_else(|| "https://github.com/login/device".to_string());
-                cx.open_url(&url);
+                self.open_external(&url, cx);
             }
             UiAction::CancelOAuth => {
                 let method = self.auth_method;
@@ -1790,7 +1839,7 @@ impl AppView {
             UiAction::Pick(kind, value) => self.pick(kind, value, window, cx),
             UiAction::SetBackupTab(tab) => {
                 self.backup_tab = tab;
-                self.feedback = String::new();
+                self.set_feedback(String::new(), false);
                 self.page = Page::Backup;
                 cx.notify();
             }
@@ -1869,7 +1918,7 @@ impl AppView {
                         .backup_presets
                         .retain(|preset| preset.name != name);
                     self.persist();
-                    self.feedback = format!("Backup preset \"{name}\" deleted.");
+                    self.set_feedback(format!("Backup preset \"{name}\" deleted."), false);
                     cx.notify();
                 }
             }
@@ -1903,7 +1952,7 @@ impl AppView {
             }
             UiAction::ExportHistory => {
                 if self.profile.backup_history.is_empty() {
-                    self.feedback = "No backup history to export yet.".to_string();
+                    self.set_feedback("No backup history to export yet.".to_string(), true);
                     cx.notify();
                 } else {
                     self.browse_for(FolderPurpose::ExportHistory, window, cx);
@@ -1942,7 +1991,7 @@ impl AppView {
             }
             UiAction::CopyText(text) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(text));
-                self.feedback = "Copied to clipboard.".to_string();
+                self.set_feedback("Copied to clipboard.".to_string(), false);
                 cx.notify();
             }
         }
@@ -2177,10 +2226,20 @@ impl AppView {
         kind: DropdownKind,
         current: String,
         options: Vec<String>,
-    ) -> gpui::Div {
+    ) -> gpui::Stateful<gpui::Div> {
         let p = self.palette;
         let open = self.open_dropdown == Some(kind);
-        let mut root = div().relative().min_w(px(150.0)).flex().flex_col();
+        let mut root = div()
+            .id(("dropdown-root", kind as usize))
+            .relative()
+            .min_w(px(150.0))
+            .flex()
+            .flex_col();
+        // Note: no click-outside dismissal — the menu overflows the
+        // root's layout bounds, so an on_mouse_down_out on the root
+        // also fires for clicks on the options themselves and would
+        // close the menu before the pick registers. Escape, the
+        // toggle button, and picking an option close it.
         root = root.child(self.button(
             cx,
             id_prefix,
@@ -2232,14 +2291,26 @@ impl AppView {
                         }))
                         .on_key_down(cx.listener(
                             move |this, event: &gpui::KeyDownEvent, window, cx| {
-                                if event.keystroke.key == "enter" || event.keystroke.key == "space"
-                                {
-                                    this.dispatch(
-                                        UiAction::Pick(kind, key_value.clone()),
-                                        window,
-                                        cx,
-                                    );
-                                    cx.stop_propagation();
+                                match event.keystroke.key.as_str() {
+                                    "enter" | "space" => {
+                                        this.dispatch(
+                                            UiAction::Pick(kind, key_value.clone()),
+                                            window,
+                                            cx,
+                                        );
+                                        cx.stop_propagation();
+                                    }
+                                    // Options are sequential tab stops, so
+                                    // focus_next/prev moves within the menu.
+                                    "down" => {
+                                        window.focus_next(cx);
+                                        cx.stop_propagation();
+                                    }
+                                    "up" => {
+                                        window.focus_prev(cx);
+                                        cx.stop_propagation();
+                                    }
+                                    _ => {}
                                 }
                             },
                         ))
@@ -2285,10 +2356,30 @@ impl AppView {
 
 impl AppView {
     fn on_tab(&mut self, _: &Tab, window: &mut Window, cx: &mut Context<Self>) {
+        if self.confirm.is_some() {
+            // Focus trap: while the modal is open, Tab only cycles
+            // between its Cancel and OK buttons.
+            let next = if self.dialog_cancel_focus.is_focused(window) {
+                self.dialog_confirm_focus.clone()
+            } else {
+                self.dialog_cancel_focus.clone()
+            };
+            window.focus(&next, cx);
+            return;
+        }
         window.focus_next(cx);
     }
 
     fn on_tab_prev(&mut self, _: &TabPrev, window: &mut Window, cx: &mut Context<Self>) {
+        if self.confirm.is_some() {
+            let prev = if self.dialog_confirm_focus.is_focused(window) {
+                self.dialog_cancel_focus.clone()
+            } else {
+                self.dialog_confirm_focus.clone()
+            };
+            window.focus(&prev, cx);
+            return;
+        }
         window.focus_prev(cx);
     }
 
@@ -2316,13 +2407,18 @@ impl AppView {
         if self.feedback.is_empty() {
             return None;
         }
+        let color = if self.feedback_error {
+            self.palette.danger
+        } else {
+            self.palette.accent
+        };
         let mut block = div().flex().flex_col().gap_1();
         for line in self.feedback.lines() {
             if !line.is_empty() {
                 block = block.child(
                     div()
                         .text_size(px(15.0))
-                        .text_color(self.palette.accent)
+                        .text_color(color)
                         .child(line.to_string()),
                 );
             }
@@ -2386,14 +2482,17 @@ impl AppView {
                                     )
                                     .track_focus(&self.dialog_cancel_focus),
                                 )
-                                .child(self.button(
-                                    cx,
-                                    "dialog-confirm",
-                                    "OK",
-                                    ButtonKind::Primary,
-                                    false,
-                                    UiAction::ConfirmDialog,
-                                )),
+                                .child(
+                                    self.button(
+                                        cx,
+                                        "dialog-confirm",
+                                        "OK",
+                                        ButtonKind::Primary,
+                                        false,
+                                        UiAction::ConfirmDialog,
+                                    )
+                                    .track_focus(&self.dialog_confirm_focus),
+                                ),
                         ),
                 ),
         )
@@ -2783,5 +2882,44 @@ mod interaction_tests {
                 .clone()),
             "daily"
         );
+    }
+
+    #[gpui::test]
+    #[allow(
+        clippy::reversed_empty_ranges,
+        reason = "reversed ranges are the IME input under test"
+    )]
+    fn text_inputs_have_unique_ids_and_reversed_ime_ranges_do_not_panic(cx: &mut TestAppContext) {
+        use gpui::EntityInputHandler;
+        let (view, cx) = open(cx, "text-inputs");
+
+        let ids = view.read_with(cx, |this, cx| {
+            [
+                this.token_input.read(cx).element_id().to_string(),
+                this.search_input.read(cx).element_id().to_string(),
+                this.destination_input.read(cx).element_id().to_string(),
+                this.excludes_input.read(cx).element_id().to_string(),
+                this.preset_name_input.read(cx).element_id().to_string(),
+                this.backup_preset_name_input
+                    .read(cx)
+                    .element_id()
+                    .to_string(),
+                this.auto_time_input.read(cx).element_id().to_string(),
+            ]
+        });
+        let unique: std::collections::HashSet<&String> = ids.iter().collect();
+        assert_eq!(unique.len(), ids.len(), "input ids must be unique: {ids:?}");
+
+        // A reversed range from an IME must be clamped/ordered, not
+        // panic on slicing.
+        let text = view.update_in(cx, |this, window, cx| {
+            this.search_input.update(cx, |input, cx| {
+                input.set_text("hello", window, cx);
+                input.set_selected_text_range(4..1, window, cx);
+                let mut actual = None;
+                input.text_for_range(3..0, &mut actual, window, cx)
+            })
+        });
+        assert_eq!(text.as_deref(), Some("hel"));
     }
 }

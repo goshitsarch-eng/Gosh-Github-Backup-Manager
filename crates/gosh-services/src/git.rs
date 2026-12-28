@@ -12,7 +12,9 @@
 use gosh_core::base64;
 use std::io::Read;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 pub const GIT_MISSING: &str = "Install Git and ensure it is on PATH.";
 
@@ -25,6 +27,19 @@ pub struct GitOutput {
 /// Runs `git` with the hardening prefix described above. `token` may
 /// be empty (local paths, public remotes, tests).
 pub fn run_git(args: &[&str], token: &str) -> GitOutput {
+    run_git_cancellable(args, token, None)
+}
+
+/// Like [`run_git`], but kills the child as soon as `cancel` is set,
+/// so a hung network clone cannot wedge a backup (or Stop-and-quit)
+/// forever — cancellation is otherwise only honoured between repos.
+pub fn run_git_cancellable(args: &[&str], token: &str, cancel: Option<&AtomicBool>) -> GitOutput {
+    if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+        return GitOutput {
+            code: -1,
+            text: "Cancelled.".to_string(),
+        };
+    }
     let secret = if token.is_empty() {
         String::new()
     } else {
@@ -38,6 +53,23 @@ pub fn run_git(args: &[&str], token: &str) -> GitOutput {
             "credential.helper=",
             "-c",
             "http.followRedirects=false",
+            // Transport allowlist: never let a clone URL or a hostile
+            // user gitconfig reach ext::/fd::/ssh transports. Local
+            // paths (file) stay allowed for fixture/test origins.
+            "-c",
+            "protocol.allow=never",
+            "-c",
+            "protocol.https.allow=always",
+            "-c",
+            "protocol.file.allow=always",
+            // A pre-existing clone could carry hooks or an fsmonitor
+            // program in its config; they would run with the auth
+            // environment. Point hooks at a non-directory (no hooks
+            // run) and disable fsmonitor outright.
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "core.fsmonitor=false",
         ])
         .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::null())
@@ -70,17 +102,38 @@ pub fn run_git(args: &[&str], token: &str) -> GitOutput {
     if let Some(err) = child.stderr.take() {
         readers.push(spawn_reader(err, Arc::clone(&buffer)));
     }
-    let status = child.wait();
+    let mut cancelled = false;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) => {
+                if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+                    cancelled = true;
+                    let _ = child.kill();
+                    break child.wait();
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            Err(e) => break Err(e),
+        }
+    };
     for reader in readers {
         let _ = reader.join();
     }
-    let code = match status {
-        Ok(status) => status.code().unwrap_or(-1),
-        Err(_) => -1,
+    let code = if cancelled {
+        -1
+    } else {
+        match status {
+            Ok(status) => status.code().unwrap_or(-1),
+            Err(_) => -1,
+        }
     };
 
     let bytes = buffer.lock().map(|b| b.clone()).unwrap_or_default();
     let mut text = String::from_utf8_lossy(&bytes).into_owned();
+    if cancelled {
+        text.push_str("\nCancelled.");
+    }
     text = tail_chars(&text, 4096);
     if !secret.is_empty() {
         text = text
@@ -186,6 +239,34 @@ mod tests {
             "auth must not leak to other hosts, got: {}",
             miss.text
         );
+    }
+
+    #[test]
+    fn ext_transport_is_blocked() {
+        let out = run_git(&["clone", "--", "ext::sh -c id", "/tmp/gosh-ext-never"], "");
+        assert_ne!(out.code, 0, "ext:: transport must be refused: {}", out.text);
+        assert!(!std::path::Path::new("/tmp/gosh-ext-never").exists());
+    }
+
+    #[test]
+    fn cancellable_honours_preset_flag_and_runs_otherwise() {
+        let cancelled = AtomicBool::new(true);
+        let out = run_git_cancellable(&["--version"], "", Some(&cancelled));
+        assert_eq!(out.code, -1);
+        assert_eq!(out.text, "Cancelled.");
+
+        let live = AtomicBool::new(false);
+        let out = run_git_cancellable(&["--version"], "", Some(&live));
+        assert_eq!(out.code, 0, "got: {}", out.text);
+        assert!(out.text.contains("git version"));
+    }
+
+    #[test]
+    fn hooks_and_fsmonitor_are_pinned_off() {
+        let hooks = run_git(&["config", "--get", "core.hooksPath"], "");
+        assert_eq!(hooks.text.trim(), "/dev/null", "got: {}", hooks.text);
+        let fsmonitor = run_git(&["config", "--get", "core.fsmonitor"], "");
+        assert_eq!(fsmonitor.text.trim(), "false", "got: {}", fsmonitor.text);
     }
 
     #[test]

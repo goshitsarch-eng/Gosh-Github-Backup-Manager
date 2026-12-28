@@ -709,7 +709,7 @@ pub fn history_csv(entries: &[HistoryEntry]) -> String {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CorruptProfile;
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Profile {
     pub settings: Settings,
     pub backup_history: Vec<HistoryEntry>,
@@ -718,6 +718,24 @@ pub struct Profile {
     /// A non-string, non-null token value found on disk, kept verbatim
     /// until the token is explicitly set or cleared.
     preserved_token: Option<Value>,
+}
+
+/// Manual `Debug` so a stray `{:?}` of the whole profile can never
+/// leak the saved token (matching the redacted `Debug` impls for the
+/// OAuth types in `gosh-services`).
+impl std::fmt::Debug for Profile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Profile")
+            .field("settings", &self.settings)
+            .field("backup_history", &self.backup_history)
+            .field("extra", &self.extra)
+            .field("token", &self.token.as_ref().map(|_| "[redacted]"))
+            .field(
+                "preserved_token",
+                &self.preserved_token.as_ref().map(|_| "[redacted]"),
+            )
+            .finish()
+    }
 }
 
 const PROFILE_KEYS: [&str; 3] = ["token", "settings", "backup_history"];
@@ -927,6 +945,18 @@ mod tests {
     }
 
     #[test]
+    fn debug_never_shows_token() {
+        let mut profile = Profile::fresh();
+        profile.set_token(Some("ghp_super_secret_value".to_string()));
+        let rendered = format!("{profile:?}");
+        assert!(!rendered.contains("ghp_super_secret_value"), "{rendered}");
+        assert!(rendered.contains("[redacted]"), "{rendered}");
+        let preserved = Profile::parse(r#"{"token": {"odd": "preserved-secret"}}"#).unwrap();
+        let rendered = format!("{preserved:?}");
+        assert!(!rendered.contains("preserved-secret"), "{rendered}");
+    }
+
+    #[test]
     fn history_is_newest_first_and_capped() {
         let mut profile = Profile::fresh();
         for i in 0..55 {
@@ -1060,5 +1090,27 @@ mod tests {
         assert!(csv.contains("\"run,1\""));
         assert!(csv.contains("\"/tmp/some,where\""));
         assert!(csv.contains(",o/a\n") || csv.trim_end().ends_with("o/a"));
+    }
+
+    #[test]
+    fn unicode_and_long_paths_round_trip() {
+        let long_segment = "d".repeat(200);
+        let location = format!("/tmp/bäckups-日本語/{long_segment}/répos");
+        let mut profile = Profile::parse(LEGACY).unwrap();
+        profile
+            .settings
+            .default_backup_location
+            .clone_from(&location);
+        profile.set_token(Some("tökèn-🔑".to_string()));
+        let reparsed = Profile::parse(&profile.to_json()).unwrap();
+        assert_eq!(reparsed.settings.default_backup_location, location);
+        assert_eq!(reparsed.token(), Some("tökèn-🔑"));
+    }
+
+    #[test]
+    fn truncated_and_bom_prefixed_profiles_are_corrupt_not_panics() {
+        assert!(Profile::parse("{\"token\":").is_err());
+        assert!(Profile::parse("").is_err());
+        assert!(Profile::parse("\u{feff}{}").is_err());
     }
 }

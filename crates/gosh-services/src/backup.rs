@@ -4,10 +4,10 @@
 //!
 //! Runs synchronously on the caller's thread (spawning its own
 //! workers); the app calls it from a worker thread and receives
-//! snapshots through `on_change`. Cancellation lets active git
-//! operations finish and skips everything still queued.
+//! snapshots through `on_change`. Cancellation kills any active
+//! git child and skips everything still queued.
 
-use crate::git::{git_problem, run_git};
+use crate::git::{git_problem, run_git, run_git_cancellable};
 use crate::timeutil::{now_unix_millis, random_hex, utc_now_iso_z, utc_today};
 use crate::{ServiceResult, archive};
 use gosh_core::plan::{PlannedRepo, final_status, zip_filename};
@@ -55,8 +55,8 @@ pub struct BackupRow {
 }
 
 /// Shared run controls for a backup (or verify) run. Cancellation
-/// lets active git operations finish and skips queued work (the
-/// original semantics); pausing holds workers between
+/// kills the active git child (so a hung clone cannot wedge the
+/// run) and skips queued work; pausing holds workers between
 /// repositories (an active clone/update still finishes its repo).
 #[derive(Debug, Clone, Default)]
 pub struct BackupControl {
@@ -332,7 +332,7 @@ fn worker(
                 let _ = notify.try_send(());
             }
         };
-        let problem = backup_one(item, &options, &token, on_updating);
+        let problem = backup_one(item, &options, &token, cancel, on_updating);
         let status = if problem.is_empty() {
             RowStatus::Complete
         } else {
@@ -360,10 +360,14 @@ fn backup_one(
     item: &PlannedRepo,
     options: &BackupOptions,
     token: &str,
+    cancel: &AtomicBool,
     mut on_updating: impl FnMut(),
 ) -> String {
     let path = &item.path;
     let url = &item.repo.clone_url;
+    if !clone_url_allowed(url) {
+        return "Repository clone URL is not allowed.".to_string();
+    }
     let mirror = options.is_mirror();
 
     if let Some(parent) = path.parent()
@@ -374,6 +378,7 @@ fn backup_one(
 
     if path.is_dir() {
         let path_str = path.to_string_lossy();
+        // Local probes never need the token in their environment.
         let origin = run_git(
             &[
                 "-C",
@@ -383,14 +388,14 @@ fn backup_one(
                 "--get",
                 "remote.origin.url",
             ],
-            token,
+            "",
         );
-        let bare = run_git(
-            &["-C", &path_str, "rev-parse", "--is-bare-repository"],
-            token,
-        );
+        let bare = run_git(&["-C", &path_str, "rev-parse", "--is-bare-repository"], "");
         let expected_bare = if mirror { "true" } else { "false" };
-        if origin.code != 0 || origin.text.trim() != url || bare.text.trim() != expected_bare {
+        if origin.code != 0
+            || normalize_remote(&origin.text) != normalize_remote(url)
+            || bare.text.trim() != expected_bare
+        {
             return "The existing folder is not a matching clone.".to_string();
         }
         on_updating();
@@ -399,7 +404,7 @@ fn backup_one(
         } else {
             &["-C", &path_str, "pull", "--ff-only"]
         };
-        return git_problem(&run_git(args, token));
+        return git_problem(&run_git_cancellable(args, token, Some(cancel)));
     }
 
     let stage = format!("{}.partial-{}", path.to_string_lossy(), random_hex(8));
@@ -408,7 +413,7 @@ fn backup_one(
         args.push("--mirror");
     }
     args.extend(["--", url, &stage]);
-    let mut problem = git_problem(&run_git(&args, token));
+    let mut problem = git_problem(&run_git_cancellable(&args, token, Some(cancel)));
     if problem.is_empty() && fs::rename(&stage, path).is_err() {
         problem = "Cannot move completed clone into place.".to_string();
     }
@@ -451,9 +456,41 @@ pub struct VerifyRow {
     pub detail: String,
 }
 
+/// Clone sources the app will fetch from: `https://` remotes and
+/// plain local filesystem paths (fixture/test origins). Everything
+/// with another scheme — `ext::`, `ssh://`, `git://`, `http://`,
+/// scp-like `git@host:` — is rejected before git ever sees it.
+fn clone_url_allowed(url: &str) -> bool {
+    if url.starts_with("https://") {
+        return true;
+    }
+    if url.is_empty() || url.starts_with('-') || url.contains("://") || url.contains("::") {
+        return false;
+    }
+    // Reject scp-like and drive-relative forms; allow plain paths.
+    let is_path = url.starts_with(['/', '.', '~'])
+        || (url.len() > 2
+            && url.as_bytes()[1] == b':'
+            && matches!(url.as_bytes()[2], b'/' | b'\\'));
+    is_path && !url.contains('@')
+}
+
 fn normalize_remote(url: &str) -> String {
     let trimmed = url.trim().trim_end_matches('/');
     trimmed.strip_suffix(".git").unwrap_or(trimmed).to_string()
+}
+
+/// A remote URL safe to show in the UI: any `user:pass@` userinfo a
+/// user may have planted in their clone config is stripped first.
+fn redact_remote(url: &str) -> String {
+    let url = url.trim();
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return url.to_string();
+    };
+    match rest.split_once('@') {
+        Some((_, host_and_path)) => format!("{scheme}://{host_and_path}"),
+        None => url.to_string(),
+    }
 }
 
 /// Checks every planned backup on disk: presence, "is a git
@@ -470,14 +507,14 @@ pub fn verify_backups(
         if control.cancel.load(Ordering::Relaxed) {
             break;
         }
-        let row = verify_one(item);
+        let row = verify_one(item, &control.cancel);
         rows.push(row);
         on_progress(rows.clone());
     }
     rows
 }
 
-fn verify_one(item: &PlannedRepo) -> VerifyRow {
+fn verify_one(item: &PlannedRepo, cancel: &AtomicBool) -> VerifyRow {
     let base = |status: VerifyStatus, detail: String| VerifyRow {
         repo_id: item.repo.id,
         full_name: item.repo.full_name.clone(),
@@ -513,11 +550,11 @@ fn verify_one(item: &PlannedRepo) -> VerifyRow {
         if normalize_remote(&remote.text) != normalize_remote(&item.repo.clone_url) {
             return base(
                 VerifyStatus::WrongRemote,
-                format!("Origin is {}", remote.text.trim()),
+                format!("Origin is {}", redact_remote(&remote.text)),
             );
         }
     }
-    let fsck = run_git(
+    let fsck = run_git_cancellable(
         &[
             "-C",
             &path_arg,
@@ -526,6 +563,7 @@ fn verify_one(item: &PlannedRepo) -> VerifyRow {
             "--no-progress",
         ],
         "",
+        Some(cancel),
     );
     if fsck.code != 0 {
         return base(VerifyStatus::Corrupt, git_problem(&fsck));
@@ -536,6 +574,22 @@ fn verify_one(item: &PlannedRepo) -> VerifyRow {
 /// Clones a local backup into `target_dir` (the exact new folder,
 /// which must not exist yet) so it can be worked on or pushed.
 pub fn restore_backup(local_path: &Path, target_dir: &Path) -> ServiceResult<std::path::PathBuf> {
+    // The final component comes from an API-supplied repository
+    // name; refuse anything that could escape the chosen folder
+    // (the same guard `plan` applies to backup paths).
+    let name_ok = target_dir
+        .file_name()
+        .map(|name| name.to_string_lossy())
+        .is_some_and(|name| {
+            !name.is_empty()
+                && !name.contains('/')
+                && !name.contains('\\')
+                && name != ".."
+                && name != "."
+        });
+    if !name_ok {
+        return Err("Repository name is not a safe folder name.".to_string());
+    }
     if !gosh_core::plan::is_backup_dir(local_path) {
         return Err(format!("{} is not a git backup.", local_path.display()));
     }
@@ -553,4 +607,43 @@ pub fn restore_backup(local_path: &Path, target_dir: &Path) -> ServiceResult<std
         return Err(format!("Restore failed: {}", git_problem(&output)));
     }
     Ok(target_dir.to_path_buf())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{clone_url_allowed, normalize_remote, redact_remote};
+
+    #[test]
+    fn remote_userinfo_is_redacted_for_display() {
+        assert_eq!(
+            redact_remote("https://user:s3cret@github.com/fixture/repo.git\n"),
+            "https://github.com/fixture/repo.git"
+        );
+        assert_eq!(
+            redact_remote("https://github.com/fixture/repo.git"),
+            "https://github.com/fixture/repo.git"
+        );
+        assert_eq!(redact_remote("/tmp/origins/demo"), "/tmp/origins/demo");
+    }
+
+    #[test]
+    fn clone_url_allowlist() {
+        assert!(clone_url_allowed("https://github.com/fixture/repo.git"));
+        assert!(clone_url_allowed("/tmp/origins/demo-repo-0"));
+        assert!(clone_url_allowed("./relative/origin"));
+        assert!(!clone_url_allowed("ext::sh -c id"));
+        assert!(!clone_url_allowed("ssh://git@github.com/fixture/repo"));
+        assert!(!clone_url_allowed("git@github.com:fixture/repo.git"));
+        assert!(!clone_url_allowed("http://github.com/fixture/repo.git"));
+        assert!(!clone_url_allowed("--upload-pack=touch /tmp/pwn"));
+        assert!(!clone_url_allowed(""));
+    }
+
+    #[test]
+    fn normalize_remote_unifies_update_and_verify() {
+        assert_eq!(
+            normalize_remote("https://github.com/a/b.git\n"),
+            normalize_remote("https://github.com/a/b")
+        );
+    }
 }
