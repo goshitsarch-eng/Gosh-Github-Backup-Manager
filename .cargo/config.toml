@@ -1,0 +1,4 @@
+# GoshUI-GPUI is a private repository. Fetching with the git program
+# uses the credentials that git already has on this computer.
+[net]
+git-fetch-with-cli = true

@@ -692,3 +692,24 @@ fn verify_and_restore_round_trip() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// People rewrite addresses with `url.*.insteadOf`, for a proxy or for
+/// SSH. The check compared the rewritten one and called every backup wrong.
+#[test]
+fn verify_ignores_rewritten_addresses() {
+    use gosh_services::backup::{BackupControl, VerifyStatus, verify_backups};
+
+    let root = temp_dir("rewritten");
+    let origin = make_origin(&root.join("origin"));
+    let address = origin.to_string_lossy().into_owned();
+    let repo = example_repo(&address);
+    let options = options_for(&root.join("backups"));
+    run(vec![repo.clone()], options.clone());
+    let planned = plan(std::slice::from_ref(&repo), &options);
+    let rewrite = "url.https://mirror.example.invalid/.insteadOf";
+    git(&planned[0].path, &["config", rewrite, &address]);
+
+    let rows = verify_backups(&planned, &BackupControl::default(), |_| {});
+    assert_eq!(rows[0].status, VerifyStatus::Ok, "{}", rows[0].detail);
+    std::fs::remove_dir_all(&root).ok();
+}

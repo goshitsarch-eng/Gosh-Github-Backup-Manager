@@ -68,7 +68,6 @@ pub struct BackupControl {
 pub struct EngineSnapshot {
     pub rows: Vec<BackupRow>,
     pub message: String,
-    pub paused: bool,
     pub running: bool,
     pub started_millis: i64,
 }
@@ -129,7 +128,6 @@ pub fn run_backup(
 
     let emit = {
         let shared = Arc::clone(&shared);
-        let paused = Arc::clone(&control.paused);
         move |running: bool, sink: &mut dyn FnMut(EngineSnapshot)| {
             // Build the snapshot under the lock, then release it
             // before calling the sink: a slow consumer must not
@@ -139,7 +137,6 @@ pub fn run_backup(
                 EngineSnapshot {
                     rows: state.rows.clone(),
                     message: state.message.clone(),
-                    paused: running && paused.load(Ordering::Relaxed),
                     running,
                     started_millis,
                 }
@@ -542,12 +539,16 @@ fn redact_remote(url: &str) -> String {
     }
 }
 
+/// The longest time that people wait to see how far a slow check is.
+const VERIFY_REPORT_EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+
 /// Checks every planned backup on disk: presence, "is a git
 /// repository", origin remote identity, and `git fsck`
 /// connectivity. Sequential by design (fsck is disk-heavy).
 /// `on_progress` receives the growing result list in batches of
-/// 64 repos (plus a final emit if rows changed since the last
-/// one): a per-repo clone is O(n^2) traffic for fast batches.
+/// 64 repos, or after `VERIFY_REPORT_EVERY` when `git fsck` is slow
+/// (plus a final emit if rows changed since the last one): a
+/// per-repo clone is O(n^2) traffic for fast batches.
 pub fn verify_backups(
     planned: &[PlannedRepo],
     control: &BackupControl,
@@ -555,6 +556,7 @@ pub fn verify_backups(
 ) -> Vec<VerifyRow> {
     let mut rows: Vec<VerifyRow> = Vec::with_capacity(planned.len());
     let mut since_emit = 0usize;
+    let mut last_emit = Instant::now();
     for item in planned {
         if control.cancel.load(Ordering::Relaxed) {
             break;
@@ -562,9 +564,10 @@ pub fn verify_backups(
         let row = verify_one(item, &control.cancel);
         rows.push(row);
         since_emit += 1;
-        if since_emit >= 64 {
+        if since_emit >= 64 || last_emit.elapsed() >= VERIFY_REPORT_EVERY {
             on_progress(rows.clone());
             since_emit = 0;
+            last_emit = Instant::now();
         }
     }
     if since_emit > 0 {
@@ -602,7 +605,11 @@ fn verify_one(item: &PlannedRepo, cancel: &AtomicBool) -> VerifyRow {
         return base(VerifyStatus::NotARepo, git_problem(&probe));
     }
     if !item.repo.clone_url.is_empty() {
-        let remote = run_git(&["-C", &path_arg, "remote", "get-url", "origin"], "");
+        // The address as it is stored, as in the update of a backup.
+        // `git remote get-url` applies `url.*.insteadOf` of the person,
+        // and a good backup would have the wrong remote.
+        let stored = ["config", "--local", "--get", "remote.origin.url"];
+        let remote = run_git(&[&["-C", path_arg.as_str()][..], &stored[..]].concat(), "");
         if remote.code != 0 {
             return base(VerifyStatus::WrongRemote, "No origin remote.".to_string());
         }

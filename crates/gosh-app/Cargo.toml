@@ -11,18 +11,28 @@ description = "A cross-platform app to backup your GitHub repositories"
 name = "gosh-github-backup-manager"
 path = "src/main.rs"
 
+[features]
+# Turns the program into the one that takes the pictures of the
+# documentation from the real window. Windows and macOS only.
+capture = ["dep:goshui-testing", "dep:serde_json", "dep:time"]
+
 [dependencies]
 gosh-core.workspace = true
 gosh-services.workspace = true
-gpui = "0.3.0"
-gpui_platform = { version = "0.3.0", features = ["font-kit", "wayland", "x11"] }
+goshui.workspace = true
+gpui-kit.workspace = true
 async-channel.workspace = true
 log.workspace = true
+serde.workspace = true
 env_logger.workspace = true
-unicode-segmentation.workspace = true
+goshui-testing = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+time = { workspace = true, optional = true }
 
 [dev-dependencies]
-gpui = { version = "0.3.0", features = ["test-support"] }
+goshui = { workspace = true, features = ["test-support"] }
+serde_json.workspace = true
+time.workspace = true
 
 [lints]
 workspace = true

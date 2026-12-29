@@ -10,11 +10,20 @@ edition = "2024"
 # later versions apply. No "or later" grant exists in this repo, so
 # the expression is -only.
 license = "AGPL-3.0-only"
-# The pinned, actually-tested toolchain (rust-toolchain.toml).
-rust-version = "1.101.0"
+# The oldest compiler that GoshUI-GPUI and GPUI 0.3.0 accept. The
+# toolchain used for development and CI is in rust-toolchain.toml.
+rust-version = "1.100"
 authors = ["Gosh-Its-Arch"]
 
 [workspace.dependencies]
+# The user interface library: a private repository, see README.md
+# ("Access to GoshUI-GPUI"). Pinned to a release tag; the library
+# decides which GPUI and GPUI Kit versions are used.
+goshui = { git = "https://github.com/goshitsarch-eng/GoshUI-GPUI", tag = "v1.0.1" }
+# GPUI's macros look for the kit under this name. The version must
+# be the one GoshUI-GPUI 1.0.1 is built on, not the newest.
+gpui-kit = "=1.1.0"
+goshui-testing = { git = "https://github.com/goshitsarch-eng/GoshUI-GPUI", tag = "v1.0.1", features = ["capture"] }
 gosh-core = { path = "crates/gosh-core" }
 gosh-services = { path = "crates/gosh-services" }
 serde = { version = "1", features = ["derive"] }
@@ -26,8 +35,9 @@ async-channel = "2"
 # tree via ring; named directly so services do not fall back to a
 # predictable time/pid PRNG off-Unix).
 getrandom = "0.2"
+# Free space of a disk on every platform, without unsafe code here.
+fs4 = { version = "1", default-features = false, features = ["sync"] }
 log = "0.4"
-unicode-segmentation = "1"
 # rustls with the ring provider (ureq's default aws-lc-rs needs CMake;
 # ring needs only a C compiler + perl, which every CI runner has).
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
@@ -44,6 +54,12 @@ unsafe_code = "forbid"
 unwrap_used = "warn"
 expect_used = "warn"
 
+# Dependencies are optimized in debug builds too: an unoptimized GPUI
+# is too slow to judge the interface with.
+[profile.dev.package."*"]
+opt-level = 2
+
+# No `panic = "abort"`: GoshUI catches panics of its text parsers.
 [profile.release]
 lto = "thin"
 strip = true

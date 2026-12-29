@@ -269,17 +269,28 @@ fn tail_chars(text: &str, max: usize) -> String {
 }
 
 /// Empty on success, otherwise the original error format:
-/// `Git exited with code N. <last 350 chars of trimmed output>`.
+/// `Git exited with code N. <end of the trimmed output>`, at most 350
+/// characters. The line about where git clones to says nothing about the
+/// problem, and a line that does not fit is left out instead of cut, unless
+/// it is the only one.
 pub fn git_problem(output: &GitOutput) -> String {
     if output.code == 0 {
-        String::new()
-    } else {
-        format!(
-            "Git exited with code {}. {}",
-            output.code,
-            tail_chars(output.text.trim(), 350)
-        )
+        return String::new();
     }
+    let lines: Vec<&str> = output
+        .text
+        .lines()
+        .map(str::trim_end)
+        .filter(|line| !line.is_empty() && !line.starts_with("Cloning into "))
+        .collect();
+    let text = lines.join("\n");
+    let mut end = tail_chars(&text, 350);
+    if end.len() < text.len()
+        && let Some((_, whole)) = end.split_once('\n')
+    {
+        end = whole.to_string();
+    }
+    format!("Git exited with code {}. {end}", output.code)
 }
 
 #[cfg(test)]
@@ -424,5 +435,21 @@ mod tests {
             problem.chars().count(),
             "Git exited with code 128. ".len() + 350
         );
+    }
+
+    #[test]
+    fn a_problem_begins_with_a_whole_line() {
+        let problem = |text: &str| {
+            git_problem(&GitOutput {
+                code: 128,
+                text: text.to_string(),
+            })
+        };
+        assert_eq!(
+            problem("Cloning into '/a/very/long/folder'...\r\nfatal: not found\r\n"),
+            "Git exited with code 128. fatal: not found"
+        );
+        let long = format!("warning: {}\nfatal: the end", "x".repeat(400));
+        assert_eq!(problem(&long), "Git exited with code 128. fatal: the end");
     }
 }

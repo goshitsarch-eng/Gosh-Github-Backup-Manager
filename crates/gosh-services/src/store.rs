@@ -28,6 +28,9 @@ fn read_capped(path: &Path) -> std::io::Result<String> {
     Ok(text)
 }
 
+/// Names a folder for the profile in place of the one of the system.
+pub const PROFILE_DIR_VARIABLE: &str = "GOSH_BACKUP_PROFILE_DIR";
+
 pub struct ProfileStore {
     path: PathBuf,
     problem: Option<String>,
@@ -43,7 +46,21 @@ impl ProfileStore {
     /// with the same roots Godot's `user://` uses
     /// (macOS `~/Library/Application Support`, Linux
     /// `$XDG_DATA_HOME` or `~/.local/share`, Windows `%APPDATA%`).
+    ///
+    /// `GOSH_BACKUP_PROFILE_DIR` names another folder, for a portable
+    /// copy and for running the app without touching the profile of
+    /// the person at the computer. It has to be an absolute path;
+    /// anything else is ignored, so that a typing error cannot put the
+    /// saved token into the working directory.
     pub fn default_location() -> Self {
+        if let Some(folder) = std::env::var_os(PROFILE_DIR_VARIABLE).map(PathBuf::from) {
+            if folder.is_absolute() {
+                return Self::at(folder.join(PROFILE_FILENAME));
+            }
+            if !folder.as_os_str().is_empty() {
+                log::warn!("{PROFILE_DIR_VARIABLE} is not an absolute path and is ignored.");
+            }
+        }
         // dirs::data_dir is None only without any home directory;
         // fall back to the temp dir rather than dropping the
         // token-bearing profile into the working directory.

@@ -8,6 +8,7 @@
 
 pub mod archive;
 pub mod backup;
+pub mod disk;
 pub mod git;
 pub mod github;
 pub mod http;

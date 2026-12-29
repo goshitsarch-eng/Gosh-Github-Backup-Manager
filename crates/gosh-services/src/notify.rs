@@ -1,27 +1,20 @@
-//! Best-effort desktop notification when a backup finishes.
+//! Best-effort notification of the system when a backup finishes.
 //!
-//! The `notifications` setting existed in both originals but never
-//! fired; this completes it (parity row F57). Implemented with the
-//! platform's standard command-line notifier and no dependencies;
-//! every failure is silent (debug-logged) because a missing notifier
-//! must never affect a backup.
+//! Implemented with the platform's standard command-line notifier and
+//! no dependencies; every failure is silent (debug-logged) because a
+//! missing notifier must never affect a backup. On Windows, which has
+//! no such program, the application asks the system itself.
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::process::{Command, Stdio};
 
-pub fn backup_finished(status: &str, repo_count: usize) {
-    let title = "Gosh GitHub Backup Manager";
-    let body = format!("Backup {status}: {repo_count} repositories");
-    send(title, &body);
-}
-
 #[cfg(target_os = "linux")]
-fn send(title: &str, body: &str) {
+pub fn send(title: &str, body: &str) {
     run(Command::new("notify-send").arg(title).arg(body));
 }
 
 #[cfg(target_os = "macos")]
-fn send(title: &str, body: &str) {
+pub fn send(title: &str, body: &str) {
     let script = format!(
         "display notification \"{}\" with title \"{}\"",
         body.replace('\\', "\\\\").replace('"', "\\\""),
@@ -31,10 +24,7 @@ fn send(title: &str, body: &str) {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn send(_title: &str, _body: &str) {
-    // Windows: no dependency-free notifier is bundled; documented in
-    // known-limitations.md.
-}
+pub fn send(_title: &str, _body: &str) {}
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 fn run(command: &mut Command) {

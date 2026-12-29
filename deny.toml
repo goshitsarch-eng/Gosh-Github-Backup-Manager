@@ -9,6 +9,7 @@ allow = [
     "Apache-2.0 WITH LLVM-exception",
     "MIT",
     "MIT-0",
+    "0BSD",
     "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
@@ -25,17 +26,38 @@ allow = [
 confidence-threshold = 0.8
 # Font/text-shaping crates in the GPUI tree carry the SIL Open Font
 # License for bundled test fonts only.
-exceptions = []
+exceptions = [
+    # Private, and owned by the owner of this repository. The terms
+    # give no right to pass its source on: see "License" in README.md.
+    { crate = "goshui", allow = ["LicenseRef-GoshUI-Private"] },
+    { crate = "goshui-tokens", allow = ["LicenseRef-GoshUI-Private"] },
+]
+
+# GoshUI-GPUI has a file with its own terms and no SPDX expression. When
+# that file changes, its hash does too, and this check fails: read the
+# new terms before you write the new hash.
+[[licenses.clarify]]
+crate = "goshui"
+expression = "LicenseRef-GoshUI-Private"
+license-files = [{ path = "../../LICENSE.md", hash = 0xd287edeb }]
+
+[[licenses.clarify]]
+crate = "goshui-tokens"
+expression = "LicenseRef-GoshUI-Private"
+license-files = [{ path = "../../LICENSE.md", hash = 0xd287edeb }]
 
 [bans]
 # Multiple versions are common in the GPUI tree; warn rather than fail.
 multiple-versions = "warn"
 
 [sources]
+unknown-registry = "deny"
+unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # Exact-rev Git patches documented in Cargo.toml (calloop, khronos-egl)
-# mirror the GPUI 0.3.0 manifest itself.
+# mirror the GPUI 0.3.0 manifest itself. GoshUI-GPUI is pinned to a tag.
 allow-git = [
+    "https://github.com/goshitsarch-eng/GoshUI-GPUI",
     "https://github.com/zed-industries/calloop",
     "https://github.com/zed-industries/khronos-egl.git",
 ]
