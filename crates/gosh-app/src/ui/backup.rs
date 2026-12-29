@@ -11,7 +11,8 @@ use crate::model::{Activity, Model, ModelEvent};
 use gosh_core::format::{eta_seconds, humanize_size};
 use gosh_core::plan::{ERR_DESTINATION, ERR_EMPTY_BATCH};
 use gosh_core::profile::BackupOptions;
-use gosh_services::backup::{BackupRow, RowStatus};
+use gosh_services::archive::ZipStep;
+use gosh_services::backup::{BackupRow, RowStatus, ZipProgress};
 use gosh_services::timeutil::now_unix_millis;
 use goshui::controls::{
     Button, ButtonKind, Checkbox, ControlSize, Field, InlineNotification, MenuButton,
@@ -28,7 +29,7 @@ use goshui::menu::PopupMenuItem;
 use goshui::own_controls::readable;
 use goshui::scroll::ScrollArea;
 use goshui::theme::{scaled, scaled_px};
-use goshui::words::ActiveWords as _;
+use goshui::words::{ActiveWords as _, NumberWords};
 use goshui::{ActiveCarbon as _, CarbonIcon};
 use std::time::Duration;
 
@@ -380,7 +381,7 @@ impl BackupPage {
                 ),
             )
             .child(
-                Toggle::new("zip", "ZIP archive")
+                Toggle::new("zip", "ZIP archive of the repositories in this backup")
                     .small()
                     .on(zip)
                     .on_change(cx.processor(|this: &mut Self, on, _, cx| {
@@ -533,17 +534,27 @@ impl BackupPage {
         let model = self.model.read(cx);
         let running = model.activity == Activity::BackingUp;
         let (done, all) = (model.run.finished_count(), model.run.rows.len());
-        let share = if all == 0 {
-            0.0
-        } else {
-            done as f32 / all as f32
+        let zip = model.zip();
+        // Nobody knows the end before the files are counted.
+        let share = match zip.map(|zip| zip.step) {
+            Some(ZipStep::Counting { .. }) => None,
+            Some(ZipStep::Packing { done, all }) => Some(part(done as f64, all as f64)),
+            None => Some(part(done as f64, all as f64)),
         };
         let failed = model.failed_count();
         let elapsed = (now_unix_millis() - model.run.started_millis).max(0);
         let text = if model.is_stopping() {
-            "Stopping active clones\u{2026}".to_string()
+            match zip {
+                Some(_) => "Stopping\u{2026}".to_string(),
+                None => "Stopping active clones\u{2026}".to_string(),
+            }
         } else if model.is_paused() {
-            "Paused (active clones finish first)".to_string()
+            match zip {
+                Some(_) => "Paused".to_string(),
+                None => "Paused (active clones finish first)".to_string(),
+            }
+        } else if let Some(zip) = zip {
+            zip_text(zip, now_unix_millis(), &cx.words().numbers)
         } else if running {
             match eta_seconds(elapsed / 1000, done as i64, all as i64) {
                 Some(left) => format!(
@@ -553,6 +564,12 @@ impl BackupPage {
                 ),
                 None => format!("{} so far", duration(elapsed)),
             }
+        } else if model.run.zip_failed {
+            let saved = match failed {
+                0 => "The repositories are backed up.".to_string(),
+                failed => format!("{failed} failed, the others are backed up."),
+            };
+            format!("{saved} {}", model.run.message)
         } else {
             match model.run.message.as_str() {
                 "Backup partial" if failed == 1 => "1 failed, the others are backed up".into(),
@@ -560,11 +577,18 @@ impl BackupPage {
                 message => message.to_string(),
             }
         };
-        let bar = ProgressBar::new("run", format!("{done} of {}", repositories(all, cx)))
-            .value(share)
-            .helper(text);
+        let label = match zip {
+            Some(_) => format!("Packing {} into a ZIP archive", repositories(all, cx)),
+            None => format!("{done} of {}", repositories(all, cx)),
+        };
+        let bar = ProgressBar::new("run", label).helper(text);
+        let bar = match share {
+            Some(share) => bar.value(share),
+            None => bar,
+        };
         let bar = match (running, failed) {
             (true, _) => bar,
+            (false, 0) if model.run.zip_failed => bar.finished(Status::Warning),
             (false, 0) if done == all => bar.finished(Status::Success),
             (false, 0) => bar.finished(Status::Info),
             (false, failed) if failed < done => bar.finished(Status::Warning),
@@ -588,7 +612,7 @@ impl BackupPage {
                         .on_click(run(TogglePause)),
                 )
                 .child(
-                    control("stop", "Stop".to_string())
+                    control("stop", model.cancel_label().to_string())
                         .kind(ButtonKind::DangerTertiary)
                         .icon(CarbonIcon::StopFilledAlt)
                         .disabled(stopping)
@@ -633,6 +657,30 @@ impl BackupPage {
                         ),
                 ),
             )
+    }
+}
+
+fn part(done: f64, all: f64) -> f32 {
+    if all > 0. { (done / all) as f32 } else { 0. }
+}
+
+/// How far the ZIP is, and how long it still takes.
+fn zip_text(zip: ZipProgress, now_millis: i64, numbers: &NumberWords) -> String {
+    match zip.step {
+        ZipStep::Counting { files } => {
+            format!("Looking for the files, {} so far", numbers.whole(files))
+        }
+        ZipStep::Packing { done, all } if done >= all => "Finishing the file\u{2026}".to_string(),
+        ZipStep::Packing { done, all } => {
+            let text = format!("{} of {}", humanize_size(done), humanize_size(all));
+            let seconds = (now_millis - zip.since_millis).max(0) / 1000;
+            // The first seconds say little about the rest.
+            let left = eta_seconds(seconds, done as i64, all as i64).filter(|_| seconds >= 3);
+            match left {
+                Some(left) => format!("{text}, about {} left", duration(left * 1000)),
+                None => text,
+            }
+        }
     }
 }
 

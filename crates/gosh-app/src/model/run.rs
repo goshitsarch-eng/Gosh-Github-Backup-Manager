@@ -5,8 +5,8 @@ use gosh_core::plan::{eligible, plan, validate_start};
 use gosh_core::profile::{BackupOptions, BackupPreset, HistoryEntry, history_csv};
 use gosh_core::types::GitHubRepo;
 use gosh_services::backup::{
-    BackupControl, BackupRow, EngineSnapshot, RowStatus, VerifyRow, VerifyStatus, restore_backup,
-    run_backup, verify_backups,
+    BackupControl, BackupRow, EngineSnapshot, RowStatus, VerifyRow, VerifyStatus, ZipProgress,
+    restore_backup, run_backup, verify_backups,
 };
 use gosh_services::timeutil::{now_unix, now_unix_millis, utc_now_iso_z};
 use goshui::kit::{AppContext as _, Context};
@@ -398,6 +398,8 @@ impl Model {
             message: String::new(),
             running: true,
             started_millis: now_unix_millis(),
+            zip: None,
+            zip_failed: false,
         };
         self.run_options = options.clone();
         self.control = BackupControl::default();
@@ -436,7 +438,7 @@ impl Model {
         Ok(())
     }
 
-    pub(super) fn show_progress(&mut self, snapshot: EngineSnapshot, cx: &mut Context<Self>) {
+    pub fn show_progress(&mut self, snapshot: EngineSnapshot, cx: &mut Context<Self>) {
         self.run = snapshot;
         cx.notify();
     }
@@ -476,12 +478,18 @@ impl Model {
             _ => Level::Warning,
         };
         let done = count.saturating_sub(failed);
-        let text = match (level, failed) {
-            (Level::Success, _) if count == 1 => "1 repository is backed up.".to_string(),
-            (Level::Success, _) => format!("{count} repositories are backed up."),
+        let zip_failed = self.run.zip_failed;
+        let mut text = match (level, failed) {
+            (_, 0) if level == Level::Success || zip_failed => match count {
+                1 => "1 repository is backed up.".to_string(),
+                count => format!("{count} repositories are backed up."),
+            },
             (_, 0) => self.run.message.clone(),
             _ => format!("{done} of {}, {failed} failed.", repositories(count)),
         };
+        if zip_failed {
+            text = format!("{text} {}", self.run.message);
+        }
         let note = Note::new(level, "backup", format!("Backup {status}"))
             .text(text)
             .folder(folder);
@@ -498,6 +506,13 @@ impl Model {
         self.activity == Activity::BackingUp && self.control.paused.load(Ordering::Relaxed)
     }
 
+    /// The ZIP that is being written, after the last repository.
+    pub fn zip(&self) -> Option<ZipProgress> {
+        self.run
+            .zip
+            .filter(|_| self.activity == Activity::BackingUp)
+    }
+
     pub fn toggle_pause(&mut self, cx: &mut Context<Self>) {
         if self.activity == Activity::BackingUp {
             self.control.paused.fetch_xor(true, Ordering::Relaxed);
@@ -505,7 +520,16 @@ impl Model {
         }
     }
 
-    /// Ends the backup or the check that runs.
+    /// What people cancel right now, for the buttons and the menu.
+    pub fn cancel_label(&self) -> &'static str {
+        match self.activity {
+            Activity::Verifying => "Cancel verifying",
+            _ if self.zip().is_some() => "Cancel ZIP",
+            _ => "Cancel backup",
+        }
+    }
+
+    /// Ends the backup, its ZIP or the check that runs.
     pub fn stop(&mut self, cx: &mut Context<Self>) {
         self.control.cancel.store(true, Ordering::Relaxed);
         cx.notify();

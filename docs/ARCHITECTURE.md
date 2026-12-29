@@ -19,7 +19,7 @@ when a scheduled one is due.
 
 **`gosh-services`** does the slow things: HTTP, git as a program, archives,
 the profile file. Its functions block, take a callback for progress and a
-`BackupControl` to pause or stop, and know nothing about windows. Secrets are
+`BackupControl` to pause or cancel, and know nothing about windows. Secrets are
 removed here, before an error text goes any further.
 
 **`gosh-app/model`** is one entity, `Model`, which owns the state: the
@@ -51,9 +51,12 @@ drawing at that moment.
 - A run and a check send their progress through a channel with room for one
   snapshot, and a newer one takes the place of the older. So nothing polls,
   and a fast run cannot flood the window.
-- Stopping lets git finish the repository it is working on. A copy that is
-  not complete never gets the name of a complete one: it is made in
-  `<name>.partial-<pid>`, then renamed.
+- Cancelling ends git at once, and pausing waits for the repositories that git
+  is working on. A copy that is not complete never gets the name of a complete
+  one: it is made in `<name>.partial-<random>`, then renamed. The same goes for
+  the ZIP, which can be paused and cancelled in the middle of a file.
+- The ZIP comes after the last repository and gets the folders of this backup
+  only, never what else is in the destination.
 - Work that can panic, for example in a package that reads a broken file, is
   caught at the edge of its task and becomes an error message.
 

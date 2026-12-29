@@ -8,7 +8,8 @@ named as such.
 
 - The whole interface is new and stands on GoshUI-GPUI 1.0.1. The old one,
   about 6,200 lines with its own controls, colors and text field, is gone.
-- No feature was lost. The [table below](#features) goes through all of them.
+- The [table below](#features) goes through all features. One was missing at
+  first, the progress of the ZIP, see [After the delivery](#after-the-delivery).
 - The profile file is the same. Older versions can still read it.
 - The engine that talks to GitHub and git stayed, with a few faults repaired.
 - 156 automatic tests pass on Windows and 158 on Linux, with no warning from
@@ -97,7 +98,7 @@ against a small GitHub on the same computer.
 | ZIP with compression and exclusions | Back up | UI, engine |
 | What will happen: new, updated, download, free space | Back up; free space now also on Windows | UI, model |
 | Backup presets with options and selection | Presets | UI, model |
-| Progress, time left, pause, resume, stop, retry what failed | Back up | UI, model, engine |
+| Progress, time left, pause, resume, cancel, retry what failed | Back up | UI, model, engine |
 | Never overwrites a folder that is something else | Engine | engine |
 | History of 50 runs, folder, export as CSV, clear after a question | History | UI, model |
 | Verify every copy | Verify; now shows its progress | UI, model, engine |
@@ -282,6 +283,27 @@ all six jobs that build stopped at the first step, because the secret
 nothing about macOS and ARM64. Dependabot stops for the same reason. The
 security audit, which needs no access, passed.
 
+## After the delivery
+
+The first backup of a real account, with 140 repositories and 21 GiB, saved
+every repository. Its ZIP looked stuck and then failed. Version 3.0.0 has these
+repairs:
+
+| Fault | Since |
+| --- | --- |
+| The ZIP failed when one file had more than 4 GiB | Before |
+| The ZIP took everything in the backup folder, also files that are no backup | Before |
+| "Pause" during the ZIP said "Paused", and the ZIP went on | Before |
+| Cancelling the ZIP made the whole backup a cancelled one | Before |
+| The page did not show the progress of the ZIP, which the old window did | During this work |
+| A backup without its ZIP ended with a green bar | During this work |
+
+"Stop" is called "Cancel backup", "Cancel ZIP" or "Cancel verifying" now.
+
+162 tests pass on Windows. A ZIP with 70,703 entries and a file of 4.2 GiB was
+written and read back without damage by another program. Linux was not built
+again for 3.0.0, and the numbers above are from the day of the delivery.
+
 ## What the owner has to decide
 
 1. **Access for CI.** Every job that builds needs a secret with the name
@@ -294,5 +316,5 @@ security audit, which needs no access, passed.
    Its license does not allow passing it on. Before a release, either
    GoshUI-GPUI needs a license that fits, or this application an exception
    for it. This is a hint and not legal advice.
-3. **The release.** The version is still 2.1.0, and the release 2.1.0 on
-   GitHub is an older program. A new release needs a new number.
+3. **The release.** The version is 3.0.0. There is no tag and no release for it
+   on GitHub yet.

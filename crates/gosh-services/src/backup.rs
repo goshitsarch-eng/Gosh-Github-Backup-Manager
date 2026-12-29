@@ -7,14 +7,15 @@
 //! snapshots through `on_change`. Cancellation kills any active
 //! git child and skips everything still queued.
 
+use crate::ServiceResult;
+use crate::archive::{self, ZipStep};
 use crate::git::{git_problem, run_git, run_git_cancellable, run_git_cancellable_for_url};
 use crate::timeutil::{now_unix_millis, random_hex, utc_now_iso_z, utc_today};
-use crate::{ServiceResult, archive};
 use gosh_core::plan::{PlannedRepo, final_status, zip_filename};
 use gosh_core::profile::{BackupOptions, HistoryEntry};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -57,7 +58,8 @@ pub struct BackupRow {
 /// Shared run controls for a backup (or verify) run. Cancellation
 /// kills the active git child (so a hung clone cannot wedge the
 /// run) and skips queued work; pausing holds workers between
-/// repositories (an active clone/update still finishes its repo).
+/// repositories (an active clone/update still finishes its repo), and
+/// in the middle of the ZIP.
 #[derive(Debug, Clone, Default)]
 pub struct BackupControl {
     pub cancel: Arc<AtomicBool>,
@@ -70,6 +72,34 @@ pub struct EngineSnapshot {
     pub message: String,
     pub running: bool,
     pub started_millis: i64,
+    /// Only while the ZIP is written, after the last repository.
+    pub zip: Option<ZipProgress>,
+    /// The repositories are saved, and there is no ZIP of them. The message
+    /// says why.
+    pub zip_failed: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZipProgress {
+    pub step: ZipStep,
+    /// When this step began.
+    pub since_millis: i64,
+}
+
+impl ZipProgress {
+    fn start() -> Self {
+        Self {
+            step: ZipStep::Counting { files: 0 },
+            since_millis: now_unix_millis(),
+        }
+    }
+
+    fn advance(&mut self, step: ZipStep) {
+        if std::mem::discriminant(&step) != std::mem::discriminant(&self.step) {
+            self.since_millis = now_unix_millis();
+        }
+        self.step = step;
+    }
 }
 
 impl EngineSnapshot {
@@ -82,6 +112,12 @@ struct Shared {
     rows: Vec<BackupRow>,
     message: String,
     queue: VecDeque<usize>,
+    /// Rows whose folder is a copy of their repository, also when the
+    /// update failed. A folder that was there before and is something
+    /// else is not in here.
+    copies: HashSet<usize>,
+    zip: Option<ZipProgress>,
+    zip_failed: bool,
 }
 
 /// Runs one backup to completion (or cancellation), blocks until
@@ -121,6 +157,9 @@ pub fn run_backup(
         rows,
         message: String::new(),
         queue,
+        copies: HashSet::new(),
+        zip: None,
+        zip_failed: false,
     }));
     let planned = Arc::new(planned);
     let options_ref = Arc::new(options.clone());
@@ -139,6 +178,8 @@ pub fn run_backup(
                     message: state.message.clone(),
                     running,
                     started_millis,
+                    zip: state.zip,
+                    zip_failed: state.zip_failed,
                 }
             };
             sink(snapshot);
@@ -203,7 +244,7 @@ pub fn run_backup(
     }
     emit(true, &mut on_change);
 
-    // Optional ZIP over the whole destination.
+    // Optional ZIP of the repositories of this backup.
     let (done, failed_names) = {
         let state = shared.lock().unwrap_or_else(|p| p.into_inner());
         let done = state
@@ -221,30 +262,49 @@ pub fn run_backup(
     };
 
     let mut archive_error = String::new();
+    // From here on, people cancel the ZIP. The repositories are saved, so
+    // that is no cancelled backup.
+    let cancelled = cancel.load(Ordering::Relaxed);
     if options.create_zip
         && done > 0
-        && !cancel.load(Ordering::Relaxed)
+        && !cancelled
         && let Some(first) = planned.first()
     {
         let filename = zip_filename(&first.repo.owner.login, &utc_today());
         let root = Path::new(&options.destination).to_path_buf();
+        let folders: Vec<PathBuf> = {
+            let mut state = shared.lock().unwrap_or_else(|p| p.into_inner());
+            state.zip = Some(ZipProgress::start());
+            let copies = planned
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| state.copies.contains(index));
+            copies
+                .filter_map(|(_, item)| item.path.strip_prefix(&root).ok())
+                .map(Path::to_path_buf)
+                .collect()
+        };
+        emit(true, &mut on_change);
         let shared_zip = Arc::clone(&shared);
-        let mut report = move |message: String| {
-            if let Ok(mut state) = shared_zip.lock() {
-                state.message.clone_from(&message);
+        let mut report = move |step: ZipStep| {
+            if let Ok(mut state) = shared_zip.lock()
+                && let Some(zip) = &mut state.zip
+            {
+                zip.advance(step);
             }
         };
         // Emit while archiving: run the archive on a side thread.
         let (ztx, zrx) = std::sync::mpsc::channel::<ServiceResult<()>>();
         let options_zip = options.clone();
-        let cancel_zip = Arc::clone(&cancel);
+        let control_zip = control.clone();
         let handle = std::thread::spawn(move || {
             let result = archive::create_archive(
                 &root,
                 &filename,
+                &folders,
                 options_zip.zip_compression,
                 &options_zip.exclude_patterns,
-                &cancel_zip,
+                &control_zip,
                 &mut report,
             );
             let _ = ztx.send(result);
@@ -269,7 +329,6 @@ pub fn run_backup(
         let _ = handle.join();
     }
 
-    let cancelled = cancel.load(Ordering::Relaxed);
     let status = final_status(
         cancelled,
         done,
@@ -283,6 +342,8 @@ pub fn run_backup(
     };
     if let Ok(mut state) = shared.lock() {
         state.message = message;
+        state.zip = None;
+        state.zip_failed = !archive_error.is_empty();
     }
 
     let entry = HistoryEntry::new(
@@ -342,6 +403,7 @@ fn worker(
             let notify = notify.clone();
             move || {
                 set_row(&shared, index, RowStatus::Updating, "");
+                add_copy(&shared, index);
                 let _ = notify.try_send(());
             }
         };
@@ -356,8 +418,17 @@ fn worker(
         } else {
             RowStatus::Failed
         };
+        if status == RowStatus::Complete {
+            add_copy(&shared, index);
+        }
         set_row(&shared, index, status, &problem);
         ping(&shared);
+    }
+}
+
+fn add_copy(shared: &Arc<Mutex<Shared>>, index: usize) {
+    if let Ok(mut state) = shared.lock() {
+        state.copies.insert(index);
     }
 }
 

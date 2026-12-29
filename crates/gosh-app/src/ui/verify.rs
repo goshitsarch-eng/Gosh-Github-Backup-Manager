@@ -102,7 +102,7 @@ impl Render for VerifyPage {
                 if model.is_stopping() {
                     "Stopping"
                 } else {
-                    "Stop"
+                    model.cancel_label()
                 },
             )
             .kind(ButtonKind::Secondary)

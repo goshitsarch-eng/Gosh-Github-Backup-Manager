@@ -282,9 +282,16 @@ pub fn commands(
             })
             .enabled(when(model, |model| model.activity == Activity::BackingUp))
             .run(with(model, Model::toggle_pause)),
-        Command::new(BACKUP, "Stop", StopWork)
+        Command::new(BACKUP, "Cancel backup", StopWork)
             .icon(CarbonIcon::StopFilledAlt)
             .section("run")
+            .label_with({
+                let model = model.downgrade();
+                move |cx| {
+                    let label = model.read_with(cx, |model, _| model.cancel_label());
+                    label.unwrap_or("Cancel backup").into()
+                }
+            })
             .enabled(when(model, |model| model.is_busy() && !model.is_stopping()))
             .run(with(model, Model::stop)),
         Command::new(BACKUP, "Retry failed", RetryFailed)

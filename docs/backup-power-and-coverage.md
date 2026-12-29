@@ -29,7 +29,7 @@ plan for: presence at the destination, "is a git repository"
 trailing `.git`/`/` ignored), and `git fsck --connectivity-only`.
 Statuses: OK, Missing, Not a repository, Wrong remote, Corrupt.
 Verification is sequential by design (fsck is disk-heavy),
-reports progress at least twice a second, and can be stopped; the
+reports progress at least twice a second, and can be cancelled; the
 coverage scan refreshes when it finishes. What needs attention is
 at the top of the list then.
 

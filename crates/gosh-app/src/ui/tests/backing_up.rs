@@ -5,7 +5,9 @@ use crate::commands::ZoomIn;
 use crate::model::tests::{clonable, three_repos, world};
 use crate::model::{Activity, Level};
 use gosh_core::profile::{HistoryEntry, StoredOptions};
-use gosh_services::backup::{RowStatus, VerifyStatus};
+use gosh_services::archive::ZipStep;
+use gosh_services::backup::{BackupRow, EngineSnapshot, RowStatus, VerifyStatus, ZipProgress};
+use gosh_services::timeutil::now_unix_millis;
 use serde_json::json;
 use std::path::PathBuf;
 
@@ -195,6 +197,84 @@ fn a_backup_from_the_button_to_the_result(cx: &mut TestAppContext) {
     });
     assert_ne!(beta, VerifyStatus::Ok);
     assert!(desk.hears("need attention"));
+}
+
+/// The page stood at "3 of 3 repositories" for as long as the ZIP took, and
+/// looked stuck.
+#[goshui::kit::test]
+fn the_zip_shows_how_far_it_is(cx: &mut TestAppContext) {
+    let world = world("ui-zip", three_repos(), cx);
+    let mut desk = Desk::signed_in(&world, cx);
+    desk.go(Page::Backup);
+    let backup = desk.main.read_with(desk.cx, |main, _| main.backup.clone());
+    let show = |desk: &mut Desk, step: ZipStep| {
+        let now = now_unix_millis();
+        world.model.update(desk.cx, |model, cx| {
+            model.activity = Activity::BackingUp;
+            let row = BackupRow {
+                repo_id: 1,
+                full_name: "demo/alpha".into(),
+                status: RowStatus::Complete,
+                error: String::new(),
+            };
+            let snapshot = EngineSnapshot {
+                rows: vec![row; 3],
+                message: String::new(),
+                running: true,
+                started_millis: now - 60_000,
+                zip: Some(ZipProgress {
+                    step,
+                    since_millis: now - 10_000,
+                }),
+                zip_failed: false,
+            };
+            model.show_progress(snapshot, cx);
+        });
+        backup.update(desk.cx, |backup, cx| backup.show_progress(cx));
+        desk.wait();
+    };
+
+    show(&mut desk, ZipStep::Counting { files: 1200 });
+    assert!(desk.hears("Packing 3 repositories into a ZIP archive"));
+    assert!(desk.hears("Looking for the files, 1,200 so far"));
+    assert!(desk.hears("Packing: ZIP archive"));
+
+    let gib = 1024 * 1024 * 1024;
+    let quarter = ZipStep::Packing {
+        done: 3 * gib,
+        all: 12 * gib,
+    };
+    show(&mut desk, quarter);
+    assert!(desk.hears("3.00 GiB of 12.00 GiB, about 30 s left"));
+    assert!(desk.hears("Packing: ZIP archive, 25 %"));
+
+    // No clone runs any more, so nothing has to finish first.
+    desk.click("pause");
+    assert!(desk.hears("Paused: ZIP archive, 25 %"));
+    assert!(!desk.hears("active clones"));
+    desk.click("pause");
+
+    let all = 12 * gib;
+    show(&mut desk, ZipStep::Packing { done: all, all });
+    assert!(desk.hears("Finishing the file"));
+    desk.click_label("Cancel ZIP");
+    assert!(
+        world
+            .model
+            .read_with(desk.cx, |model, _| model.is_stopping())
+    );
+    assert!(!desk.hears("active clones"));
+
+    // The repositories are there, and people read why the ZIP is not.
+    world.model.update(desk.cx, |model, cx| {
+        model.activity = Activity::Idle;
+        let mut last = model.run.clone();
+        (last.running, last.zip, last.zip_failed) = (false, None, true);
+        last.message = "Failed to write ZIP.".into();
+        model.show_progress(last, cx);
+    });
+    desk.wait();
+    assert!(desk.hears("The repositories are backed up. Failed to write ZIP."));
 }
 
 #[goshui::kit::test]

@@ -9,7 +9,7 @@
 use gosh_core::plan::{eligible, plan};
 use gosh_core::profile::{BackupOptions, Profile};
 use gosh_core::types::GitHubRepo;
-use gosh_services::backup::{RowStatus, run_backup};
+use gosh_services::backup::{BackupControl, RowStatus, run_backup};
 use gosh_services::github::fetch_account;
 use gosh_services::http::GitHubClient;
 use gosh_services::oauth::{PollOutcome, poll_for_token, request_device_code};
@@ -441,6 +441,30 @@ fn full_backup_zip_update_mirror_and_partial() {
     // Full backup with ZIP.
     options.create_zip = true;
     options.exclude_patterns = vec![".git".to_string(), "*.tmp".to_string()];
+    // Two things of somebody else: beside the backup, and in the place of
+    // a repository.
+    fs::create_dir_all(root.join("backup/private")).unwrap();
+    fs::write(root.join("backup/private/diary.txt"), "mine").unwrap();
+    fs::create_dir_all(root.join("backup/fixture/taken")).unwrap();
+    fs::write(root.join("backup/fixture/taken/notes.txt"), "mine").unwrap();
+    let mut taken = repo.clone();
+    taken.id = 3;
+    taken.name = "taken".to_string();
+    taken.full_name = "fixture/taken".to_string();
+    let (entry, _) = run(vec![taken, repo.clone()], options.clone());
+    assert_eq!(entry.failed_repos(), ["fixture/taken"]);
+    let zip_path = root.join(format!(
+        "backup/fixture-backup-{}.zip",
+        gosh_services::timeutil::utc_today()
+    ));
+    let mut archive = zip::ZipArchive::new(fs::File::open(&zip_path).unwrap()).unwrap();
+    for other in ["private/diary.txt", "fixture/taken/notes.txt"] {
+        assert!(archive.by_name(other).is_err(), "{other} is no backup");
+    }
+    assert!(archive.by_name("fixture/example/example.txt").is_ok());
+    drop(archive);
+    fs::remove_dir_all(root.join("backup")).unwrap();
+
     let (entry, snapshots) = run(vec![repo.clone()], options.clone());
     assert_eq!(
         entry.status(),
@@ -452,6 +476,11 @@ fn full_backup_zip_update_mirror_and_partial() {
     let last = snapshots.last().unwrap();
     assert!(!last.running);
     assert_eq!(last.rows[0].status, RowStatus::Complete);
+    assert!(last.zip.is_none(), "the ZIP is over");
+    assert!(
+        snapshots.iter().any(|shown| shown.zip.is_some()),
+        "people see that the ZIP is written"
+    );
     let clone = root.join("backup/fixture/example");
     assert_eq!(
         fs::read_to_string(clone.join("example.txt")).unwrap(),
@@ -459,10 +488,6 @@ fn full_backup_zip_update_mirror_and_partial() {
         "Cloned file content"
     );
 
-    let zip_path = root.join(format!(
-        "backup/fixture-backup-{}.zip",
-        gosh_services::timeutil::utc_today()
-    ));
     let file = fs::File::open(&zip_path).expect("ZIP opens");
     let mut archive = zip::ZipArchive::new(file).unwrap();
     {
@@ -514,6 +539,58 @@ fn full_backup_zip_update_mirror_and_partial() {
     assert_eq!(entry.status(), "partial", "Concurrent partial failure");
     assert_eq!(entry.failed_repos().len(), 1, "Concurrent partial failure");
     assert_eq!(entry.failed_repos()[0], "fixture/missing");
+
+    // An update that fails leaves the earlier copy, and the ZIP has it.
+    fs::remove_file(&zip_path).unwrap();
+    let mut second = repo.clone();
+    second.id = 4;
+    second.name = "second".to_string();
+    second.full_name = "fixture/second".to_string();
+    let away = root.join("second");
+    git(&root, &["clone", "-q", &origin.to_string_lossy(), "second"]);
+    second.clone_url = away.to_string_lossy().into_owned();
+    let both = vec![second, repo.clone()];
+    let (entry, _) = run(both.clone(), options.clone());
+    assert_eq!(entry.status(), "complete");
+    fs::remove_dir_all(&away).unwrap();
+    let (entry, _) = run(both, options);
+    assert_eq!(entry.failed_repos(), ["fixture/second"]);
+    let mut archive = zip::ZipArchive::new(fs::File::open(&zip_path).unwrap()).unwrap();
+    assert!(archive.by_name("fixture/second/example.txt").is_ok());
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// It was called a cancelled backup, although every repository was saved.
+#[test]
+fn cancelling_the_zip_keeps_the_backup() {
+    let root = temp_dir("cancel-zip");
+    let origin = make_origin(&root);
+    let mut options = options_for(&root.join("backup"));
+    options.create_zip = true;
+    let repo = example_repo(&origin.to_string_lossy());
+    let control = BackupControl::default();
+    let mut last = None;
+    let entry = run_backup(
+        plan(&[repo], &options),
+        options,
+        String::new(),
+        control.clone(),
+        |shown| {
+            if shown.zip.is_some() {
+                control.cancel.store(true, Ordering::Relaxed);
+            }
+            last = Some(shown);
+        },
+    );
+    let last = last.unwrap();
+    assert_eq!(entry.status(), "partial");
+    assert!(entry.failed_repos().is_empty());
+    assert_eq!(last.rows[0].status, RowStatus::Complete);
+    assert!(last.zip_failed);
+    assert_eq!(last.message, gosh_services::archive::ERR_CANCELLED);
+    let zips = fs::read_dir(root.join("backup")).unwrap();
+    let mut names = zips.map(|entry| entry.unwrap().file_name());
+    assert!(names.all(|name| name == "fixture"), "no half ZIP is left");
     let _ = fs::remove_dir_all(&root);
 }
 

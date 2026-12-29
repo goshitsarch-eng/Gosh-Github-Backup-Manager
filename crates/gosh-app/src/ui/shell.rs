@@ -11,6 +11,7 @@ use super::{Page, ask_folder, dialogs, notice, open_link, repositories, run};
 use crate::commands::{self, OpenManual, ShowPalette};
 use crate::model::{Activity, CloseAnswer, Model, ModelEvent};
 use crate::{NAME, appearance};
+use gosh_services::archive::ZipStep;
 use goshui::controls::{
     Button, ButtonKind, ControlSize, IconButton, InlineNotification, NotificationKind, Status,
 };
@@ -311,6 +312,7 @@ impl Main {
                     let selected = model.selected.len();
                     (selected > 0).then(|| (selected.to_string(), false))
                 }
+                Page::Backup if model.zip().is_some() => Some(("ZIP".to_string(), false)),
                 Page::Backup if model.activity == Activity::BackingUp => {
                     let (done, all) = (model.run.finished_count(), model.run.rows.len());
                     Some((format!("{done}/{all}"), false))
@@ -368,6 +370,20 @@ impl Main {
             "Restoring\u{2026}".to_string()
         } else {
             match model.activity {
+                Activity::BackingUp if let Some(zip) = model.zip() => {
+                    let word = if model.is_paused() {
+                        "Paused"
+                    } else {
+                        "Packing"
+                    };
+                    match zip.step {
+                        ZipStep::Packing { done, all } if all > 0 => {
+                            let percent = u128::from(done) * 100 / u128::from(all);
+                            format!("{word}: ZIP archive, {percent} %")
+                        }
+                        _ => format!("{word}: ZIP archive"),
+                    }
+                }
                 Activity::BackingUp => {
                     let (done, all) = (model.run.finished_count(), model.run.rows.len());
                     let word = if model.is_paused() {

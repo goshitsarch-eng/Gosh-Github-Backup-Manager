@@ -18,8 +18,9 @@ are made: [docs/screenshots](docs/screenshots/README.md).
   as a preset. A table for many repositories, tiles for a quick look.
 - **Backs them up with git**, up to eight at the same time: as working copies
   that you can open, or as mirrors with every branch and tag. A repository
-  that is there already is updated, not cloned again. Pause, stop and retry
-  what failed. A ZIP archive on top, if you want one.
+  that is there already is updated, not cloned again. Pause, cancel, and
+  retry what failed. A ZIP archive of these repositories on top, if you want
+  one.
 - **Shows what a backup will do before it starts**: how many are new, how
   much there is to download, and how much space is free.
 - **Verifies** that every copy is there, comes from the right repository and

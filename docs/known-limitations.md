@@ -7,9 +7,9 @@
   has listened to it, with any screen reader.
 - **macOS, ARM64, and Wayland on Linux** with this interface, see the
   [report](MODERNIZATION-REPORT.md#platforms) for what was built and run.
-- **A real GitHub account.** The tests use a small GitHub on this computer.
-  Very large accounts, Enterprise servers and the approval of a device code
-  in a browser were not tried with this version.
+- **Every kind of GitHub account.** The tests use a small GitHub on this
+  computer. One real account was backed up on Windows, with 140 repositories
+  and 21 GiB. Larger ones and Enterprise servers were not tried.
 - **Dialogs of the system.** The tests answer the folder dialog themselves.
 - **Moving the window between displays** with different scales.
 
@@ -24,7 +24,12 @@
 - Only git data is saved: no issues, pull requests, wikis, releases or LFS
   settings.
 - Pause waits until git is done with the repositories that it is working on.
-  Stop ends git at once, and removes a clone that is not complete.
+  Cancel ends git at once, and removes a clone that is not complete.
+- The ZIP has the repositories of the backup that made it. Others that are in
+  the same folder from earlier backups are not in it.
+- The ZIP takes long for large backups, because it uses one processor core.
+  Most data of git is compressed already, so compression 0 is faster and makes
+  the file only a little larger.
 - Checking goes through the repositories one after the other, because it is
   hard work for the disk.
 - `GOSH_GITHUB_API_ROOT` and `GOSH_GITHUB_DEVICE_ROOT` receive the token.
