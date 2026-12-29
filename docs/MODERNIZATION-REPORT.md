@@ -258,13 +258,28 @@ do not prove that listening to it makes sense.
 | Windows, ARM64 | **No** | **No** | **No** |
 | Flatpak, RPM, macOS bundle | **No** | – | **No** |
 
-CI has jobs for the others. They could not run yet, see below.
+CI has jobs for the others. They could not run yet, see
+[Delivery](#delivery).
 
 ## Limits
 
 [known-limitations.md](known-limitations.md) has the whole list.
 [upstream-notes.md](upstream-notes.md) has what was noticed in GoshUI-GPUI.
 Nothing was changed there.
+
+## Delivery
+
+Six commits on `main`, from `e71fc90` to `174fd4a`, pushed without force on
+29 December 2026. The last of them, exported fresh, passed every check of
+[AGENTS.md](../AGENTS.md#checks) that uses only Cargo on Ubuntu before it was
+pushed.
+
+**CI is red.** In its
+[first run](https://github.com/goshitsarch-eng/Gosh-Github-Backup-Manager/actions/runs/52536769806)
+all six jobs that build stopped at the first step, because the secret
+`GOSHUI_TOKEN` does not exist yet. Nothing was compiled there, so this run says
+nothing about macOS and ARM64. Dependabot stops for the same reason. The
+security audit, which needs no access, passed.
 
 ## What the owner has to decide
 
