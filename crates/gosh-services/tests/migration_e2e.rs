@@ -560,6 +560,58 @@ fn full_backup_zip_update_mirror_and_partial() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// A repository without a commit failed at every backup after the first one,
+/// because git has nothing to pull.
+#[test]
+fn an_empty_repository_is_backed_up_every_time() {
+    use gosh_services::backup::{VerifyStatus, verify_backups};
+    let root = temp_dir("empty");
+    let origin = root.join("origin");
+    fs::create_dir_all(&origin).unwrap();
+    git(&origin, &["init", "-q", "--bare", "-b", "main"]);
+    let repo = example_repo(&origin.to_string_lossy());
+    let working = options_for(&root.join("backup"));
+    let mut mirror = options_for(&root.join("mirrors"));
+    mirror.clone_type = "mirror".to_string();
+    for options in [&working, &mirror] {
+        for time in ["first", "second"] {
+            let (entry, shown) = run(vec![repo.clone()], options.clone());
+            let row = &shown.last().unwrap().rows[0];
+            assert_eq!(entry.status(), "complete", "{time}: {}", row.error);
+        }
+    }
+    let planned = plan(std::slice::from_ref(&repo), &working);
+    let rows = verify_backups(&planned, &BackupControl::default(), |_| {});
+    assert_eq!(rows[0].status, VerifyStatus::Ok);
+
+    // The first commit arrives like any other.
+    let source = make_origin(&root.join("work"));
+    git(&source, &["push", "-q", &origin.to_string_lossy(), "main"]);
+    let (entry, _) = run(vec![repo.clone()], working.clone());
+    assert_eq!(entry.status(), "complete");
+    let copy = root.join("backup/fixture/example");
+    assert!(copy.join("example.txt").is_file());
+
+    // With commits here and none there, something was lost: people hear it.
+    let empty = root.join("empty");
+    fs::create_dir_all(&empty).unwrap();
+    git(&empty, &["init", "-q", "--bare", "-b", "main"]);
+    fs::rename(&origin, root.join("before")).unwrap();
+    fs::rename(&empty, &origin).unwrap();
+    let (entry, _) = run(vec![repo.clone()], working.clone());
+    assert_eq!(entry.failed_repos(), ["fixture/example"]);
+    assert!(copy.join("example.txt").is_file());
+
+    // An empty copy of a repository that is gone is a failure as well.
+    fs::remove_dir_all(&copy).unwrap();
+    let (entry, _) = run(vec![repo.clone()], working.clone());
+    assert_eq!(entry.status(), "complete");
+    fs::remove_dir_all(&origin).unwrap();
+    let (entry, _) = run(vec![repo], working);
+    assert_eq!(entry.failed_repos(), ["fixture/example"]);
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// It was called a cancelled backup, although every repository was saved.
 #[test]
 fn cancelling_the_zip_keeps_the_backup() {

@@ -493,7 +493,11 @@ fn backup_one(
         } else {
             &["-C", &path_str, "pull", "--ff-only"]
         };
-        return git_problem(&run_git_cancellable_for_url(args, token, url, Some(cancel)));
+        let update = run_git_cancellable_for_url(args, token, url, Some(cancel));
+        if update.code != 0 && !mirror && is_empty_on_both_sides(&path_str, token, url, cancel) {
+            return String::new();
+        }
+        return git_problem(&update);
     }
 
     let stage = format!("{}.partial-{}", path.to_string_lossy(), random_hex(8));
@@ -515,6 +519,25 @@ fn backup_one(
         let _ = fs::remove_dir_all(&stage);
     }
     problem
+}
+
+/// Whether a repository has no commit yet, neither here nor on GitHub. Git
+/// calls it an error to pull from one, and there is nothing to save. When
+/// only the one on GitHub is empty, its commits were lost, and that is a
+/// failure that people have to hear about.
+fn is_empty_on_both_sides(path: &str, token: &str, url: &str, cancel: &AtomicBool) -> bool {
+    /// What `ls-remote --exit-code` answers when it could look and there was
+    /// nothing. No access and no connection are 128.
+    const NOTHING_THERE: i32 = 2;
+    let here = run_git(
+        &["-C", path, "rev-parse", "--verify", "--quiet", "HEAD"],
+        "",
+    );
+    if here.code == 0 || cancel.load(Ordering::Relaxed) {
+        return false;
+    }
+    let args = ["-C", path, "ls-remote", "--exit-code", "origin"];
+    run_git_cancellable_for_url(&args, token, url, Some(cancel)).code == NOTHING_THERE
 }
 
 // ---------------------------------------------------------------------

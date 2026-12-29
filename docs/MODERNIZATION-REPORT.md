@@ -295,12 +295,13 @@ repairs:
 | The ZIP took everything in the backup folder, also files that are no backup | Before |
 | "Pause" during the ZIP said "Paused", and the ZIP went on | Before |
 | Cancelling the ZIP made the whole backup a cancelled one | Before |
+| A repository without a commit failed at every backup after the first one | Before |
 | The page did not show the progress of the ZIP, which the old window did | During this work |
 | A backup without its ZIP ended with a green bar | During this work |
 
 "Stop" is called "Cancel backup", "Cancel ZIP" or "Cancel verifying" now.
 
-162 tests pass on Windows. A ZIP with 70,703 entries and a file of 4.2 GiB was
+163 tests pass on Windows. A ZIP with 70,703 entries and a file of 4.2 GiB was
 written and read back without damage by another program. Linux was not built
 again for 3.0.0, and the numbers above are from the day of the delivery.
 
