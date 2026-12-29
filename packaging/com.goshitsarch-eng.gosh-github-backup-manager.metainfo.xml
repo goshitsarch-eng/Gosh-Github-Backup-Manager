@@ -53,6 +53,16 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="3.0.0" date="2026-12-29">
+      <description>
+        <p>A completely new interface. The profile keeps its format.</p>
+        <ul>
+          <li>Menu bar, command palette, keyboard shortcuts, four themes and high contrast</li>
+          <li>The ZIP archive has the repositories of the backup and nothing else from the folder</li>
+          <li>The ZIP archive can have files of more than 4 GiB, shows its progress, and can be paused and cancelled</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-27">
       <description>
         <p>Native Rust application with a new interface, and the same profile format.</p>

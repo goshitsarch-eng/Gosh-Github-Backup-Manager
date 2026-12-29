@@ -1,5 +1,5 @@
 Name:           gosh-github-backup-manager
-Version:        2.1.0
+Version:        3.0.0
 Release:        1%{?dist}
 Summary:        Local backups of your GitHub repositories
 
@@ -97,6 +97,10 @@ install -Dm644 assets/128x128@2x.png \
 /usr/bin/gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 
 %changelog
+* Tue Dec 29 2026 Gosh-Its-Arch <goshitsarch-eng@users.noreply.github.com> - 3.0.0-1
+- New interface on GoshUI-GPUI, same profile format
+- The ZIP archive has only the repositories of the backup, also files over 4 GiB
+
 * Sat Dec 27 2026 Gosh-Its-Arch <goshitsarch-eng@users.noreply.github.com> - 2.1.0-1
 - Migrated from Godot/GDScript to Rust with GPUI (Zed) native UI
 - Same profile format, features and workflows; see docs/migration/

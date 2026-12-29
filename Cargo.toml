@@ -4,7 +4,7 @@ members = ["crates/gosh-core", "crates/gosh-services", "crates/gosh-app"]
 exclude = ["legacy/iced"]
 
 [workspace.package]
-version = "2.1.0"
+version = "3.0.0"
 edition = "2024"
 # SPDX: the deprecated "AGPL-3.0" identifier did not say whether
 # later versions apply. No "or later" grant exists in this repo, so
