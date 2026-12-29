@@ -456,8 +456,95 @@ impl BackupPreset {
     }
 }
 
-/// Column labels the repositories table can show, in order.
-pub const REPO_COLUMNS: [&str; 5] = ["Visibility", "Language", "Stars", "Size", "Backup"];
+/// How the window looks. Stored under `settings.appearance`, and only
+/// when something differs from the defaults: profiles of people who
+/// change nothing stay exactly as older versions wrote them, and older
+/// versions keep the object as an unknown key.
+///
+/// `settings.theme` stays the switch between "system", "light" and
+/// "dark" that older versions understand. The names here say *which*
+/// light and dark theme that means. They are plain strings, so this
+/// crate needs to know nothing about the interface library.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Appearance {
+    pub light_theme: Option<String>,
+    pub dark_theme: Option<String>,
+    /// "compact" | "standard" | "comfortable"
+    pub density: Option<String>,
+    pub scale: Option<f64>,
+    pub high_contrast: bool,
+    pub reduce_motion: bool,
+    /// Unknown keys, preserved for downgrade safety.
+    pub extra: Map<String, Value>,
+}
+
+const APPEARANCE_KEYS: [&str; 6] = [
+    "lightTheme",
+    "darkTheme",
+    "density",
+    "scale",
+    "highContrast",
+    "reduceMotion",
+];
+
+impl Appearance {
+    fn from_value(value: &Value) -> Self {
+        let Some(map) = value.as_object() else {
+            return Self::default();
+        };
+        Self {
+            light_theme: as_str(map.get("lightTheme")),
+            dark_theme: as_str(map.get("darkTheme")),
+            density: as_str(map.get("density")),
+            scale: map
+                .get("scale")
+                .and_then(Value::as_f64)
+                .filter(|scale| scale.is_finite()),
+            high_contrast: as_bool(map.get("highContrast")).unwrap_or(false),
+            reduce_motion: as_bool(map.get("reduceMotion")).unwrap_or(false),
+            extra: take_extra(map, &APPEARANCE_KEYS),
+        }
+    }
+
+    fn to_value(&self) -> Value {
+        let mut map = Map::new();
+        for (key, value) in [
+            ("lightTheme", &self.light_theme),
+            ("darkTheme", &self.dark_theme),
+            ("density", &self.density),
+        ] {
+            if let Some(value) = value {
+                map.insert(key.into(), json!(value));
+            }
+        }
+        if let Some(scale) = self.scale {
+            map.insert("scale".into(), json!(scale));
+        }
+        for (key, on) in [
+            ("highContrast", self.high_contrast),
+            ("reduceMotion", self.reduce_motion),
+        ] {
+            if on {
+                map.insert(key.into(), json!(true));
+            }
+        }
+        for (k, v) in &self.extra {
+            map.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+        Value::Object(map)
+    }
+}
+
+/// Column labels the repositories table can show, in order. Older
+/// versions do not know "Updated" and leave it out when they save.
+pub const REPO_COLUMNS: [&str; 6] = [
+    "Visibility",
+    "Language",
+    "Stars",
+    "Size",
+    "Updated",
+    "Backup",
+];
 
 pub fn default_repo_columns() -> Vec<String> {
     REPO_COLUMNS.iter().map(ToString::to_string).collect()
@@ -476,6 +563,7 @@ pub struct Settings {
     pub repo_view_mode: String,
     /// Visible repository table columns (subset of REPO_COLUMNS).
     pub repo_columns: Vec<String>,
+    pub appearance: Appearance,
     pub extra: Map<String, Value>,
 }
 
@@ -491,12 +579,13 @@ impl Default for Settings {
             backup_presets: Vec::new(),
             repo_view_mode: "table".to_string(),
             repo_columns: default_repo_columns(),
+            appearance: Appearance::default(),
             extra: Map::new(),
         }
     }
 }
 
-const SETTINGS_KEYS: [&str; 9] = [
+const SETTINGS_KEYS: [&str; 10] = [
     "theme",
     "defaultBackupLocation",
     "defaultBackupOptions",
@@ -506,6 +595,7 @@ const SETTINGS_KEYS: [&str; 9] = [
     "backupPresets",
     "repoViewMode",
     "repoColumns",
+    "appearance",
 ];
 
 impl Settings {
@@ -556,6 +646,9 @@ impl Settings {
                         .collect();
                 }
             }
+            if let Some(appearance) = map.get("appearance") {
+                out.appearance = Appearance::from_value(appearance);
+            }
             out.extra = take_extra(map, &SETTINGS_KEYS);
         }
         out
@@ -601,6 +694,9 @@ impl Settings {
         }
         if self.repo_columns != default_repo_columns() {
             map.insert("repoColumns".into(), json!(self.repo_columns));
+        }
+        if self.appearance != Appearance::default() {
+            map.insert("appearance".into(), self.appearance.to_value());
         }
         for (k, v) in &self.extra {
             map.entry(k.clone()).or_insert_with(|| v.clone());
@@ -1100,6 +1196,41 @@ mod tests {
         );
         assert_eq!(back.settings.backup_presets.len(), 1);
         assert_eq!(back.settings.backup_presets[0].repos.len(), 2);
+    }
+
+    #[test]
+    fn appearance_round_trips_and_stays_absent_by_default() {
+        let mut profile = Profile::parse(LEGACY).unwrap();
+        assert_eq!(profile.settings.appearance, Appearance::default());
+        assert!(!profile.to_json().contains("appearance"));
+        profile.settings.appearance = Appearance {
+            light_theme: Some("white".into()),
+            dark_theme: Some("g90".into()),
+            density: Some("compact".into()),
+            scale: Some(1.25),
+            high_contrast: true,
+            reduce_motion: false,
+            extra: Map::new(),
+        };
+        let json = profile.to_json();
+        assert!(!json.contains("reduceMotion"));
+        let back = Profile::parse(&json).unwrap();
+        assert_eq!(back.settings.appearance, profile.settings.appearance);
+        // The switch that older versions read is untouched.
+        assert_eq!(back.settings.theme, "dark");
+    }
+
+    #[test]
+    fn appearance_keeps_unknown_keys_and_ignores_wrong_types() {
+        let text = r#"{"settings":{"appearance":{"scale":"big","density":3,"highContrast":"yes","accent":"teal"}}}"#;
+        let profile = Profile::parse(text).unwrap();
+        let appearance = &profile.settings.appearance;
+        assert_eq!(appearance.scale, None);
+        assert_eq!(appearance.density, None);
+        assert!(!appearance.high_contrast);
+        assert!(profile.to_json().contains(r#""accent":"teal""#));
+        let broken = Profile::parse(r#"{"settings":{"appearance":7}}"#).unwrap();
+        assert_eq!(broken.settings.appearance, Appearance::default());
     }
 
     #[test]
