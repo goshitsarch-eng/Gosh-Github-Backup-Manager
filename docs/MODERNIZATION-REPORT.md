@@ -124,10 +124,11 @@ no gradients, no cards around everything. The first look goes to how many
 repositories are backed up and what to do about the others.
 
 - White or Gray 10 when light, Gray 90 or Gray 100 when dark, chosen for each.
-- Sizes from 75 % to 200 %, three densities, less motion, high contrast.
+- Sizes from 75 % to 300 %, tested up to 200 %, three densities, less motion, high contrast.
 - Everything changes at once, without a restart, and is remembered.
-- Below 480 points of width nothing gets lost: filters go behind a button,
-  the navigation folds up, and buttons become a menu.
+- The smallest window is 480 × 420 points, and nothing gets lost there:
+  filters go behind a button, the navigation folds up, and buttons become a
+  menu.
 
 ### Screenshots
 
@@ -194,8 +195,8 @@ What keeps the window quick:
 | `gosh-services`, whole ways through git and GitHub | 13 |
 
 The commands are in [AGENTS.md](../AGENTS.md#checks). All of them passed on
-Windows with Rust 1.101.0. On Linux the first four that need no other tool
-passed too. `cargo deny` accepts every license, source and version.
+Windows with Rust 1.101.0. On Linux the format, `cargo check`, Clippy, the
+tests and the release build passed too. `cargo deny` accepts every license, source and version.
 `cargo audit` finds no vulnerability, and six packages without a maintainer,
 which come with GPUI and its kit.
 
