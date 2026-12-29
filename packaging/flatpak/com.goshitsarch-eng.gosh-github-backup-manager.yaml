@@ -46,6 +46,10 @@ modules:
       # Install pre-built binary
       - install -Dm755 bin/gosh-github-backup-manager /app/bin/gosh-github-backup-manager
 
+      # Install the licenses of everything in the program
+      - mkdir -p /app/share/licenses/com.goshitsarch-eng.gosh-github-backup-manager
+      - cp bin/licenses/* /app/share/licenses/com.goshitsarch-eng.gosh-github-backup-manager/
+
       # Install desktop file
       - install -Dm644 com.goshitsarch-eng.gosh-github-backup-manager.desktop /app/share/applications/com.goshitsarch-eng.gosh-github-backup-manager.desktop
 

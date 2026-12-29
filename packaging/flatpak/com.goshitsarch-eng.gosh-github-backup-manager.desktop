@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=Gosh Github Backup Manager
+Name=Gosh GitHub Backup Manager
 GenericName=GitHub Backup Tool
-Comment=A cross-platform app to backup your GitHub repositories
+Comment=Local backups of your GitHub repositories
 Exec=gosh-github-backup-manager %u
 Icon=com.goshitsarch-eng.gosh-github-backup-manager
 Terminal=false
@@ -9,5 +9,5 @@ Type=Application
 Categories=Development;Utility;
 Keywords=github;git;backup;repository;clone;
 StartupNotify=true
-StartupWMClass=gosh-github-backup-manager
+StartupWMClass=com.goshitsarch-eng.gosh-github-backup-manager
 MimeType=x-scheme-handler/gosh-github-backup;

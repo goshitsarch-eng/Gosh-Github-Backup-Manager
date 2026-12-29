@@ -1,7 +1,7 @@
 Name:           gosh-github-backup-manager
 Version:        2.1.0
 Release:        1%{?dist}
-Summary:        A cross-platform app to backup your GitHub repositories
+Summary:        Local backups of your GitHub repositories
 
 License:        AGPL-3.0-only
 URL:            https://github.com/goshitsarch-eng/Gosh-Github-Backup-Manager
@@ -11,6 +11,9 @@ BuildRequires:  cargo
 BuildRequires:  rust
 BuildRequires:  gcc
 BuildRequires:  perl
+BuildRequires:  python3
+BuildRequires:  clang
+BuildRequires:  cmake
 BuildRequires:  pkgconf
 BuildRequires:  fontconfig-devel
 BuildRequires:  wayland-devel
@@ -20,27 +23,30 @@ BuildRequires:  libxcb-devel
 BuildRequires:  vulkan-loader-devel
 BuildRequires:  mesa-libEGL-devel
 BuildRequires:  libX11-devel
+BuildRequires:  openssl-devel
+BuildRequires:  libzstd-devel
 
 Requires:       git >= 2.31
 Requires:       libwayland-client
 Requires:       fontconfig
 Requires:       libxkbcommon
 Requires:       libxcb
+Requires:       vulkan-loader
+Requires:       xdg-desktop-portal
 
 %description
-Gosh Github Backup Manager is a native desktop application built with Rust
-and GPUI that helps you backup your GitHub repositories to your local machine.
+Gosh GitHub Backup Manager is a native desktop application that helps you backup your GitHub repositories to your local machine.
 It provides an intuitive interface for managing your repository backups with
 support for multiple backup modes including clone and mirror.
 
 Features:
-- GitHub authentication via Personal Access Token
-- Browse and filter your repositories
-- Multiple backup modes: clone and mirror
+- GitHub authentication via Personal Access Token or device code
+- Browse, search, filter and sort your repositories
+- Working copies or mirrors, several at the same time
 - Optional ZIP archive creation with configurable compression
-- Backup progress tracking
-- Backup history management
-- Light and dark theme support
+- Verification of every copy, and restoring to another folder
+- Backups on a schedule while the application is open
+- Light, dark and high-contrast themes
 
 %prep
 %autosetup
@@ -62,6 +68,9 @@ install -Dm644 packaging/com.goshitsarch-eng.gosh-github-backup-manager.desktop 
 install -Dm644 packaging/com.goshitsarch-eng.gosh-github-backup-manager.metainfo.xml \
     %{buildroot}%{_metainfodir}/com.goshitsarch-eng.gosh-github-backup-manager.metainfo.xml
 
+# The licenses of everything in the program
+python3 scripts/licenses.py licenses-all
+
 # Install icons
 install -Dm644 assets/32x32.png \
     %{buildroot}%{_datadir}/icons/hicolor/32x32/apps/com.goshitsarch-eng.gosh-github-backup-manager.png
@@ -72,6 +81,7 @@ install -Dm644 assets/128x128@2x.png \
 
 %files
 %license LICENSE
+%license licenses-all/*
 %doc README.md
 %{_bindir}/%{name}
 %{_datadir}/applications/com.goshitsarch-eng.gosh-github-backup-manager.desktop

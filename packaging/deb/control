@@ -2,11 +2,14 @@ Source: gosh-github-backup-manager
 Section: devel
 Priority: optional
 Maintainer: Gosh-Its-Arch <goshitsarch-eng@users.noreply.github.com>
-Build-Depends: debhelper (>= 12),
+Build-Depends: debhelper-compat (= 13),
                cargo,
                rustc,
                gcc,
                perl,
+               python3,
+               clang,
+               cmake,
                pkg-config,
                libfontconfig1-dev,
                libwayland-dev,
@@ -15,7 +18,10 @@ Build-Depends: debhelper (>= 12),
                libxcb1-dev,
                libvulkan-dev,
                libegl1-mesa-dev,
-               libx11-dev
+               libx11-dev,
+               libx11-xcb-dev,
+               libssl-dev,
+               libzstd-dev
 Standards-Version: 4.6.0
 Homepage: https://github.com/goshitsarch-eng/Gosh-Github-Backup-Manager
 
@@ -27,18 +33,19 @@ Depends: ${shlibs:Depends},
          libwayland-client0,
          libfontconfig1,
          libxkbcommon0,
-         libxcb1
+         libxcb1,
+         mesa-vulkan-drivers | libvulkan1,
+         xdg-desktop-portal
 Description: A cross-platform app to backup your GitHub repositories
- Gosh Github Backup Manager is a native desktop application built with Rust
- and GPUI that helps you backup your GitHub repositories to your local machine.
+ Gosh GitHub Backup Manager is a native desktop application that helps you backup your GitHub repositories to your local machine.
  It provides an intuitive interface for managing your repository backups with
  support for multiple backup modes.
  .
  Features:
-  - GitHub authentication via Personal Access Token
-  - Browse and filter your repositories
-  - Multiple backup modes: clone and mirror
+  - GitHub authentication via Personal Access Token or device code
+  - Browse, search, filter and sort your repositories
+  - Working copies or mirrors, several at the same time
   - Optional ZIP archive creation with configurable compression
-  - Backup progress tracking
-  - Backup history management
-  - Light and dark theme support
+  - Verification of every copy, and restoring to another folder
+  - Backups on a schedule while the application is open
+  - Light, dark and high-contrast themes

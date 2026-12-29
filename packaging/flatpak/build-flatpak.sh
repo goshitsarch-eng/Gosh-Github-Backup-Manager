@@ -31,6 +31,8 @@ fi
 # Copy binary for Flatpak build
 mkdir -p "$SCRIPT_DIR/bin"
 cp "$BINARY" "$SCRIPT_DIR/bin/"
+# The texts of the licenses of everything that is in the program.
+python3 "$PROJECT_ROOT/scripts/licenses.py" "$SCRIPT_DIR/bin/licenses"
 
 # Build the Flatpak
 cd "$SCRIPT_DIR"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Rust + GPUI release binary.
+# Build the release binary.
 #
 # Usage: ./scripts/export.sh [target-triple]
 # Output: target/[<triple>/]release/gosh-github-backup-manager[.exe]

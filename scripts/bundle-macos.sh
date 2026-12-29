@@ -32,6 +32,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "target/release/$BIN_NAME" "$APP/Contents/MacOS/$BIN_NAME"
 cp assets/icon.icns "$APP/Contents/Resources/AppIcon.icns"
+# The texts of the licenses of everything that is in the program.
+python3 scripts/licenses.py "$APP/Contents/Resources/licenses"
 VERSION="$(grep -m1 '^version = ' Cargo.toml | sed 's/.*\"\(.*\)\".*/\1/')"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

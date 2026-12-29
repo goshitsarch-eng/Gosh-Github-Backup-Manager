@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>com.goshitsarch-eng.gosh-github-backup-manager</id>
-  <name>Gosh Github Backup Manager</name>
-  <summary>A cross-platform app to backup your GitHub repositories</summary>
+  <name>Gosh GitHub Backup Manager</name>
+  <summary>Local backups of your GitHub repositories</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
   <developer id="com.goshitsarch-eng">
@@ -10,19 +10,20 @@
   </developer>
   <description>
     <p>
-      Gosh Github Backup Manager is a modern desktop application that helps you backup
-      your GitHub repositories to your local machine. It provides an intuitive interface
-      for managing your repository backups with support for multiple backup modes.
+      Gosh GitHub Backup Manager keeps a copy of your GitHub repositories on
+      your own disk. It clones and updates them with git, checks that every copy
+      is whole, and shows what is not backed up yet.
     </p>
     <p>Features:</p>
     <ul>
-      <li>GitHub authentication via Personal Access Token</li>
-      <li>Browse and filter your repositories</li>
-      <li>Multiple backup modes: clone and mirror</li>
+      <li>GitHub authentication via Personal Access Token or device code</li>
+      <li>Browse, search, filter and sort your repositories</li>
+      <li>Working copies or mirrors, several at the same time</li>
       <li>Optional ZIP archive creation with configurable compression</li>
-      <li>Backup progress tracking</li>
-      <li>Backup history management</li>
-      <li>Light and dark theme support</li>
+      <li>Verification of every copy, and restoring to another folder</li>
+      <li>Backups on a schedule while the application is open</li>
+      <li>Backup history with export to CSV</li>
+      <li>Light, dark and high-contrast themes that can follow the system</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.goshitsarch-eng.gosh-github-backup-manager.desktop</launchable>
@@ -42,15 +43,19 @@
   </keywords>
   <screenshots>
     <screenshot type="default">
-      <caption>Main application window</caption>
-      <image>https://raw.githubusercontent.com/goshitsarch-eng/Gosh-Github-Backup-Manager/main/screenshots/gpui-main.png</image>
+      <caption>How many repositories are backed up</caption>
+      <image>https://raw.githubusercontent.com/goshitsarch-eng/Gosh-Github-Backup-Manager/main/docs/screenshots/main-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Selecting repositories</caption>
+      <image>https://raw.githubusercontent.com/goshitsarch-eng/Gosh-Github-Backup-Manager/main/docs/screenshots/repositories-dark.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
     <release version="2.1.0" date="2026-12-27">
       <description>
-        <p>Native Rust + GPUI rewrite with the same features and profile format.</p>
+        <p>Native Rust application with a new interface, and the same profile format.</p>
       </description>
     </release>
     <release version="1.0.0" date="2025-01-01">
@@ -70,7 +75,7 @@
     <binary>gosh-github-backup-manager</binary>
   </provides>
   <requires>
-    <display_length compare="ge">900</display_length>
+    <display_length compare="ge">480</display_length>
   </requires>
   <supports>
     <control>pointing</control>

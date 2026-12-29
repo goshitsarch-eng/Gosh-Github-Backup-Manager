@@ -19,6 +19,10 @@ override_dh_auto_install:
 	install -Dm644 packaging/com.goshitsarch-eng.gosh-github-backup-manager.metainfo.xml \
 		debian/gosh-github-backup-manager/usr/share/metainfo/com.goshitsarch-eng.gosh-github-backup-manager.metainfo.xml
 
+	# Install the licenses of everything in the program
+	python3 scripts/licenses.py \
+		debian/gosh-github-backup-manager/usr/share/doc/gosh-github-backup-manager/licenses
+
 	# Install icons
 	install -Dm644 assets/32x32.png \
 		debian/gosh-github-backup-manager/usr/share/icons/hicolor/32x32/apps/com.goshitsarch-eng.gosh-github-backup-manager.png
