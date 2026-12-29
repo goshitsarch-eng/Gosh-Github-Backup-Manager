@@ -1,3 +1,6 @@
+> **A record of December 2026.** It describes the interface that was replaced
+> by GoshUI-GPUI. For what is true now, see [Architecture](../ARCHITECTURE.md).
+
 # Architecture (Rust + GPUI)
 
 ## Workspace layout

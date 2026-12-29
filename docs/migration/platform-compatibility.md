@@ -1,3 +1,6 @@
+> **A record of December 2026.** It describes the interface that was replaced
+> by GoshUI-GPUI. For what is true now, see [Modernization report](../MODERNIZATION-REPORT.md#platforms).
+
 # Platform Compatibility
 
 Status key: **Not attempted** · **Compilation verified** ·

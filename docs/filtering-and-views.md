@@ -1,8 +1,4 @@
-# Filtering & Views (post-migration feature pack)
-
-Branch: `feat/filtering-views` (stacked on `rust-gpui-migration`).
-Everything here is additive: the original filters, sorting, and
-profile compatibility are unchanged.
+# Search, filters and views
 
 ## Structured search
 
@@ -36,44 +32,47 @@ Implementation: `gosh_core::filter::parse_search` /
 
 ## Presets
 
-The **Preset** dropdown on the Repositories page applies a whole
+The **Presets** menu on the Repositories page applies a whole
 filter combination (search text, owner, language, visibility,
 sort, direction) in one click:
 
 - Built-ins: Recently pushed, Private only, Forks, Archived,
   Most starred, Largest.
-- **Save preset** stores the current filter under a name you
+- **Save as preset…** stores the current filter under a name you
   type (saving the same name again updates it; built-in names
-  are reserved). **Delete preset** appears while one of your
+  are reserved). **Delete “…”** is in the menu while one of your
   presets is applied.
 
 User presets persist as `settings.filterPresets` in the shared
 profile JSON. Older builds (including the Godot app) keep the
 key untouched, and profiles without presets don't gain the key.
 
-## Repository detail drawer
+## Details of a repository
 
-Clicking a repository name (or focusing it and pressing
-Enter/Space) opens a detail drawer with description, visibility,
-fork/archived badges, language, stars, forks, size, default
-branch, created/updated/pushed dates, clone URL, and whether a
-backup already exists at the current destination. Actions:
-Select/Deselect for backup, Open on GitHub, Copy clone URL,
-Open backup folder (when one exists), Close (button, backdrop
-click, or Escape).
+Click a row, or press Enter on it, for the description,
+visibility, language, stars, forks, size, default branch, license,
+dates, topics, clone URL, and where its backup is. From there you
+can select it, open it on GitHub, copy the clone URL, open the
+backup folder and restore the backup. Escape closes the details
+and puts the focus back into the table. A right click on a row
+has the same actions.
 
-## Grid view and columns
+## Table, tiles and columns
 
-The **View** row switches the repository list between Table and
-Grid (cards, three per row) and toggles the Visibility,
-Language, Stars, Size and Backup columns. Both choices persist
-(`settings.repoViewMode`, `settings.repoColumns`) and are only
-written when they differ from the defaults. At least one column
-always stays visible. Column *resizing* is not implemented.
+**Table** and **Tiles** switch the view, and the button beside
+them chooses the columns: Visibility, Language, Stars, Size,
+Updated and Backup. Both choices persist (`settings.repoViewMode`,
+`settings.repoColumns`) and are only written when they differ from
+the defaults. At least one of the columns always stays visible.
 
-The Backup column (and the grid card's "✓ Backed up" line) comes
-from the coverage scan below. Topic/license data comes from the
-GitHub API fields of the same name; the detail drawer shows both.
+A click on the title of a column sorts by it. This is the same
+order that a preset saves.
+
+In a small window the filters are behind the funnel button, and
+the view, the columns and the selection commands behind the menu
+with the three dots.
+
+The Backup column comes from the scan below.
 
 ## Coverage scan
 
@@ -82,23 +81,16 @@ planned destination for the current options: a directory counts
 as a backup when it is a worktree clone (`.git`) or a bare
 mirror (`HEAD` + `objects/`). The scan refreshes on login, after
 each backup, when the destination changes, and when opening the
-Repositories or Dashboard pages. It drives the Backup column,
-`is:backed-up` / `is:missing`, and the dashboard's Backed up
-count and Insights card (top languages, repositories changed
-since the last backup).
-
-Evidence: `docs/evidence/features-grid-dark.png`,
-`docs/evidence/features-dashboard-dark.png` (headless sway,
-101-repo fixture).
+Repositories or Overview pages. It runs in the background. It
+drives the Backup column, `is:backed-up` / `is:missing`, and the
+numbers on the Overview page.
 
 ## Tests
 
 - `gosh-core`: parser terms, structured filtering, preset
   profile round-trip (including legacy profiles without the key).
-- `gosh-app` interaction tests (GPUI test harness): typed
-  structured query filters the list; built-in preset applies via
-  the dropdown; user preset save/delete; detail drawer
-  open/select/close; grid toggle renders cards and selects from
-  them; column toggle persists.
+- `gosh-app`, `ui/tests/browsing.rs`: typing a query, choosing,
+  saving and deleting presets, selecting with pointer and keys,
+  sorting, details, tiles, columns, the menu of a row.
 - `gosh-core`: topic/license/backed-up terms, coverage scan
   over real temp directories.

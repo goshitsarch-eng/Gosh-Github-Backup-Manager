@@ -1,3 +1,6 @@
+> **A record of December 2026.** It describes the interface that was replaced
+> by GoshUI-GPUI. For what is true now, see [Modernization report](../MODERNIZATION-REPORT.md).
+
 # Future GoshUI Integration (Phase 2 — not in this migration)
 
 GoshUI was deliberately **not** integrated here: there is no

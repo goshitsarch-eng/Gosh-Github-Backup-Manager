@@ -1,3 +1,6 @@
+> **A record of December 2026.** It describes the interface that was replaced
+> by GoshUI-GPUI. For what is true now, see [Known limitations](../known-limitations.md).
+
 # Known Limitations
 
 Honest list as of 2026-12-27. Items marked *(inherited)* behave the
