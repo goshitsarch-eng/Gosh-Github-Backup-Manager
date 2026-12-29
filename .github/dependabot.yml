@@ -1,14 +1,31 @@
 # Weekly dependency PRs so the exact-revision git patches and the
-# 700-crate tree do not silently age. Cargo updates propose lockfile
+# 800-crate tree do not silently age. Cargo updates propose lockfile
 # bumps only (manifest ranges stay as declared); CI on the PR runs
 # the full gate suite before anything merges.
 version: 2
+registries:
+  # GoshUI-GPUI is private. This is a secret for Dependabot, which does
+  # not see the ones for Actions: save the same token in both places.
+  goshui:
+    type: git
+    url: https://github.com
+    username: x-access-token
+    password: ${{ secrets.GOSHUI_TOKEN }}
 updates:
   - package-ecosystem: cargo
     directory: /
+    registries:
+      - goshui
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      # GoshUI-GPUI decides which versions of these fit together. They
+      # change by hand, together with the tag of the library.
+      - dependency-name: goshui
+      - dependency-name: goshui-testing
+      - dependency-name: gpui-kit
+      - dependency-name: gpui
   - package-ecosystem: github-actions
     directory: /
     schedule:

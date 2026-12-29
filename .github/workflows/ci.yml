@@ -15,10 +15,12 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
+# Every job that builds needs the secret GOSHUI_TOKEN, because the user
+# interface library is a private repository. See .github/actions/goshui-access.
 jobs:
   lint-test-linux:
     name: fmt + clippy + test (Linux ${{ matrix.arch }})
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -30,19 +32,24 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install GPUI Linux dependencies
+      - uses: ./.github/actions/goshui-access
+        with:
+          token: ${{ secrets.GOSHUI_TOKEN }}
+      - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config git \
+          sudo apt-get install -y build-essential clang cmake pkg-config git perl \
             libfontconfig1-dev libwayland-dev libxkbcommon-dev \
-            libxkbcommon-x11-dev libxcb1-dev libvulkan-dev \
-            libegl1-mesa-dev libgl1-mesa-dev libx11-dev perl
+            libxkbcommon-x11-dev libxcb1-dev libx11-dev libx11-xcb-dev \
+            libvulkan-dev libegl1-mesa-dev libgl1-mesa-dev \
+            libssl-dev libzstd-dev
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.101.0"
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
+      - run: cargo check --workspace --all-targets --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --workspace --release --locked
@@ -53,6 +60,7 @@ jobs:
           mkdir -p "target/tarball/$STAGE"
           cp target/release/gosh-github-backup-manager "target/tarball/$STAGE/"
           cp README.md LICENSE "target/tarball/$STAGE/"
+          python3 scripts/licenses.py "target/tarball/$STAGE/licenses"
           tar -czf "target/$STAGE.tar.gz" -C target/tarball "$STAGE"
       - uses: actions/upload-artifact@v4
         with:
@@ -65,12 +73,18 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/goshui-access
+        with:
+          token: ${{ secrets.GOSHUI_TOKEN }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.101.0"
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # The program that takes the pictures of the documentation. A window
+      # needs a display, so it is checked here and run by hand.
+      - run: cargo clippy -p gosh-app --features capture --locked -- -D warnings
       - run: cargo test --workspace --locked
       - name: Portable ZIP
         shell: pwsh
@@ -86,6 +100,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/goshui-access
+        with:
+          token: ${{ secrets.GOSHUI_TOKEN }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.101.0"
@@ -100,6 +117,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/goshui-access
+        with:
+          token: ${{ secrets.GOSHUI_TOKEN }}
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.101.0"
@@ -129,9 +149,16 @@ jobs:
       checks: write
     steps:
       - uses: actions/checkout@v4
+      # Needs Cargo.lock only, so it runs without the private library too.
       - uses: rustsec/audit-check@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: ./.github/actions/goshui-access
         with:
-          command: check licenses bans sources
+          token: ${{ secrets.GOSHUI_TOKEN }}
+      # Not the action of cargo-deny: it runs in a container, which does not
+      # have the access from the step before.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - run: cargo deny --locked check licenses bans sources

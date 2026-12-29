@@ -1,0 +1,26 @@
+# GoshUI-GPUI is a private repository, so a job needs a token before Cargo
+# can fetch it. The token only has to read the contents of that one
+# repository: a fine-grained token, saved as the secret GOSHUI_TOKEN.
+name: Access to GoshUI-GPUI
+description: Lets Cargo fetch the private user interface library
+inputs:
+  token:
+    description: A token that may read goshitsarch-eng/GoshUI-GPUI
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        LIBRARY: github.com/goshitsarch-eng/GoshUI-GPUI
+      run: |
+        if [ -z "$TOKEN" ]; then
+          echo "::error title=No access to GoshUI-GPUI::The secret GOSHUI_TOKEN is missing. Pull requests from forks do not get it either. See 'Access to GoshUI-GPUI' in README.md."
+          exit 1
+        fi
+        git config --global "url.https://x-access-token:$TOKEN@$LIBRARY.insteadOf" "https://$LIBRARY"
+        git ls-remote --exit-code "https://$LIBRARY" refs/tags/v1.0.1 > /dev/null || {
+          echo "::error title=No access to GoshUI-GPUI::The secret GOSHUI_TOKEN cannot read the repository. It may have expired."
+          exit 1
+        }
